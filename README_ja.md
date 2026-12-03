@@ -249,7 +249,7 @@ $$
 - **一番近い研究**：Schema Networks（Kansky ほか, ICML 2017, arXiv:1706.04317）。局所の因果の決まりを学び、配置の違う新しい環境に学び直しなしで計画を持っていきます。決まりは論理の因子で学び、因子グラフの推論で計画します。今回はボルツマンマシン（押さえた時－自由な時の学び）で覚え、予想は揺らぎの時間平均、計画はBernoulliの波面で行う所が違います。
 - 局所の決まりを学んで大きな世界へ：Learning to Simulate（Sanchez-Gonzalez ほか 2020）、Growing Neural Cellular Automata（Mordvintsev ほか 2020）。どちらもニューラルネットです。
 - 格子の迷路で、ゴールから広げる計画を網の中で行う：Value Iteration Networks（Tamar ほか, NeurIPS 2016, arXiv:1602.02867）。局所の畳み込みをくり返して価値反復をします。
-- 局所の予想を学ぶことから計画ができる：Stöckl・Yang・Maass「Local prediction-learning in high-dimensional spaces enables neural networks to plan」Nature Communications 15, 2344（2024）。
+- 局所の予想を学ぶことから計画ができる：Stöckl・Yang・Maass「Local prediction-learning in high-dimensional spaces enables neural networks to plan」Nature Communications（2024）、doi:10.1038/s41467-024-46586-0。
 - 公開のあとで見つけた、考え方の近い新しい研究：
   - Etcheverry ほか「Reasoning with Neural Cellular Automata」（arXiv:2609.36126, 2026）：近くだけを見て、非同期で確率的に更新するニューラルセルオートマトンが大きな迷路を解き、より大きな格子にも持ち出せる。学びのときの確率的な揺さぶりが持ち出しに効く、と報告しています。
   - Kong ほか「Learning to Plan from Random Exploration」（arXiv:2609.38383, 2026）：でたらめな探索だけから、条件付きのエネルギーベースモデルがゴールへの近づき具合を測り、別の局所の動きのモデルが手の結果を予想して、1手ごとに計画し直します。
