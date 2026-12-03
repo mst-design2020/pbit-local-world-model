@@ -140,9 +140,9 @@ These formulas describe what the code computes. `code/check_formulas.py` checks 
 
 | Symbol | Meaning |
 |---|---|
-| $s=(x,y,v_x,v_y)$, $a$ | State (position and velocity, $v \in \{-1,0,1\}$) and action (5 pushes: none, ±x, ±y) |
+| $s=(x,y,v_x,v_y)$, $a$ | State (position and velocity, $v \in \lbrace -1,0,1 \rbrace$) and action (5 pushes: none, ±x, ±y) |
 | $c$ | Clamped input of one small net: the 3×3 wall view (9), the velocity (6, one-hot per axis), the action (5, one-hot), and the one-hot answers of the groups answered before it (3 each) |
-| $g \in \{dx, dy, v_x', v_y'\}$ | The four outcome groups, each with 3 values |
+| $g \in \lbrace dx, dy, v_x', v_y' \rbrace$ | The four outcome groups, each with 3 values |
 | $y$ | One-hot answer of one group (3 units, exactly one is 1) |
 | $h$ | Hidden units of one small net (64, each 0 or 1) |
 | $W_c, W_y, B, b_y, b_h$ | Weights and biases of one small net |
@@ -155,36 +155,36 @@ These formulas describe what the code computes. `code/check_formulas.py` checks 
 **One small net (conditional RBM).**
 
 $$
-E(y,h;c) = -\,c^\top W_c h \;-\; y^\top W_y h \;-\; b_h^\top h \;-\; c^\top B\,y \;-\; b_y^\top y,
+E(y,h;c) = - c^\top W_c h  -  y^\top W_y h  -  b_h^\top h  -  c^\top B y  -  b_y^\top y,
 \qquad p(y,h\mid c) \propto e^{-E(y,h;c)}
 $$
 
 Summing out $h$ gives
 
 $$
-p(y\mid c) = \mathrm{softmax}_y\Big( c^\top B\,y + b_y^\top y + \sum_{j} \mathrm{softplus}\big((c^\top W_c + y^\top W_y + b_h)_j\big) \Big).
+p(y\mid c) = \mathrm{softmax}_y\Big( c^\top B y + b_y^\top y + \sum_{j} \mathrm{softplus}\big((c^\top W_c + y^\top W_y + b_h)_j\big) \Big).
 $$
 
 **Learning (contrastive, "clamped minus free").** For each parameter $\theta$, with a mini-batch of 100 and Adam (step size 0.003),
 
 $$
-\Delta\theta \;\propto\; \Big\langle -\tfrac{\partial E}{\partial \theta} \Big\rangle_{y = y_{\text{data}},\; h \sim p(h\mid y,c)} \;-\; \Big\langle -\tfrac{\partial E}{\partial \theta} \Big\rangle_{(y,h) \sim p(y,h\mid c)} .
+\Delta\theta  \propto  \Big\langle -\tfrac{\partial E}{\partial \theta} \Big\rangle_{y = y_{\text{data}},  h \sim p(h\mid y,c)}  -  \Big\langle -\tfrac{\partial E}{\partial \theta} \Big\rangle_{(y,h) \sim p(y,h\mid c)} .
 $$
 
 The first term uses $\mathbb E[h \mid y_{\text{data}}, c] = \sigma(c^\top W_c + y_{\text{data}}^\top W_y + b_h)$.
 - **K=0:** the free term is computed exactly from $p(y\mid c)$ above and $\mathbb E[h\mid y,c]$ for each of the 3 values of $y$. This equals the exact gradient of $\log p(y_{\text{data}}\mid c)$.
-- **K=100:** starting from $y_{\text{data}}$, 100 Gibbs sweeps ($h \sim p(h\mid y,c)$, then $y \sim p(y\mid h,c)$); the free term averages over the sweeps, using the sampled $y$ and $\sigma(\cdot)$ for $h$.
+- **K=100:** starting from $y_{\text{data}}$, 100 Gibbs sweeps ($h \sim p(h\mid y,c)$, then $`y \sim p(y\mid h,c)`$); the free term averages over the sweeps, using the sampled $y$ and $\sigma(\cdot)$ for $h$.
 
 **Prediction (in-between values).** After 20 burn-in sweeps, over the next 180 sweeps $t$,
 
 $$
-\hat p(y\mid c) = \frac{1}{180}\sum_{t} p(y\mid h_t, c), \qquad p(y\mid h,c) = \mathrm{softmax}_y\big(h^\top W_y^\top y + c^\top B\,y + b_y^\top y\big).
+\hat p(y\mid c) = \frac{1}{180}\sum_{t} p(y\mid h_t, c), \qquad p(y\mid h,c) = \mathrm{softmax}_y\big(h^\top W_y^\top y + c^\top B y + b_y^\top y\big).
 $$
 
 **Chain.** The $k$-th net answers group $o_k$ with the answers of $o_1,\dots,o_{k-1}$ clamped as extra input:
 
 $$
-P(dx, dy, v_x', v_y' \mid s, a) = \prod_{k=1}^{4} \hat p_k\big(y_{o_k} \mid c,\; y_{o_1}, \dots, y_{o_{k-1}}\big).
+P(dx, dy, v_x', v_y' \mid s, a) = \prod_{k=1}^{4} \hat p_k\big(y_{o_k} \mid c,  y_{o_1}, \dots, y_{o_{k-1}}\big).
 $$
 
 The order is chosen greedily: for each remaining group a net is trained on 80% of the data, and the group whose net is most accurate on the other 20% comes next.
@@ -194,13 +194,13 @@ The order is chosen greedily: for each remaining group a net is trained on 80% o
 **Wet planner.** Copy $r$ starts with only goal states wet ($w_0^{(r)}(s)=1$ if $s$ is at the goal). For $k = 1, 2, \dots, 3n+1$, every dry state becomes wet with probability
 
 $$
-\Pr\big[w_k^{(r)}(s)=1\big] = \max_a \sum_{s'} P(s'\mid s,a)\, w_{k-1}^{(r)}(s'),
+\Pr\big[w_k^{(r)}(s)=1\big] = \max_a \sum_{s'} P(s'\mid s,a)  w_{k-1}^{(r)}(s'),
 $$
 
 and $D(s)$ is the round of first wetting, averaged over the $R=32$ copies ($3n+2$ if never wet). Wetting stops 3 rounds after the current state is wet in every copy. The ball then takes
 
 $$
-a^* = \arg\min_a \sum_{s'} P(s'\mid s,a)\, D(s')
+a^* = \arg\min_a \sum_{s'} P(s'\mid s,a)  D(s')
 $$
 
 (ties broken at random). In the *check* version, if the observed next state differs from the most likely predicted one, the table entry for $(s,a)$ is replaced by the observed move and $D$ is recomputed from the new state. With a deterministic table, $D(s)$ is exactly the number of steps to the goal (backward breadth-first search); with a probabilistic table it is a sampled first-passage time.

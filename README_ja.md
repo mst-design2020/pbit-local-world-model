@@ -127,7 +127,7 @@ OMP_NUM_THREADS=1 python fair_run.py 1 8 ../outf           # 部屋の種1・8×
 
 | 記号 | 意味 |
 |---|---|
-| $s=(x,y,v_x,v_y)$、$a$ | 状態（位置と速さ、$v \in \{-1,0,1\}$）と手（押さない・±x・±yの5つ） |
+| $s=(x,y,v_x,v_y)$、$a$ | 状態（位置と速さ、$v \in \lbrace -1,0,1 \rbrace$）と手（押さない・±x・±yの5つ） |
 | $c$ | 小さな網1つの押さえる入力：周り3×3の壁（9）・速さ（6）・手（5）と、前に答えた組（3ずつ） |
 | $y$ | 1組の答え（3つのうち1つだけ1） |
 | $h$ | 隠れ（64個、0か1） |
@@ -139,17 +139,17 @@ OMP_NUM_THREADS=1 python fair_run.py 1 8 ../outf           # 部屋の種1・8×
 **小さな網（条件付きRBM）**
 
 $$
-E(y,h;c) = -\,c^\top W_c h - y^\top W_y h - b_h^\top h - c^\top B\,y - b_y^\top y,\qquad p(y,h\mid c)\propto e^{-E}
+E(y,h;c) = - c^\top W_c h - y^\top W_y h - b_h^\top h - c^\top B y - b_y^\top y,\qquad p(y,h\mid c)\propto e^{-E}
 $$
 
 $$
-p(y\mid c) = \mathrm{softmax}_y\Big( c^\top B\,y + b_y^\top y + \sum_j \mathrm{softplus}\big((c^\top W_c + y^\top W_y + b_h)_j\big)\Big)
+p(y\mid c) = \mathrm{softmax}_y\Big( c^\top B y + b_y^\top y + \sum_j \mathrm{softplus}\big((c^\top W_c + y^\top W_y + b_h)_j\big)\Big)
 $$
 
 **学び（押さえた時 − 自由に揺らした時）**：100件ずつ、Adam（歩幅0.003）。
 
 $$
-\Delta\theta \propto \Big\langle -\tfrac{\partial E}{\partial\theta}\Big\rangle_{y=y_{\text{data}},\,h\sim p(h\mid y,c)} - \Big\langle -\tfrac{\partial E}{\partial\theta}\Big\rangle_{(y,h)\sim p(y,h\mid c)}
+\Delta\theta \propto \Big\langle -\tfrac{\partial E}{\partial\theta}\Big\rangle_{y=y_{\text{data}}, h\sim p(h\mid y,c)} - \Big\langle -\tfrac{\partial E}{\partial\theta}\Big\rangle_{(y,h)\sim p(y,h\mid c)}
 $$
 
 - K=0：自由な側を、上の $p(y\mid c)$ と $y$ の3通りそれぞれの $\mathbb E[h\mid y,c]=\sigma(\cdot)$ で厳密に出す。これは $\log p(y_{\text{data}}\mid c)$ の厳密な勾配と同じ。
@@ -164,7 +164,7 @@ $$
 **つながり**
 
 $$
-P(dx,dy,v_x',v_y'\mid s,a)=\prod_{k=1}^{4}\hat p_k\big(y_{o_k}\mid c,\,y_{o_1},\dots,y_{o_{k-1}}\big)
+P(dx,dy,v_x',v_y'\mid s,a)=\prod_{k=1}^{4}\hat p_k\big(y_{o_k}\mid c, y_{o_1},\dots,y_{o_{k-1}}\big)
 $$
 
 順番は、残りの組それぞれで網を8割のデータで学び、残り2割で一番当たる組を次にする、を繰り返して決めます。
@@ -174,13 +174,13 @@ $$
 **濡れの計画**：写し $r$ はゴールだけ濡れた所から始め、$k=1,\dots,3n+1$ で、まだ乾いた状態を
 
 $$
-\Pr\big[w_k^{(r)}(s)=1\big]=\max_a\sum_{s'}P(s'\mid s,a)\,w_{k-1}^{(r)}(s')
+\Pr\big[w_k^{(r)}(s)=1\big]=\max_a\sum_{s'}P(s'\mid s,a) w_{k-1}^{(r)}(s')
 $$
 
 で濡らします。$D(s)$ は初めて濡れた回の32個の写しの平均（濡れなければ $3n+2$）。今いる状態が全部の写しで濡れたら、あと3回で止めます。手は
 
 $$
-a^*=\arg\min_a\sum_{s'}P(s'\mid s,a)\,D(s')
+a^*=\arg\min_a\sum_{s'}P(s'\mid s,a) D(s')
 $$
 
 （同点はでたらめに選ぶ）。試して確かめる版では、見た行き先が一番ありそうな予想と違えば、その（状態, 手）を見たとおりに書き換え、今の状態から $D$ を作り直します。表が確定的なら $D(s)$ はゴールまでの手数（逆向きの幅優先探索）とぴったり同じになり、確率的なら引いて求めた「初めて届く回」になります。
