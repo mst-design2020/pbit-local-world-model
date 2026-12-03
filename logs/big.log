@@ -1,0 +1,15 @@
+4 8 {'rbm': 0.908, 'mlp': 0.977} {'wet_rbm': '94/100', 'check_rbm': '99/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+3 8 {'rbm': 0.892, 'mlp': 0.985} {'wet_rbm': '82/100', 'check_rbm': '99/100', 'wet_mlp': '99/100', 'check_mlp': '100/100'}
+1 8 {'rbm': 0.886, 'mlp': 0.979} {'wet_rbm': '81/100', 'check_rbm': '95/100', 'wet_mlp': '98/100', 'check_mlp': '100/100'}
+2 8 {'rbm': 0.896, 'mlp': 0.96} {'wet_rbm': '86/100', 'check_rbm': '92/100', 'wet_mlp': '95/100', 'check_mlp': '95/100'}
+5 8 {'rbm': 0.874, 'mlp': 0.963} {'wet_rbm': '73/100', 'check_rbm': '80/100', 'wet_mlp': '89/100', 'check_mlp': '100/100'}
+2 16 {'rbm': 0.899, 'mlp': 0.97} {'wet_rbm': '85/100', 'check_rbm': '95/100', 'wet_mlp': '94/100', 'check_mlp': '100/100'}
+1 16 {'rbm': 0.865, 'mlp': 0.975} {'wet_rbm': '81/100', 'check_rbm': '93/100', 'wet_mlp': '95/100', 'check_mlp': '98/100'}
+3 16 {'rbm': 0.88, 'mlp': 0.984} {'wet_rbm': '75/100', 'check_rbm': '91/100', 'wet_mlp': '93/100', 'check_mlp': '99/100'}
+4 16 {'rbm': 0.888, 'mlp': 0.964} {'wet_rbm': '72/100', 'check_rbm': '85/100', 'wet_mlp': '91/100', 'check_mlp': '97/100'}
+5 16 {'rbm': 0.887, 'mlp': 0.976} {'wet_rbm': '76/100', 'check_rbm': '94/100', 'wet_mlp': '88/100', 'check_mlp': '96/100'}
+1 32 {'rbm': 0.862, 'mlp': 0.974} {'wet_rbm': '31/50', 'check_rbm': '40/50', 'wet_mlp': '48/50', 'check_mlp': '48/50'}
+4 32 {'rbm': 0.897, 'mlp': 0.969} {'wet_rbm': '40/50', 'check_rbm': '45/50', 'wet_mlp': '45/50', 'check_mlp': '48/50'}
+2 32 {'rbm': 0.886, 'mlp': 0.964} {'wet_rbm': '39/50', 'check_rbm': '47/50', 'wet_mlp': '41/50', 'check_mlp': '47/50'}
+3 32 {'rbm': 0.875, 'mlp': 0.982} {'wet_rbm': '35/50', 'check_rbm': '41/50', 'wet_mlp': '41/50', 'check_mlp': '48/50'}
+5 32 {'rbm': 0.889, 'mlp': 0.976} {'wet_rbm': '27/50', 'check_rbm': '44/50', 'wet_mlp': '41/50', 'check_mlp': '49/50'}

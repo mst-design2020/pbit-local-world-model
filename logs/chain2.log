@@ -1,0 +1,15 @@
+1 8 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9925} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+4 8 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9996} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+3 8 [0, 2, 1, 3] {'chain': 0.9996, 'mlp': 0.9947} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+2 8 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9988} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+5 8 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9943} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '99/100', 'check_mlp': '100/100'}
+2 16 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9986} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '100/100', 'check_mlp': '100/100'}
+1 16 [0, 2, 3, 1] {'chain': 0.9998, 'mlp': 0.9917} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '99/100', 'check_mlp': '100/100'}
+3 16 [0, 2, 1, 3] {'chain': 0.9999, 'mlp': 0.9941} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '99/100', 'check_mlp': '100/100'}
+4 16 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9871} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '97/100', 'check_mlp': '100/100'}
+5 16 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9932} {'wet_chain': '100/100', 'check_chain': '100/100', 'wet_mlp': '97/100', 'check_mlp': '99/100'}
+2 32 [0, 2, 3, 1] {'chain': 0.9999, 'mlp': 0.9973} {'wet_chain': '50/50', 'check_chain': '50/50', 'wet_mlp': '50/50', 'check_mlp': '50/50'}
+1 32 [0, 2, 3, 1] {'chain': 0.9998, 'mlp': 0.9906} {'wet_chain': '50/50', 'check_chain': '50/50', 'wet_mlp': '48/50', 'check_mlp': '50/50'}
+3 32 [0, 2, 1, 3] {'chain': 1.0, 'mlp': 0.9926} {'wet_chain': '50/50', 'check_chain': '50/50', 'wet_mlp': '49/50', 'check_mlp': '49/50'}
+4 32 [0, 2, 3, 1] {'chain': 0.9998, 'mlp': 0.9891} {'wet_chain': '50/50', 'check_chain': '50/50', 'wet_mlp': '48/50', 'check_mlp': '50/50'}
+5 32 [0, 2, 3, 1] {'chain': 1.0, 'mlp': 0.9939} {'wet_chain': '50/50', 'check_chain': '50/50', 'wet_mlp': '48/50', 'check_mlp': '50/50'}

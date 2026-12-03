@@ -1,0 +1,10 @@
+2 16 100 100 fails(L,steps) [] maxL 15
+1 16 100 100 fails(L,steps) [] maxL 16
+4 16 100 100 fails(L,steps) [] maxL 17
+3 16 100 100 fails(L,steps) [] maxL 16
+5 16 100 100 fails(L,steps) [] maxL 15
+1 32 50 50 fails(L,steps) [] maxL 31
+2 32 50 50 fails(L,steps) [] maxL 30
+3 32 50 50 fails(L,steps) [] maxL 30
+4 32 50 50 fails(L,steps) [] maxL 30
+5 32 50 50 fails(L,steps) [] maxL 28
