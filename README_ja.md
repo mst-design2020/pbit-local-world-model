@@ -246,14 +246,21 @@ $$
 
 ## 先行研究と違う所
 
-- **一番近い研究**：Schema Networks（Kansky ほか, ICML 2017, arXiv:1706.04317）。局所の因果の決まりを学び、配置の違う新しい環境に学び直しなしで計画を持っていきます。決まりは論理の因子で学び、因子グラフの推論で計画します。今回はボルツマンマシンを揺らぎで学び、Bernoulliの波面で計画する所が違います。
+- **一番近い研究**：Schema Networks（Kansky ほか, ICML 2017, arXiv:1706.04317）。局所の因果の決まりを学び、配置の違う新しい環境に学び直しなしで計画を持っていきます。決まりは論理の因子で学び、因子グラフの推論で計画します。今回はボルツマンマシン（押さえた時－自由な時の学び）で覚え、予想は揺らぎの時間平均、計画はBernoulliの波面で行う所が違います。
 - 局所の決まりを学んで大きな世界へ：Learning to Simulate（Sanchez-Gonzalez ほか 2020）、Growing Neural Cellular Automata（Mordvintsev ほか 2020）。どちらもニューラルネットです。
+- 格子の迷路で、ゴールから広げる計画を網の中で行う：Value Iteration Networks（Tamar ほか, NeurIPS 2016, arXiv:1602.02867）。局所の畳み込みをくり返して価値反復をします。
+- 局所の予想を学ぶことから計画ができる：Stöckl・Yang・Maass「Local prediction-learning in high-dimensional spaces enables neural networks to plan」Nature Communications 15, 2344（2024）。
+- 公開のあとで見つけた、考え方の近い新しい研究：
+  - Etcheverry ほか「Reasoning with Neural Cellular Automata」（arXiv:2609.36126, 2026）：近くだけを見て、非同期で確率的に更新するニューラルセルオートマトンが大きな迷路を解き、より大きな格子にも持ち出せる。学びのときの確率的な揺さぶりが持ち出しに効く、と報告しています。
+  - Kong ほか「Learning to Plan from Random Exploration」（arXiv:2609.38383, 2026）：でたらめな探索だけから、条件付きのエネルギーベースモデルがゴールへの近づき具合を測り、別の局所の動きのモデルが手の結果を予想して、1手ごとに計画し直します。
+
+  どちらもニューラルネットで、手に応じた動きを（p-bitの）ボルツマンマシンで学ぶものではありません。
 - 出力を順に答える形：Classifier chains（Read ほか 2009）、MADE（Germain ほか 2015）。今回のつながりは、条件付きRBMで作ったClassifier chainで、順番を取っておいたデータで選んでいます。
 - 条件付きRBM：Taylor・Hinton・Roweis 2006。学んだ生成モデルでDyna型の計画：Faulkner・Precup（arXiv:1805.10129）。
 - ゴールから広げて計画する：Prioritized sweeping（Moore・Atkeson 1993）、planning as inference（Attias 2003、Toussaint 2009）。濡れの計画は、覚えた遷移での有限の到達可能性の計算を、Bernoulliで引く波面として作ったものです。ベルマン型の後ろ向きの式に近いですが、ふつうの価値反復やPrioritized sweepingと同じ手法ではありません。
 - p-bitの機械でボルツマンマシンを学ぶ：Niazi ほか 2024（arXiv:2303.10728）ほか。データの分布を学ぶもので、手に応じた動きを学んで計画に使うものではありません。
 
-部品はどれも古いものです。この組み合わせは、調べた範囲では見当たりませんでした。調べた記録は `plans/` にあります。
+部品はどれも古いものです。この組み合わせは、調べた範囲では見当たりませんでした（本番の学びは揺らさない厳密な計算で、揺らして学んだ版（K=100）も同じ結果です。揺らぎを使うのは予想と計画です）。調べた記録は `plans/` にあります。
 
 ## 手で決めた数
 

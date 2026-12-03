@@ -269,8 +269,15 @@ $$
 
 ## Related work and what is different
 
-- **Local rules, zero-shot transfer and planning (closest):** Schema Networks (Kansky et al., ICML 2017, arXiv:1706.04317). It learns local causal rules and carries planning to new layouts without retraining. Its rules are learned as logic factors, not with a Boltzmann machine trained from time-averaged samples, and it plans by inference over the factor graph.
+- **Local rules, zero-shot transfer and planning (closest):** Schema Networks (Kansky et al., ICML 2017, arXiv:1706.04317). It learns local causal rules and carries planning to new layouts without retraining. Its rules are learned as logic factors, not with a Boltzmann machine, and it plans by inference over the factor graph.
 - **Learning local rules that generalize to larger worlds:** Learning to Simulate (Sanchez-Gonzalez et al., 2020, arXiv:2002.09405) and Growing Neural Cellular Automata (Mordvintsev et al., 2020), which learn a shared update from a 3×3 neighbourhood. Both use neural networks.
+- **Planning inside a network by spreading from the goal on a grid:** Value Iteration Networks (Tamar et al., NeurIPS 2016, arXiv:1602.02867), which run value iteration with local convolutions in grid mazes.
+- **Local prediction learning that leads to planning:** Stöckl, Yang & Maass, "Local prediction-learning in high-dimensional spaces enables neural networks to plan", Nature Communications 15, 2344 (2024).
+- **Recent, close in spirit (found after publishing):**
+  - Etcheverry et al., "Reasoning with Neural Cellular Automata" (arXiv:2609.36126, 2026): neural cellular automata with strictly local, asynchronous and stochastic updates solve large mazes and generalize to larger grids; stochastic perturbation in training helps that generalization.
+  - Kong et al., "Learning to Plan from Random Exploration" (arXiv:2609.38383, 2026): from random-walk exploration, a conditional energy-based model scores progress toward the goal and a separate local dynamics model predicts action outcomes, then the agent replans each step.
+
+  Both are neural networks; neither learns action-conditioned dynamics with a (p-bit) Boltzmann machine.
 - **Answering outputs one after another:** classifier chains (Read et al., 2009) and MADE (Germain et al., ICML 2015). Our chain is a classifier chain made of conditional RBMs, with the order chosen on held-out data.
 - **Conditional RBMs for dynamics:** Taylor, Hinton & Roweis 2006. A generative model used for Dyna-style planning: Faulkner & Precup 2018 (arXiv:1805.10129, a deep belief network over features).
 - **Planning by spreading from the goal:** prioritized sweeping (Moore & Atkeson 1993) and planning as inference (Attias 2003; Toussaint 2009). The wet planner computes finite-horizon reachability on the learned transitions as a Bernoulli-sampled wavefront. It is related to Bellman-style backward recursion, but it is not the same algorithm as standard value iteration or prioritized sweeping.
@@ -283,7 +290,7 @@ $$
 - **Online world-model adaptation:** JEPA-TTT (arXiv:2610.00722) and AdaJEPA (arXiv:2606.32026), both neural.
 - **Position features in shared models:** CoordConv (arXiv:1807.03247).
 
-The parts are old. As far as we searched, we did not find the same combination: a p-bit Boltzmann world model learned from time-averaged fluctuations, with the answering order chosen by the network itself, transferred zero-shot to larger rooms and planned with stochastic wavefronts. The survey notes are in `plans/` (Japanese).
+The parts are old. As far as we searched, we did not find the same combination: a p-bit-style Boltzmann world model (trained with the clamped-minus-free rule: exactly in the main runs, with sampling (K=100) giving the same results) whose predictions are time averages of its fluctuations, with the answering order chosen by the network itself, transferred zero-shot to larger rooms and planned with stochastic wavefronts. The survey notes are in `plans/` (Japanese).
 
 ## Hand-set numbers
 
