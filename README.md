@@ -4,7 +4,7 @@ English | [日本語](README_ja.md)
 
 **What this is:** a small, fully reproducible experiment (NumPy only, CPU) in which a network of p-bits, simulated in software as a Boltzmann machine, learns how a ball moves in a sliding-ball maze from random play, with no hand-written movement rules and without being given its position in the room. It then plans paths by letting "wetness" spread at random from the goal. The network is trained in 8×8 rooms and used without retraining in new 8×8, 16×16 and 32×32 rooms it has never seen.
 
-This is part of the AKANE Architecture research (Adaptive Kinetic Attractor for Nonlinear Emergence, https://mst-design.jp/research/). It is separate from the TADORI experiments in [akane-e2-experiments](https://github.com/mst-design2020/akane-e2-experiments).
+**Background in brief.** A *p-bit* (probabilistic bit) is a small device that keeps flipping between 0 and 1 at random, with a bias set by its inputs; many connected p-bits behave like a Boltzmann machine and settle into likely states by themselves. The AKANE Architecture (Adaptive Kinetic Attractor for Nonlinear Emergence, https://mst-design.jp/research/) is a design concept in which a small language model only talks, while a p-bit network outside it does the thinking: learning how the world works, predicting and planning, with physical fluctuation instead of arithmetic. This experiment tests the smallest version of that p-bit "head" ([Background](#background-p-bits-and-the-akane-architecture)). It is separate from the TADORI experiments in [akane-e2-experiments](https://github.com/mst-design2020/akane-e2-experiments).
 
 **In three lines.** A ball slides until it hits a wall; you only choose which way to push. The p-bit network looks only at the 3×3 cells around the ball, its speed and the push, and learns what happens next. In rooms up to 16 times larger than the rooms it practised in (20 rooms per size), it reached the goal in every test; so did MLPs with about the same number of parameters trained on exactly the same data. **The result is a tie; we do not claim the p-bit network is better.**
 
@@ -29,6 +29,27 @@ OMP_NUM_THREADS=1 python fair_run.py 1 8 ../outf           # reruns room seed 1,
 
 Tested with Python 3.13 and NumPy 2.5. Colab notebooks with the same code are in `colab/`.
 
+## Background: p-bits and the AKANE Architecture
+
+**What a p-bit is.** A p-bit $s_i \in \lbrace 0, 1 \rbrace$ is a bit that is 1 with a probability set by its input:
+
+$$
+P(s_i = 1) = \sigma(I_i), \qquad I_i = \sum_j J_{ij} s_j + b_i, \qquad \sigma(z) = \frac{1}{1 + e^{-z}} .
+$$
+
+If connected p-bits keep updating one after another this way, the network visits each state $s$ with probability $p(s) \propto e^{-E(s)}$, where $E(s) = -\sum_{i<j} J_{ij} s_i s_j - \sum_i b_i s_i$. This is Gibbs sampling of a Boltzmann machine, done by physics instead of by a program. Proposed and built p-bits use, for example, stochastic magnetic tunnel junctions (Camsari et al., Phys. Rev. X 2017; Borders et al., Nature 2019). A p-bit is only 0 or 1 at any moment, but its average over time is an in-between value, such as 0.7, which can stand for "70% likely". In this repository the p-bits are simulated in software.
+
+**The AKANE Architecture (a concept, not a finished system).**
+
+![AKANE Architecture design sketch. The part tested here is circled in red.](figures/akane_architecture_en.png)
+
+- **The language model is only the mouth.** A small LLM takes the request and puts the answer into words. Easy questions are answered at once.
+- **A p-bit network is the head.** The same network is meant to play four roles, changing only which units are held fixed (clamped): *learn* (from the difference between clamped and free statistics), *predict* (clamp the present and let the rest fluctuate), *plan* (clamp the goal) and *doubt* (the time average of the fluctuation is a probability; if the head keeps doubting, the request goes back to be handled again).
+- **The GPU is the eyes and translator.** It turns video frames and words into 0/1 states for the head and turns the head's answers back into a form the mouth can use.
+- The idea of a fast reactive mode plus a slower mode that plans with a world model follows LeCun's 2022 proposal ("A Path Towards Autonomous Machine Intelligence"); what is new in the concept is doing the slow mode with p-bits.
+
+**Where this experiment sits.** Only the head, only *learn*, *predict* and *plan*, in a small 2D toy world, in software. The world model is a p-bit (Boltzmann) network trained with the clamped-minus-free rule; prediction is the time average of its fluctuations; planning clamps the goal and lets a second set of p-bits (one per state) get "wet" outward from it. The key question in the sketch, "can this part learn?", is answered here only for this toy world. Eyes, mouth and real p-bit hardware are not part of this experiment.
+
 ## Terms used here
 
 | Term | Meaning in this repository |
@@ -47,6 +68,8 @@ Tested with Python 3.13 and NumPy 2.5. Colab notebooks with the same code are in
 
 **The world.** A grid room with walls and obstacles. Each time step the ball moves at most one cell in x and then at most one cell in y. It keeps its velocity (−1, 0 or +1 per axis), so over several steps it slides until it hits something, and a push changes the velocity by one. Rooms are generated at random from a seed. Because the ball moves at most one cell in x and at most one cell in y per step, it always stays inside the 3×3 neighbourhood, so the 3×3 view, the velocity and the action fully determine the next step.
 
+![A test room and what the network is shown](figures/room_view_en.png)
+
 **Learning side: a local, action-conditioned world model.**
 - Input: the 3×3 wall view around the ball, its velocity and the action. The position in the room is *not* given, so the same learned rule can be used in any room.
 - Output: what happens next, as four groups of three choices (dx, dy, next vx, next vy), relative to the ball.
@@ -57,7 +80,11 @@ Tested with Python 3.13 and NumPy 2.5. Colab notebooks with the same code are in
   - K=100: an average over 100 Gibbs sweeps (close to CD-100). The answer units are real samples; for the hidden units, the average is taken over their firing probabilities (sigmoid) given each sample, not over their 0/1 states.
   - With either training, prediction (building the table) runs 200 Gibbs sweeps and averages, over the sweeps, the probability of each answer given the current hidden state (first 20 sweeps dropped).
 
+![The chain of four small conditional RBMs](figures/chain_en.png)
+
 **Planning side: stochastic wavefront planning.** The learned model is asked about every (state, action) of the room, and its answers are turned into a table. To do this the planner is given the 3×3 view at every cell, that is, the room's wall layout. The network does not learn or store a map, but the planner uses one. Starting from the goal, states become "wet" at random (Bernoulli) if a learned move leads into a wet state. The time at which a state first gets wet, averaged over 32 independent copies, serves as its distance to the goal. The ball takes the move that leads to the state that got wet earliest.
+
+![Wetness spreading from the goal and the path taken](figures/wet_path_en.png)
 - *check* version: if what actually happens differs from the prediction, the observed move overwrites the table and wetting is redone.
 - *wet* version: no such correction.
 
@@ -296,7 +323,8 @@ The same code runs in Google Colab (`colab/s3_nb_fair.ipynb` for the fair compar
 
 | folder | contents |
 |---|---|
-| `code/` | `e22_core.py` (room and helpers), `local_rbm.py` (single conditional RBM), `chain.py` (chain of small nets), `big.py` (rooms of any size, wet planner), `fair_run.py` (fair comparison), `check_formulas.py` (checks the code against the formulas), one script per run |
+| `code/` | `e22_core.py` (room and helpers), `local_rbm.py` (single conditional RBM), `chain.py` (chain of small nets), `big.py` (rooms of any size, wet planner), `fair_run.py` (fair comparison), `check_formulas.py` (checks the code against the formulas), `make_figures.py` (draws the figures from a real run: room seed 1, 16×16), one script per run |
+| `figures/` | the figures in this README (English and Japanese) |
 | `results/` | one JSON per room seed and size: `big` (single net), `chain` (K=20), `chain2` (K=0), `chain3` (K=100), `true` (true table), `s3` (earlier same-room test), `fair` (fair comparison, room seeds 1–20) |
 | `logs/` | console output of each run |
 | `plans/` | the plan written before each run and the results added after it (Japanese) |
