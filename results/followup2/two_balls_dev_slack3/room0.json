@@ -1,0 +1,139 @@
+{
+ "cfg": {
+  "DAY": 0.3,
+  "SLICK": 0.8,
+  "CALM": 0.05,
+  "WIND": 0.2,
+  "HIT": 0.5,
+  "n": 6,
+  "train_n": 8,
+  "n_rooms": 4,
+  "steps_per_room": 20000,
+  "mlp_hidden": 128,
+  "mlp_epochs": 20,
+  "k1max": 16,
+  "k2max": 16,
+  "keep": 0.99,
+  "K": 128,
+  "M": 8,
+  "n_iter": 16,
+  "slack": 3,
+  "n_pairs": 10,
+  "n_runs": 20,
+  "max_len": 12
+ },
+ "room": 0,
+ "NJ": 68121,
+ "summ": {
+  "pbit": 0.33,
+  "exact": 0.38,
+  "exact99": 0.38,
+  "true": 0.43,
+  "terms_pbit": 183109248,
+  "terms_exact": 1120368000,
+  "terms_exact99": 90579680,
+  "terms_true": 629983008
+ },
+ "calib": [
+  {
+   "L": 7,
+   "est_pbit": 0.4921875,
+   "est_exact": 0.5384250283241272,
+   "est_true": 0.529662549495697,
+   "got_pbit": 0.4,
+   "got_exact": 0.6,
+   "got_exact99": 0.6,
+   "got_true": 0.55
+  },
+  {
+   "L": 8,
+   "est_pbit": 0.4453125,
+   "est_exact": 0.499546617269516,
+   "est_true": 0.4591444432735443,
+   "got_pbit": 0.25,
+   "got_exact": 0.15,
+   "got_exact99": 0.15,
+   "got_true": 0.55
+  },
+  {
+   "L": 7,
+   "est_pbit": 0.421875,
+   "est_exact": 0.4831676781177521,
+   "est_true": 0.38035672903060913,
+   "got_pbit": 0.25,
+   "got_exact": 0.2,
+   "got_exact99": 0.15,
+   "got_true": 0.2
+  },
+  {
+   "L": 7,
+   "est_pbit": 0.5859375,
+   "est_exact": 0.6214656829833984,
+   "est_true": 0.6243980526924133,
+   "got_pbit": 0.45,
+   "got_exact": 0.75,
+   "got_exact99": 0.75,
+   "got_true": 0.55
+  },
+  {
+   "L": 6,
+   "est_pbit": 0.390625,
+   "est_exact": 0.46005532145500183,
+   "est_true": 0.37832075357437134,
+   "got_pbit": 0.25,
+   "got_exact": 0.2,
+   "got_exact99": 0.2,
+   "got_true": 0.4
+  },
+  {
+   "L": 6,
+   "est_pbit": 0.1796875,
+   "est_exact": 0.2055254429578781,
+   "est_true": 0.19902105629444122,
+   "got_pbit": 0.15,
+   "got_exact": 0.05,
+   "got_exact99": 0.05,
+   "got_true": 0.2
+  },
+  {
+   "L": 4,
+   "est_pbit": 0.609375,
+   "est_exact": 0.643748939037323,
+   "est_true": 0.6262710690498352,
+   "got_pbit": 0.65,
+   "got_exact": 0.75,
+   "got_exact99": 0.75,
+   "got_true": 0.7
+  },
+  {
+   "L": 5,
+   "est_pbit": 0.2265625,
+   "est_exact": 0.21120545268058777,
+   "est_true": 0.3109980821609497,
+   "got_pbit": 0.0,
+   "got_exact": 0.2,
+   "got_exact99": 0.2,
+   "got_true": 0.15
+  },
+  {
+   "L": 7,
+   "est_pbit": 0.515625,
+   "est_exact": 0.5775278210639954,
+   "est_true": 0.5959045886993408,
+   "got_pbit": 0.35,
+   "got_exact": 0.4,
+   "got_exact99": 0.45,
+   "got_true": 0.5
+  },
+  {
+   "L": 6,
+   "est_pbit": 0.6875,
+   "est_exact": 0.69236159324646,
+   "est_true": 0.6092250347137451,
+   "got_pbit": 0.55,
+   "got_exact": 0.5,
+   "got_exact99": 0.5,
+   "got_true": 0.5
+  }
+ ]
+}

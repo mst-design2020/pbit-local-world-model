@@ -1,0 +1,10 @@
+nn trained 15 s
+nn trained 15 s
+nn trained 16 s
+nn trained 16 s
+1 8 {"wet2": {"succ": 0.757, "steps": 4.976221928665786}, "wet": {"succ": 0.749, "steps": 4.969292389853138}, "wet_reachp": {"succ": 0.754, "steps": 4.982758620689655}, "nn_exact": {"succ": 0.755, "steps": 4.977483443708609}, "nn_exact_reachp": {"succ": 0.759, "steps": 4.986824769433465}, "true_exact": {"succ": 0.761, "steps": 4.969776609724048}, "cost_wet_flips_per_problem": 375377.72} 61 s
+2 8 {"wet2": {"succ": 0.775, "steps": 5.2941935483870965}, "wet": {"succ": 0.758, "steps": 5.2678100263852246}, "wet_reachp": {"succ": 0.766, "steps": 5.296344647519582}, "nn_exact": {"succ": 0.773, "steps": 5.257438551099612}, "nn_exact_reachp": {"succ": 0.776, "steps": 5.301546391752577}, "true_exact": {"succ": 0.781, "steps": 5.266325224071703}, "cost_wet_flips_per_problem": 370811.74} 64 s
+3 8 {"wet2": {"succ": 0.658, "steps": 6.025835866261398}, "wet": {"succ": 0.649, "steps": 6.027734976887519}, "wet_reachp": {"succ": 0.652, "steps": 5.998466257668712}, "nn_exact": {"succ": 0.634, "steps": 5.988958990536277}, "nn_exact_reachp": {"succ": 0.661, "steps": 6.043872919818457}, "true_exact": {"succ": 0.665, "steps": 6.0360902255639095}, "cost_wet_flips_per_problem": 435413.28} 64 s
+4 8 {"wet2": {"succ": 0.658, "steps": 5.303951367781155}, "wet": {"succ": 0.649, "steps": 5.258859784283513}, "wet_reachp": {"succ": 0.654, "steps": 5.264525993883792}, "nn_exact": {"succ": 0.651, "steps": 5.279569892473118}, "nn_exact_reachp": {"succ": 0.66, "steps": 5.3121212121212125}, "true_exact": {"succ": 0.657, "steps": 5.316590563165906}, "cost_wet_flips_per_problem": 392763.98} 67 s
+nn trained 14 s
+5 8 {"wet2": {"succ": 0.691, "steps": 5.301013024602026}, "wet": {"succ": 0.689, "steps": 5.206095791001451}, "wet_reachp": {"succ": 0.682, "steps": 5.247800586510264}, "nn_exact": {"succ": 0.694, "steps": 5.243515850144092}, "nn_exact_reachp": {"succ": 0.69, "steps": 5.298550724637681}, "true_exact": {"succ": 0.706, "steps": 5.247875354107649}, "cost_wet_flips_per_problem": 383986.08} 64 s

@@ -190,6 +190,42 @@ The external review suggested two next steps: a world with random outcomes, and 
 
 Code `code/followup/`, results `results/followup/`, logs `logs/followup/`, Colab `colab/s4_s5_colab.ipynb`.
 
+## Follow-up 2: an ordinary network learns, the p-bits only plan (2026-12-07)
+
+In the follow-up above, the p-bit network lost when it had to learn by itself. So the roles were split. **An ordinary network (MLP) learns the dynamics. The p-bits do not learn. The MLP's predictions are copied in as coupling strengths, and the p-bits only plan.** This matches the AKANE split of "learning on the GPU, inference on p-bits". Pre-set criteria and development settings are in `plans/PLAN_A.md` and `plans/PLAN_S7_tama2.md` (Japanese).
+
+**What was done**
+- World: the maze where pushes fail 25% of the time (stage 2 above, 8×8 rooms). Deadline = shortest number of steps without slipping + slack (main: slack 1; secondary: slack 3).
+- Planner: the wetness planner from the main section, which spreads "wetness" stochastically from the goal. There is one p-bit per state. A p-bit gets wet with probability equal to the share of the MLP's predicted next states that are already wet.
+- Baselines: MLP + CEM (same predictions; tries candidate action sequences), exact value iteration on the same predictions, and exact value iteration on the true world (upper bound).
+
+**Result 1: planning** (8×8 rooms 1–5, 50 problems × 20 slip sequences each; every method sees the same problems and random numbers)
+
+| Deadline | p-bit | MLP + CEM | exact, same predictions | exact, true world |
+|---|---|---|---|---|
+| shortest + 1 | 0.63–0.76 | 0.41–0.52 | 0.62–0.78 | 0.64–0.77 |
+| shortest + 3 | 0.85–0.92 | 0.76–0.81 | 0.86–0.93 | 0.89–0.94 |
+
+- Under the pre-set criteria, p-bit planning is "better" than CEM (20–25 points in all five rooms) and "tied" with exact computation (within 3 points in all five rooms). In 16×16 rooms (no retraining), one of four comparisons with exact computation (2 rooms × 2 deadlines) differed by 3.9 points.
+- But CEM lost because it commits to an action sequence in advance, which is weak when pushes slip. Exact computation on the same predictions, on an ordinary computer, reaches the same success rate. **So these results show no advantage specific to p-bits.**
+
+**Result 2: estimating the chance of arriving (the time average of the p-bits)**
+- The fraction of copies that got wet estimates the chance of arriving before the deadline. The first version was over-optimistic: it estimated 0.82–0.90, while the actual rate was 0.63–0.76. Each copy picked its own best action after seeing its own random outcome. This is the same bias as in hindsight optimization (Yoon et al. 2008).
+- Fix: each state's action is chosen once from the average over copies, and all copies use it. The 0/1 states are redrawn at every step. The copy average is then an unbiased estimate of the chance of arriving under that policy. Copies were raised from 32 to 128.
+- After the fix (rooms 1–5), estimate and actual differed by 0.006–0.041, and the per-problem error matched exact computation. This meets all three pre-set criteria, and the success rate did not change. The fix was added after seeing the first results.
+
+**Result 3: two balls with a stochastic common disturbance ("wind"), stopped at the development stage**
+- Setup: two balls in a 6×6 room receive the same action. They slip together through the hidden floor state used in stage 3 above. In addition, at random times a push in one direction acts on the whole room and can move each ball one cell. The goal is to have the two balls on their two target cells at the same time. The MLP predicts one ball at a time: ball 1, then ball 2 given ball 1's outcome.
+- The idea: with many joint outcomes, exact computation must sum over all of them, while each p-bit only samples one, so p-bits might be cheaper.
+- Development room (10 problems × 20 sequences): dropping low-probability outcomes up to 99% of the mass, a standard trick, cut the outcomes from about 206 to about 17. With the trick, the exact sum needed about half the terms the p-bits used. The p-bits were also 5–8 points lower in success (0.21 vs 0.30 at slack 1). The pre-set criteria (within 3 points, at most one tenth of the terms) could not be met, so no main run was made.
+
+**What we learned**
+- Without learning anything, only by copying the MLP's predictions, the p-bits planned as well as exact computation and estimated the chance of arriving as well. The estimate became accurate only once actions were chosen from the copy average while the spreading stayed 0/1.
+- At this size we found no advantage over an ordinary computer. An advantage could come from worlds where the meaningful outcomes far outnumber the copies, or from the speed and energy of real p-bit hardware, which we did not measure.
+- One p-bit per state does not scale to three or more balls (about 15 million states in a 6×6 room).
+
+Code `code/followup2/` (`plan_a.py` for the slipping maze, `tama2.py` for two balls), results `results/followup2/`, logs `logs/followup2/`. The Result 1 runs used the code before the estimate fix (`wet_pbit2`) was added. The current code runs the fixed version alongside, which changes how random numbers are used, so the same seed gives slightly different numbers.
+
 ## How the computation works
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).

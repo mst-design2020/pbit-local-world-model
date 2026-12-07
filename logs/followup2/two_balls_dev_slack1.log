@@ -1,0 +1,13 @@
+nn 46 s
+0 NJ 68121 U 207 lost1 0.0 terms/state-action 205.6 keep 16.6 100 s
+  1 7 {'pbit': 0.25, 'exact': 0.3, 'exact99': 0.3, 'true': 0.2} est 0.29 0.34 95 s
+  2 8 {'pbit': 0.3, 'exact': 0.4, 'exact99': 0.4, 'true': 0.35} est 0.32 0.32 98 s
+  3 7 {'pbit': 0.25, 'exact': 0.4, 'exact99': 0.35, 'true': 0.35} est 0.3 0.35 103 s
+  4 7 {'pbit': 0.25, 'exact': 0.35, 'exact99': 0.35, 'true': 0.35} est 0.45 0.41 101 s
+  5 6 {'pbit': 0.0, 'exact': 0.1, 'exact99': 0.1, 'true': 0.15} est 0.2 0.2 98 s
+  6 6 {'pbit': 0.05, 'exact': 0.05, 'exact99': 0.05, 'true': 0.05} est 0.05 0.1 98 s
+  7 4 {'pbit': 0.4, 'exact': 0.55, 'exact99': 0.55, 'true': 0.55} est 0.37 0.5 100 s
+  8 5 {'pbit': 0.0, 'exact': 0.05, 'exact99': 0.05, 'true': 0.05} est 0.09 0.07 101 s
+  9 7 {'pbit': 0.35, 'exact': 0.35, 'exact99': 0.35, 'true': 0.4} est 0.3 0.31 100 s
+  10 6 {'pbit': 0.25, 'exact': 0.4, 'exact99': 0.4, 'true': 0.35} est 0.43 0.52 102 s
+0 {"pbit": 0.21, "exact": 0.295, "exact99": 0.29, "true": 0.28, "terms_pbit": 183109248, "terms_exact": 1120368000, "terms_exact99": 90579680, "terms_true": 629983008}
