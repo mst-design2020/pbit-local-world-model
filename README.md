@@ -15,7 +15,7 @@ English | [日本語](README_ja.md)
 - **A chain of small conditional RBMs learns the local rule; a single one does not.** One conditional RBM answering all four outcome groups at once got about 88–91% of single steps right, mostly failing on y, which depends on whether the ball could move in x. Answering one group at a time, with earlier answers clamped, raised this to 99.9–100%.
 - **The learned rule carries over to larger rooms without retraining.** Trained in 8×8 rooms, the chain plus the wet planner reached the goal in all 2,000 + 2,000 + 1,000 problems in unseen 8×8, 16×16 and 32×32 rooms (20 rooms per size), on essentially shortest paths.
 - **MLPs do as well.** An MLP chain with about the same number of parameters (7,308 vs 7,602) and an MLP over all 81 joint outcomes also solved every problem. Only a single MLP with independent outputs dropped a few (997/1,000 at 32×32). By the rule fixed before the runs, the p-bit chain **ties**.
-- **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each answer has only 3 options. Where sampling might matter (random outcomes, too many outcomes to list) is the next experiment.
+- **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each answer has only 3 options. Where sampling might matter (random outcomes, too many outcomes to list) was tried as a follow-up, and the p-bit network lost to ordinary networks (see "Follow-up").
 
 **Try it in 5 minutes** (CPU only, NumPy only):
 
@@ -154,10 +154,41 @@ The errors of the single network were almost all in the y groups (11–12% wrong
 
 - A small 2D toy world, deterministic and easy: the strong methods all sit at 99–100%. The 3×3 wall view is given to the network as input; a real system would need an encoder (an "eye") that learns such features from raw observations.
 - **Transfer to larger rooms follows largely from the design.** The input is local and has no position, so the same rule applies in any room size; a CNN or a lookup table over the same inputs would transfer in the same way. What the experiment shows is that this rule can be learned well enough by a p-bit network. The single conditional RBM could not learn it (about 88–91% per step), but the chain could.
-- **This task does not need p-bits.** Each answer has only 3 options, so the exact computation (K=0) and real sampling (K=100) give the same results. The strengths of sampling would only matter where outcomes are uncertain or too many to list. That is the next experiment (a world in which outcomes are random).
+- **This task does not need p-bits.** Each answer has only 3 options, so the exact computation (K=0) and real sampling (K=100) give the same results. The strengths of sampling would only matter where outcomes are uncertain or too many to list. We tried this as a follow-up; see "Follow-up" below (it lost to ordinary networks).
 - The planner uses the room's wall layout (see above) and lists every state of the room. This does not scale to large real-world state spaces. Planning on learned codes, without a full table, is future work.
 - **No real p-bit hardware was used.** Everything is a software simulation, so nothing is claimed about speed or energy.
 - Training data is random play in small rooms. Twenty room seeds per size; problems in the same room are correlated.
+
+## Follow-up: it lost to the ordinary networks (2026-12-07)
+
+The external review suggested two next steps: a world with random outcomes, and several objects that move together. We tried both in the same maze. **Under the criteria fixed before the runs, the p-bit network lost to ordinary networks.** All pre-set criteria and every setting tried on the development room are in `plans/PLAN_S4.md` and `plans/PLAN_S5_tama.md` (Japanese).
+
+**What was done**
+- The network shape changed. The 3×3 view is clamped. All other groups (current velocity, action, displacement, next velocity) are modelled together by one Boltzmann network, with hidden units and lateral couplings between groups. At each training step a random subset of groups is clamped (the multi-prediction idea of Goodfellow et al. 2013), so the same network can be asked forward and backward questions.
+- Stage 1: the deterministic maze. Stage 2: pushes fail 25% of the time. Stage 3: three balls receive the same action, and a hidden "floor state" makes them slip together. In stage 3 the true distributions are computed exactly from the world's rules.
+- Baselines: one MLP per question type, and one masked MLP that sees which groups are clamped (trained with the same random masks). In stage 3 the masked MLP is also used autoregressively, one group at a time, as in order-agnostic NADE (Uria et al. 2014).
+
+**Results** (rooms 1–3; error = total variation distance from the true distribution, lower is better)
+
+| Setting | p-bit network | masked MLP | other MLP |
+|---|---|---|---|
+| Stage 1, forward accuracy | 84–90% | 97% | per-question 100% |
+| Stage 1, backward (previous velocity) accuracy | 85–91% | 85–95% | per-question 93–94% |
+| Stage 2, forward error (with replica exchange) | 0.13–0.14 | 0.21–0.23 | per-question 0.03 |
+| Stage 3, no other ball clamped | 0.33–0.37 | 0.61–0.62 (product) | one group at a time 0.26–0.27 |
+| Stage 3, one ball clamped | 0.25 | 0.41 | 0.19–0.20 |
+| Stage 3, two balls clamped | 0.13–0.14 | 0.22–0.23 | 0.10–0.12 |
+
+(Stage 3 p-bit numbers use 1000 sweeps; with 200 sweeps they were 0.39–0.43 / 0.27–0.29 / 0.14–0.16.)
+
+**What we learned**
+- One p-bit network answered forward, backward and partly clamped questions. It also learned that the balls slip together, so it beat the masked MLP used as a product of per-group probabilities.
+- In accuracy it lost both to per-question MLPs and to the masked MLP used one group at a time.
+- At answer time, the sampler got stuck in wrong combinations. Two changes fixed this. The first starts every free group from equal probabilities and refines the probabilities (mean-field style) before sampling. The second runs several copies at different temperatures and swaps them (replica exchange). Both were added after seeing the first results.
+- The remaining gap is in what the network learned. On the development room, it did not shrink with any change to training: more sampling steps, starting the training chains from the middle, other learning rates, pseudo-likelihood (Besag 1975), or twice the data. With twice the data, only the p-bit network got worse.
+- Nothing is claimed about speed or energy; no p-bit hardware was used.
+
+Code `code/followup/`, results `results/followup/`, logs `logs/followup/`, Colab `colab/s4_s5_colab.ipynb`.
 
 ## How the computation works
 

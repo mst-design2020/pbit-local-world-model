@@ -1,0 +1,3 @@
+2 fwd {'rbm_pt': 0.1338, 'rbm': 0.2173, 'mlp_each': 0.0246, 'mlp_mask': 0.2273}
+2 act {'rbm_pt': 0.0827, 'rbm': 0.087, 'mlp_each': 0.045, 'mlp_mask': 0.0843}
+2 back {'rbm_pt': 0.0842, 'rbm': 0.107, 'mlp_each': 0.0547, 'mlp_mask': 0.0923}
