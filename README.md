@@ -190,39 +190,46 @@ The external review suggested two next steps: a world with random outcomes, and 
 
 Code `code/followup/`, results `results/followup/`, logs `logs/followup/`, Colab `colab/s4_s5_colab.ipynb`.
 
-## Follow-up 2: an ordinary network learns, the p-bits only plan (2026-12-07)
+## Follow-up 2: an MLP learns the transitions, p-bits only plan (backward sampling from the goal) (2026-12-07)
 
-In the follow-up above, the p-bit network lost when it had to learn by itself. So the roles were split. **An ordinary network (MLP) learns the dynamics. The p-bits do not learn. The MLP's predictions are copied in as coupling strengths, and the p-bits only plan.** This matches the AKANE split of "learning on the GPU, inference on p-bits". Pre-set criteria and development settings are in `plans/PLAN_A.md` and `plans/PLAN_S7_tama2.md` (Japanese).
+In the follow-up above, the p-bit network lost to MLPs when it had to learn by itself. So the roles were split. **An MLP learns the transition probabilities. The p-bits do not learn; they use the MLP's predicted probabilities as they are and only plan, by spreading reachability backward from the goal.** This is the AKANE split of "learning on the GPU, inference on p-bits", tried in a small separate setup; it does not test the whole architecture. Pre-set criteria and development settings are in `plans/PLAN_A.md` and `plans/PLAN_S7_tama2.md` (Japanese).
 
 **What was done**
-- World: the maze where pushes fail 25% of the time (stage 2 above, 8×8 rooms). Deadline = shortest number of steps without slipping + slack (main: slack 1; secondary: slack 3).
-- Planner: the wetness planner from the main section, which spreads "wetness" stochastically from the goal. There is one p-bit per state. A p-bit gets wet with probability equal to the share of the MLP's predicted next states that are already wet.
-- Baselines: MLP + CEM (same predictions; tries candidate action sequences), exact value iteration on the same predictions, and exact value iteration on the true world (upper bound).
+- Environment: the 8×8 maze where a push fails (slips) 25% of the time (stage 2 above). Deadline H = L + δ, where L is the shortest number of steps without slipping and δ is the slack (main: 1; secondary: 3). Not reaching the goal cell within H steps counts as failure.
+- Planner (wetness p-bits): one binary unit per state (position × velocity). The goal units are clamped to 1. At each spreading step all units are updated synchronously; each unit becomes 1 with probability equal to the summed MLP-predicted probability of moving to a state that is currently 1 ("wet"). After k steps, the fraction of 1s estimates the probability of arriving within k steps. Independent copies (samples) run side by side (N = 32; 128 in Result 2). The couplings are directed (next state → current state), so this is not a Boltzmann machine with symmetric couplings. The p-bits are simulated in software; no hardware was used.
+- Baselines (all use the same MLP predictions, except the third, which uses the true transitions):
+  1. MLP + CEM: action sequences of 10 steps, 200 candidates × 6 iterations, replanned every step. This is open-loop planning.
+  2. MLP + value iteration: V_k(s) = max_a Σ_s' P(s'|s,a) V_{k-1}(s') with goal states at 1, computed exactly and used as a closed-loop policy.
+  3. True transitions + value iteration: a reference upper bound.
 
-**Result 1: planning** (8×8 rooms 1–5, 50 problems × 20 slip sequences each; every method sees the same problems and random numbers)
+**Result 1: planning success** (8×8 rooms 1–5, 50 problems × 20 slip sequences each. All methods see the same problems and the same environment random numbers; planner random numbers are separate. Ranges are min–max over the five rooms.)
 
-| Deadline | p-bit | MLP + CEM | exact, same predictions | exact, true world |
+| Deadline | p-bit | MLP + CEM | MLP + value iteration | true transitions + value iteration |
 |---|---|---|---|---|
-| shortest + 1 | 0.63–0.76 | 0.41–0.52 | 0.62–0.78 | 0.64–0.77 |
-| shortest + 3 | 0.85–0.92 | 0.76–0.81 | 0.86–0.93 | 0.89–0.94 |
+| H = L+1 | 0.63–0.76 | 0.41–0.52 | 0.62–0.78 | 0.64–0.77 |
+| H = L+3 | 0.85–0.92 | 0.76–0.81 | 0.86–0.93 | 0.89–0.94 |
 
-- Under the pre-set criteria, p-bit planning is "better" than CEM (20–25 points in all five rooms) and "tied" with exact computation (within 3 points in all five rooms). In 16×16 rooms (no retraining), one of four comparisons with exact computation (2 rooms × 2 deadlines) differed by 3.9 points.
-- But CEM lost because it commits to an action sequence in advance, which is weak when pushes slip. Exact computation on the same predictions, on an ordinary computer, reaches the same success rate. **So these results show no advantage specific to p-bits.**
+- Under the pre-set criteria, p-bit planning is "better" than CEM (20–25 points in all five rooms) and "tied" with value iteration (within 3 points in all five rooms; a pre-set tolerance, not a statistical equivalence test). In 16×16 rooms (no retraining), one of four comparisons (2 rooms × 2 deadlines) with value iteration differed by 3.9 points. Per-room numbers are in `results/followup2/`.
+- The gap to CEM is the gap between a closed-loop policy (p-bits, value iteration) and open-loop planning (CEM); with slipping, closed-loop is expected to win. Fair baselines would be closed-loop sampling planners on the same model (RTDP, MCTS, ...), which were not run. Value iteration on the same predictions reaches the same success rate, **so these results show no advantage specific to p-bits.**
 
-**Result 2: estimating the chance of arriving (the time average of the p-bits)**
-- The fraction of copies that got wet estimates the chance of arriving before the deadline. The first version was over-optimistic: it estimated 0.82–0.90, while the actual rate was 0.63–0.76. Each copy picked its own best action after seeing its own random outcome. This is the same bias as in hindsight optimization (Yoon et al. 2008).
-- Fix: each state's action is chosen once from the average over copies, and all copies use it. The 0/1 states are redrawn at every step. The copy average is then an unbiased estimate of the chance of arriving under that policy. Copies were raised from 32 to 128.
-- After the fix (rooms 1–5), estimate and actual differed by 0.006–0.041, and the per-problem error matched exact computation. This meets all three pre-set criteria, and the success rate did not change. The fix was added after seeing the first results.
+**Result 2: estimating the chance of arriving (the copy average)** (a fix added after seeing Result 1)
+- The first version was over-optimistic: it estimated 0.82–0.90, while the actual rate was 0.63–0.76. Each copy picked its best action after seeing its own random outcomes, and a unit that became 1 stayed 1. This is optimism from choosing in hindsight, the same form as in determinization in hindsight (Yoon et al. 2008) and the maximization bias of Q-learning (van Hasselt 2010).
+- Fix: each state's action is chosen once from the copy average, and all copies use it. The 0/1 states are redrawn at every step. The same copies are used both to choose actions and to estimate, so a small optimism can remain. Copies were raised from 32 to 128.
+- Check: the estimate was compared with the success rate of actual runs that use separate random numbers (20 per problem). The criteria for the fixed version were set after choosing the number of copies on room 0 and before running rooms 1–5: mean estimate within 0.05 of the actual rate in every room, per-problem error no more than 0.02 worse than value iteration, and success within 3 points of value iteration.
+- Result (rooms 1–5): the mean estimate differed from the actual rate by 0.006–0.041; per-problem error was 0.076–0.116 (value iteration 0.077–0.110). Success rates did not change.
 
 **Result 3: two balls with a stochastic common disturbance ("wind"), stopped at the development stage**
-- Setup: two balls in a 6×6 room receive the same action. They slip together through the hidden floor state used in stage 3 above. In addition, at random times a push in one direction acts on the whole room and can move each ball one cell. The goal is to have the two balls on their two target cells at the same time. The MLP predicts one ball at a time: ball 1, then ball 2 given ball 1's outcome.
-- The idea: with many joint outcomes, exact computation must sum over all of them, while each p-bit only samples one, so p-bits might be cheaper.
-- Development room (10 problems × 20 sequences): dropping low-probability outcomes up to 99% of the mass, a standard trick, cut the outcomes from about 206 to about 17. With the trick, the exact sum needed about half the terms the p-bits used. The p-bits were also 5–8 points lower in success (0.21 vs 0.30 at slack 1). The pre-set criteria (within 3 points, at most one tenth of the terms) could not be met, so no main run was made.
+- Environment: two balls in a 6×6 room receive the same action. At every step they share a hidden floor state (a slippery day 30% of the time, when a push fails 80% of the time; 5% otherwise). In addition, 20% of the time a push in one of four directions acts on the whole room, and each ball moves one cell that way with probability 0.5. All of these are redrawn every step, so the two balls' moves are correlated. The goal is to have the two balls on their two target cells at the same time.
+- Model: the MLP is used autoregressively (predict ball 1, then ball 2 given ball 1's outcome), which represents the correlated joint transition P(s1', s2' | s1, s2, a).
+- Question: when there are many joint outcomes, does sampling (drawing from the summed probabilities) become cheaper than value iteration, which sums over all of them? This was not expected to hold in advance.
+- Development room (10 problems × 20 sequences): keeping outcomes in order of probability up to 99% of the mass and renormalizing, a standard trick, cut the outcomes per state and action from about 206 to about 17. The count used is the number of probability-term lookups over 16 spreading steps: p-bits 183 million, value iteration with the trick 91 million, full value iteration 1.12 billion. Sorting for the trick, MLP calls and wall-clock time were not counted. The p-bits were also 5–8 points lower in success (0.21 vs 0.30 at H = L+1). The pre-set criteria (within 3 points, at most one tenth of the terms) could not be met, so no main run was made.
 
 **What we learned**
-- Without learning anything, only by copying the MLP's predictions, the p-bits planned as well as exact computation and estimated the chance of arriving as well. The estimate became accurate only once actions were chosen from the copy average while the spreading stayed 0/1.
-- At this size we found no advantage over an ordinary computer. An advantage could come from worlds where the meaningful outcomes far outnumber the copies, or from the speed and energy of real p-bit hardware, which we did not measure.
-- One p-bit per state does not scale to three or more balls (about 15 million states in a 6×6 room).
+- Using the MLP's predictions without learning anything, the p-bit backward sampling planned about as well as value iteration in this 8×8 setting, and estimated the chance of arriving about as well. The estimate became accurate only once actions were chosen from the copy average and the 0/1 states were redrawn every step.
+- At this size we found no advantage over deterministic exact computation (value iteration). Whether sampling gains in worlds with many more outcomes, or real p-bit hardware gains in speed or energy, remains to be tested. Speed and energy were not measured.
+- One unit per state does not scale to three or more balls: in the development room, 29 free cells × 9 velocities = 261 states per ball, so about 18 million states for three balls.
+
+**Related work**: spreading values backward from the goal: Moore & Atkeson 1993 (prioritized sweeping); stochastic shortest paths: Bertsekas & Tsitsiklis 1991. Planning by sampling instead of summing all outcomes: Kearns et al. 2002 (sparse sampling), RTDP (Barto et al. 1995), UCT (Kocsis & Szepesvári 2006). CEM planning on a learned model: PETS (Chua et al. 2018). Optimism from choosing in hindsight: Yoon, Fern, Givan & Kambhampati 2008 ("Probabilistic Planning via Determinization in Hindsight", AAAI). p-bits: Camsari et al. 2017; Kaiser & Datta 2021.
 
 Code `code/followup2/` (`plan_a.py` for the slipping maze, `tama2.py` for two balls), results `results/followup2/`, logs `logs/followup2/`. The Result 1 runs used the code before the estimate fix (`wet_pbit2`) was added. The current code runs the fixed version alongside, which changes how random numbers are used, so the same seed gives slightly different numbers.
 
