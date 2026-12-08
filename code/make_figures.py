@@ -1,6 +1,6 @@
 # Draws the figures in figures/ (English and Japanese versions).
 # Uses the same training data, chain and test room as fair_run.py with room seed 1 at 16x16,
-# so the wet map and the path are the ones the learned p-bit chain actually produced (not the true table).
+# so the reachability map and the path are the ones the learned p-bit chain actually produced (not the true table).
 # Usage: cd code; OMP_NUM_THREADS=1 python make_figures.py   (about 4 minutes on one CPU core)
 import os, numpy as np
 import matplotlib; matplotlib.use('Agg')
@@ -54,20 +54,20 @@ else:
 
 xy = lambda s: divmod(big.sdec(s)[0], n)
 TXT = dict(
-    en=dict(room=f'A test room ({n}×{n}, never seen in training)', ball='ball', view='what the network sees',
-            seen='3×3 walls around the ball\n+ speed (vx, vy) + push', slide='a push to the right: the ball slides\nuntil the wall stops it',
-            wet='Wetness spreading from the goal (learned p-bit chain)', wcb='first wet round (mean of 32 copies)',
+    en=dict(room=f'A test map ({n}×{n}, unseen in training)', ball='agent', view='model input',
+            seen='3×3 obstacle neighbourhood of the agent\n+ velocity (vx, vy) + action', slide='action "right": the agent slides\nuntil it hits an obstacle',
+            wet='Backward reachability sampling from the goal (learned p-bit chain)', wcb='first-reachability iteration (mean over 32 replicas)',
             start='start', goal='goal', pathl=f'path taken ({len(path) - 1} steps, shortest {L})',
-            chain_t='Chain of four small conditional RBMs', inp='input c\n3×3 walls, speed, push',
-            grp=['x shift', 'y shift', 'x speed', 'y speed'], rbm='RBM', out='81 joint outcomes\n= product of the 4 answers',
-            ch_note='Each RBM answers one group (3 options: −1, 0, +1) given the input and the earlier answers.\nThe order is chosen from held-out data (this run: {}).'),
-    ja=dict(room=f'試した部屋（{n}×{n}、学びでは一度も見ていない）', ball='玉', view='網に見せるもの',
-            seen='玉の周り3×3の壁\n＋速さ（横・縦）＋押した向き', slide='右に押すと、壁に当たる\nまですべる',
-            wet='ゴールから広がる「濡れ」（覚えたp-bitの網の表で）', wcb='初めて濡れた回（32個の写しの平均）',
-            start='スタート', goal='ゴール', pathl=f'歩いた道（{len(path) - 1}手、最短{L}手）',
-            chain_t='小さな条件付きRBMを4つつなぐ', inp='入力 c\n周り3×3の壁\n速さ・押した向き',
-            grp=['横のずれ', '縦のずれ', '横の速さ', '縦の速さ'], rbm='RBM', out='81通りの答え\n＝4つの答えの掛け算',
-            ch_note='どのRBMも、入力とそれまでの答えを見て、1つの組（−1・0・+1の3択）だけを答えます。\n順番は取っておいたデータで選びます（この回：{}）。'))
+            chain_t='Chain of four conditional RBMs', inp='input c\n3×3 obstacles,\nvelocity, action',
+            grp=['dx', 'dy', "vx'", "vy'"], rbm='RBM', out='81 joint outcomes\n= product of\n4 conditionals',
+            ch_note='Each RBM predicts one variable (3 values: −1, 0, +1) conditioned on the input and the earlier predictions.\nThe order is chosen on held-out data (this run: {}).'),
+    ja=dict(room=f'評価マップ（{n}×{n}、学習では未使用）', ball='エージェント', view='モデルの入力',
+            seen='エージェント周囲3×3の障害物\n＋速度（横・縦）＋行動', slide='行動「右」：障害物に当たる\nまで滑る',
+            wet='ゴールからの後方到達サンプリング（学習したp-bitモデルの遷移表）', wcb='初めて到達可能になった反復回数（32レプリカ平均）',
+            start='スタート', goal='ゴール', pathl=f'実際の経路（{len(path) - 1}ステップ、最短{L}ステップ）',
+            chain_t='4つの条件付きRBMの連鎖', inp='入力 c\n周囲3×3の障害物\n速度・行動',
+            grp=['横の変位', '縦の変位', '次の横速度', '次の縦速度'], rbm='RBM', out='81通りの同時確率\n＝4つの条件付き確率の積',
+            ch_note='各RBMは、入力とそれまでの予測に条件付けて、1つの変数（−1・0・+1の3値）を予測します。\n順序は検証データで選びます（この実行：{}）。'))
 
 
 def draw_room(ax, shade=None):
