@@ -105,7 +105,9 @@ def settle_adapt(idx, pr, g, cfg, rng, s0=None):
                 gain = Qn[ar, dec] - Qn[ar, dec_prev]
                 meaningful = ch & (np.abs(gain) > se_b)
                 if fwd: meaningful &= occ >= cfg['occ_frac'] * occ.max()   # 通りそうな所（一番通る所に対する割合）だけ見る          # 手の差がその場所の揺らぎより大きい時だけ「動き」
-                if meaningful.any(): last = t; trips = 0; succ = 0     # 手が変わったら、実際の着いた割合は数え直し
+                if meaningful.any():
+                    last = t; trips = 0; succ = 0     # 手が変わったら、歩き手の着いた割合は数え直し
+                    if fwd: walk[:] = s0              # 歩き手もスタートに戻す（古い手で途中まで進んだ分を数えない。12-08 外部査読の指摘）
             dec_prev = dec
         elif jump[~g].any(): last = t
         if cfg['stop_rule'] in ('ratio', 'decision'):
@@ -145,7 +147,7 @@ def eval_room(seed, net, cfg, n_q, n_rep):
     return dict(n_q=nq, NS=room.NS, success={k: float(np.mean(v)) for k, v in res.items()},
                 agree_mean=float(np.mean(info['agree'])), err_mean=float(np.mean(info['err'])), ticks_mean=float(np.mean(info['ticks'])),
                 ticks_max=int(np.max(info['ticks'])), ticks_median=float(np.median(info['ticks'])), ticks_all=info['ticks'], pbits_mean=float(np.mean(info.get('pbits', [0]))), stopped_frac=float(np.mean(info['stopped'])), vi_iters_mean=float(np.mean(info['vi_it'])),
-                terms_vi_per_iter=int(nnd.sum()), L_mean=float(np.mean(info['L'])))
+                terms_vi_per_iter=int(nnd.sum()), L_mean=float(np.mean(info['L'])), per_problem={k: [float(x) for x in v] for k, v in res.items()})
 
 
 CFG = dict(s10.CFG); CFG.update(K=8, tau_l=100, c=1.0, W=50, stop_frac=0.02, min_ticks=200, max_ticks=8000, stop='drift', stop_drift=1.0, stop_q=None, mode='local', tau0=20, z=0.0, n_max=2000, n_stop=400, stop_all=0.98, stop_rule='ratio', rho=1.0, fwd=False, occ_tau=500, occ_frac=0.05, met_min=4, varK=False, Kmult=8, zK=2.0, consist=False, rel=0.1)

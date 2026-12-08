@@ -1,0 +1,24 @@
+fix 16x16 room 1: 0.793/0.800 -0.7 [-4.7, +4.0] agree 0.952 median 426 stopped 80% vi_iters 67
+fix 16x16 room 2: 0.773/0.760 +1.3 [-2.7, +6.7] agree 0.959 median 576 stopped 73% vi_iters 93
+fix 16x16 room 3: 0.813/0.820 -0.7 [-4.7, +2.7] agree 0.919 median 258 stopped 100% vi_iters 60
+fix 16x16 median of medians 426
+fix 24x24 room 1: 0.640/0.567 +7.3 [-0.0, +14.0] agree 0.895 median 352 stopped 100% vi_iters 129
+fix 24x24 room 2: 0.680/0.693 -1.3 [-11.3, +7.3] agree 0.927 median 530 stopped 93% vi_iters 126
+fix 24x24 room 3: 0.680/0.660 +2.0 [-4.0, +7.3] agree 0.884 median 398 stopped 100% vi_iters 139
+fix 24x24 median of medians 398
+fix 32x32 room 1: 0.800/0.813 -1.3 [-6.0, +3.3] agree 0.923 median 331 stopped 100% vi_iters 119
+fix 32x32 room 2: 0.820/0.767 +5.3 [+1.3, +8.7] agree 0.956 median 524 stopped 100% vi_iters 142
+fix 32x32 room 3: 0.740/0.773 -3.3 [-8.7, +2.0] agree 0.912 median 298 stopped 100% vi_iters 151
+fix 32x32 median of medians 331
+hold 16x16 room 4: 0.833/0.840 -0.7 [-4.0, +2.7] agree 0.937 median 423 stopped 87% vi_iters 72
+hold 16x16 room 5: 0.733/0.733 +0.0 [-3.3, +4.0] agree 0.953 median 382 stopped 100% vi_iters 92
+hold 16x16 room 6: 0.867/0.893 -2.7 [-8.0, +2.0] agree 0.924 median 470 stopped 100% vi_iters 61
+hold 16x16 median of medians 423
+hold 24x24 room 4: 0.813/0.827 -1.3 [-6.7, +4.0] agree 0.920 median 378 stopped 93% vi_iters 103
+hold 24x24 room 5: 0.667/0.667 +0.0 [-8.0, +6.7] agree 0.914 median 400 stopped 100% vi_iters 133
+hold 24x24 room 6: 0.720/0.727 -0.7 [-9.3, +8.0] agree 0.923 median 592 stopped 100% vi_iters 129
+hold 24x24 median of medians 400
+hold 32x32 room 4: 0.673/0.673 +0.0 [-5.3, +5.3] agree 0.938 median 437 stopped 100% vi_iters 156
+hold 32x32 room 5: 0.667/0.647 +2.0 [-3.3, +6.7] agree 0.918 median 352 stopped 100% vi_iters 167
+hold 32x32 room 6: 0.867/0.887 -2.0 [-8.7, +4.7] agree 0.939 median 463 stopped 100% vi_iters 118
+hold 32x32 median of medians 437
