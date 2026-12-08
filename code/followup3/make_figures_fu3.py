@@ -12,17 +12,17 @@ ROOT = os.path.join(HERE, '..', '..'); FIG = os.path.join(ROOT, 'figures'); RES 
 plt.rcParams['font.family'] = ['IPAGothic', 'DejaVu Sans']
 INK, INK2, SURF = '#191919', '#666666', '#ffffff'
 C1, C2 = '#257de0', '#f47230'          # 系列1（青）・系列2（橙）
-WIND = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced']   # 1色の明→暗（風の段）
-T = {'ja': dict(t1='風の部屋（24×24）と、網の中で決まった手', wind='風の強さ（明るい＝弱い、濃い＝強い）', rock='岩', goal='ゴール（船着き場）', start='スタート',
-               path='本物の世界での1回目の歩み（風で流される）', arrow='矢印＝網が決めた手（点＝止まる）',
-               res=lambda t, ok, a, b, R: f'網は{t}回の揺れで自分で止まった。この1回目は{"着いた" if ok else "締め切りまでに着かなかった"}。この問いの{R}回では網{a}回・値反復{b}回着いた（部屋1の1問目）',
-               t2='止まるまでの揺れの回数', x='部屋の広さ', y='揺れの回数', uni='一律の冷やし方で足りた回数', ad='場所ごとに自分で冷える網（部屋ごとの中央値、6部屋）',
-               note='一律：16・24は足りた最短、32は6000回で足りた（3000では足りず）。自分で冷える網が自分で止まった割合は部屋ごとに73〜100%（止まらない問いは上限8000回で数える）', size=lambda n: f'{n}×{n}'),
-     'en': dict(t1='Wind room (24×24) and the actions settled inside the network', wind='wind strength (light = weak, dark = strong)', rock='rock', goal='goal (dock)', start='start',
-               path='first walk in the true world (pushed by the wind)', arrow='arrows = actions chosen by the network (dot = stay)',
-               res=lambda t, ok, a, b, R: f'The network stopped itself after {t} ticks. This first walk {"reached the goal" if ok else "did not reach the goal before the deadline"}. Over {R} walks on this problem: network {a}, value iteration {b} (room 1, problem 1)',
-               t2='Ticks until the network stops', x='room size', y='ticks', uni='uniform cooling: ticks that were enough', ad='self-cooling network (median per room, 6 rooms)',
-               note='uniform: shortest sufficient for 16 and 24; for 32, 6000 was enough (3000 was not). The self-cooling network stopped by itself in 73–100% of problems per room (others counted at the 8000-tick cap)', size=lambda n: f'{n}×{n}')}
+WIND = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced']   # 1色の明→暗（外乱の強さの段）
+T = {'ja': dict(t1='Windy Gridworld型の環境（24×24）とネットワーク内で決まった方策', wind='外乱の強さ（淡い＝弱い、濃い＝強い）', rock='障害物', goal='ゴール', start='スタート',
+               path='真の環境での1回目のエピソード', arrow='矢印＝ネットワークの行動（点＝静止）',
+               res=lambda t, ok, a, b, R: f'ネットワークは{t}ステップで自律停止。このエピソードは{"ゴールに到達" if ok else "制限ステップ内に未到達"}。この問題の{R}エピソードでの到達回数：ネットワーク{a}、値反復{b}（マップ1・問題1）',
+               t2='停止までの更新ステップ数', x='マップのサイズ', y='更新ステップ数', uni='全状態共通のスケジュールで十分だったステップ数', ad='状態ごとの適応的アニーリング（マップごとの中央値、6マップ）',
+               note='共通スケジュール：16・24は十分だった最短、32は6000で十分（3000では不十分）。適応的アニーリングの自律停止率はマップごとに73〜100%（停止しなかった問題は上限8000ステップで集計）', size=lambda n: f'{n}×{n}'),
+     'en': dict(t1='Windy-Gridworld-style environment (24×24) and the policy settled in the network', wind='disturbance strength (light = weak, dark = strong)', rock='obstacle', goal='goal', start='start',
+               path='first episode in the true environment', arrow='arrows = network action (dot = stay)',
+               res=lambda t, ok, a, b, R: f'The network stopped itself after {t} update steps. This episode {"reached the goal" if ok else "did not reach the goal within the step limit"}. Successes over {R} episodes on this problem: network {a}, value iteration {b} (map 1, problem 1)',
+               t2='Update steps until stopping', x='map size', y='update steps', uni='shared schedule: steps that were sufficient', ad='per-state adaptive annealing (median per map, 6 maps)',
+               note='shared schedule: shortest sufficient for 16 and 24; for 32, 6000 was sufficient (3000 was not). Adaptive annealing stopped by itself in 73–100% of problems per map (others counted at the 8000-step cap)', size=lambda n: f'{n}×{n}')}
 
 def room_figure():
     cfg = dict(s11.CFG); cfg.update(s11.SIZE[24]); J = json.load(open(os.path.join(RES, 's11_fix_n24_r1', 'result.json'))); cfg.update(J['cfg']); pp = J['rooms']['1']['per_problem']
@@ -59,13 +59,13 @@ def draw_room(lang, room, g, s0, pol, walk, ticks, ok, na, nb, R):
     x0, y0 = room.cells[s0]; ax.plot(x0, y0, 'o', ms=10, mfc=INK, mec=SURF, mew=2)
     ax.set_xticks([]); ax.set_yticks([]); [sp.set_visible(False) for sp in ax.spines.values()]
     ax.set_title(tx['t1'], fontsize=12, color=INK, loc='left', pad=34)
-    import textwrap; ax.text(0, 1.01, '\n'.join(textwrap.wrap(tx['res'](ticks, ok, na, nb, R), 46 if lang == 'ja' else 95)), transform=ax.transAxes, fontsize=8.5, color=INK2, va='bottom')
+    import textwrap; ax.text(0, 1.01, '\n'.join(textwrap.wrap(tx['res'](ticks, ok, na, nb, R), 44 if lang == 'ja' else 95)), transform=ax.transAxes, fontsize=8.5, color=INK2, va='bottom')
     from matplotlib.patches import Patch; from matplotlib.lines import Line2D
     h = [Patch(fc=WIND[1], label=tx['wind']), Patch(fc='#4d4d4d', label=tx['rock']), Patch(fc='#00b894', label=tx['goal']),
          Line2D([], [], marker='o', ls='', mfc=INK, mec=SURF, ms=9, label=tx['start']), Line2D([], [], color=C2, lw=2, label=tx['path']),
          Line2D([], [], color=INK2, lw=0, marker=r'$\rightarrow$', ms=9, label=tx['arrow'])]
     ax.legend(handles=h, loc='upper center', bbox_to_anchor=(.5, -.01), ncol=2, frameon=False, fontsize=8.5, labelcolor=INK)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, f'fu3_wind_room_{lang}.png'), facecolor=SURF); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(FIG, f'fu3_wind_room_{lang}.png'), facecolor=SURF, bbox_inches='tight', pad_inches=0.2); plt.close(fig)
 
 def ticks_figure(lang):
     tx = T[lang]; sizes = [16, 24, 32]; uni = {16: 1500, 24: 3000, 32: 6000}
