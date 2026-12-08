@@ -81,7 +81,8 @@ def settle_adapt(idx, pr, g, cfg, rng, s0=None):
         else:
             x = w.mean(0)
         m += (x - m) / n; mf += (x - mf) / tau0; m[g] = 1; mf[g] = 1
-        sem_f = np.sqrt((mf * (1 - mf) + 1.0 / (K * tau0)) / (K * tau0))
+        Kf_ = Ks.astype(float) if var else float(K)   # 写しを場所ごとに変える形（varK、本番では使わない）では実際の写し数で（12-08 査読の指摘）
+        sem_f = np.sqrt((mf * (1 - mf) + 1.0 / (Kf_ * tau0)) / (Kf_ * tau0))
         zz = np.sqrt(2 * np.log(np.maximum(n, 2.0) * NS)) + cfg['z']   # 待った長さと場所の数に合わせて動く線（偶然の揺れで温め直さない）
         jump = np.abs(mf - m) > zz * sem_f
         n = np.where(jump, float(tau0), np.minimum(n + 1, cfg['n_max'])); m[jump] = mf[jump]
