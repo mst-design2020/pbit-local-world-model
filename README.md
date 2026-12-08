@@ -16,6 +16,7 @@ English | [日本語](README_ja.md)
 - **The learned rule carries over to larger rooms without retraining.** Trained in 8×8 rooms, the chain plus the wet planner reached the goal in all 2,000 + 2,000 + 1,000 problems in unseen 8×8, 16×16 and 32×32 rooms (20 rooms per size), on essentially shortest paths.
 - **MLPs do as well.** An MLP chain with about the same number of parameters (7,308 vs 7,602) and an MLP over all 81 joint outcomes also solved every problem. Only a single MLP with independent outputs dropped a few (997/1,000 at 32×32). By the rule fixed before the runs, the p-bit chain **ties**.
 - **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each answer has only 3 options. Where sampling might matter (random outcomes, too many outcomes to list) was tried as a follow-up, and the p-bit network lost to ordinary networks (see "Follow-up").
+- **Latest (Follow-up 3, 2026-12-08):** in a stochastic "wind room" with up to about 250 outcomes per step, a p-bit-style network that also chooses the actions, cools each place by its own fluctuation and stops by itself reached about the same success as exact value iteration on the same learned table (no more than 3 points below in 8 of 9 rooms, also in held-out rooms), and the ticks it needed did not grow from 16×16 to 32×32. It is a software simulation and shows no speed or energy advantage; on a CPU it is slower than value iteration ([Follow-up 3](#follow-up-3-the-action-choice-also-inside-the-p-bit-network-and-a-network-that-cools-itself-place-by-place-2026-12-07-to-12-08)).
 
 **Try it in 5 minutes** (CPU only, NumPy only):
 
@@ -232,6 +233,99 @@ In the follow-up above, the p-bit network lost to MLPs when it had to learn by i
 **Related work**: spreading values backward from the goal: Moore & Atkeson 1993 (prioritized sweeping); stochastic shortest paths: Bertsekas & Tsitsiklis 1991. Planning by sampling instead of summing all outcomes: Kearns et al. 2002 (sparse sampling), RTDP (Barto et al. 1995), UCT (Kocsis & Szepesvári 2006). CEM planning on a learned model: PETS (Chua et al. 2018). Optimism from choosing in hindsight: Yoon, Fern, Givan & Kambhampati 2008 ("Probabilistic Planning via Determinization in Hindsight", AAAI). p-bits: Camsari et al. 2017; Kaiser & Datta 2021.
 
 Code `code/followup2/` (`plan_a.py` for the slipping maze, `tama2.py` for two balls), results `results/followup2/`, logs `logs/followup2/`. The Result 1 runs used the code before the estimate fix (`wet_pbit2`) was added. The current code runs the fixed version alongside, which changes how random numbers are used, so the same seed gives slightly different numbers.
+
+## Follow-up 3: the action choice also inside the p-bit network, and a network that cools itself place by place (2026-12-07 to 12-08)
+
+In Follow-up 2 the p-bits only spread wetness; an ordinary computer still chose the actions. Here **the action choice is also put inside the network, the network settles by itself (annealing), and the ordinary computer only reads the chosen actions at the end.** We then replaced the hand-set cooling schedule with one in which each place cools according to its own fluctuation. This is a software simulation; no p-bit hardware was used. Pre-set criteria, every development setting and all results are in `plans/PLAN_S9.md`, `plans/PLAN_S10.md` and `plans/PLAN_S11.md` (Japanese).
+
+**World: a "wind room" with hundreds of possible outcomes per step**
+- An n×n grid (n = 16, 24, 32) with 15% rocks. Actions: stay, up, down, left, right (one cell). After the action, a stochastic common disturbance ("wind", after Windy Gridworld, Sutton & Barto, Example 6.5) shifts the agent by (dx, dy), each in −R..R (R = 10; R = 8 for 16×16), with a round bell shape whose width depends on the local wind level (6 levels, σ = 0.3 to 4.2, from a smooth random map). If the shifted cell is a rock or outside, the agent stays at the cell reached by the action alone. After merging identical destinations there are on average 60–95 and up to about 250 different next cells per state and action.
+- The goal is a cell plus its 8 neighbours. A problem counts as solved if the goal is reached within H = ⌈1.5 L⌉ + 2 steps, where L is the shortest path length without wind (L ≥ 6).
+- An MLP learns "wind level → distribution of (dx, dy)" from random play in 20 other rooms. All planners below use the same MLP table. Success is measured in the true world.
+
+**Step 1: sampling instead of summing did not pay off at this size**
+A p-bit planner that samples one outcome per copy (the idea of sparse sampling, Kearns, Mansour & Ng 2002) was compared with exact value iteration and with value iteration that keeps only the most likely outcomes up to 99% of the probability ("pruned"). 24×24 rooms 1–5, 40 problems × 20 wind sequences.
+
+| room | value iteration | pruned (99%) | p-bit, 128 copies | p-bit, 256 copies | terms vs pruned (128 / 256) |
+|---|---|---|---|---|---|
+| 1 | 0.696 | 0.696 | 0.661 | 0.665 | 0.49 / 0.87 |
+| 2 | 0.789 | 0.794 | 0.714 | 0.784 | 0.54 / 0.96 |
+| 3 | 0.668 | 0.665 | 0.623 | 0.658 | 0.50 / 0.89 |
+| 4 | 0.821 | 0.818 | 0.771 | 0.815 | 0.72 / 1.30 |
+| 5 | 0.641 | 0.653 | 0.601 | 0.606 | 0.46 / 0.82 |
+
+With 128 copies the p-bits were 3.5–7.5 points lower; with 256 copies the success was close, but the work was not smaller. Under the pre-set criterion (within 3 points at half the work or less) this was "not reached". Sampling can also be done on an ordinary computer.
+
+**A rough energy estimate (multiplication of published numbers, not a measurement).** We multiplied the counted operations by published energies per operation: 0.05 nJ per p-bit update measured on an FPGA and about 20 fJ projected for stochastic MTJs (arXiv:2503.10302), and 10 pJ to 1 nJ per multiply-add on an ordinary computer depending on where the table sits in memory (from Horowitz, ISSCC 2014). We generously counted one sampled outcome as one p-bit update. Against pruned value iteration with 256 copies, the FPGA numbers give 3.7–6 times *more* energy if the ordinary computer needs 10 pJ per term, 0.48–0.76 times at 100 pJ, and 0.16–0.24 times at 1 nJ. The MTJ projection gives 0.12–0.18 times. So any advantage depends entirely on the hardware numbers. `code/followup3/energy.py`, `results/followup3/many_outcomes_sampling/energy.json`.
+
+**Step 2: the whole network settles, with a uniform cooling schedule**
+- Each state s has K wetness p-bits (copies) and a group of 5 action units. The action units read the time average of the wetness of the places each action can lead to, and pick one action with a Boltzmann (softmax) rule at temperature T. The wind is drawn separately in every copy, while the action of a state is shared by all copies (so the copies cannot each choose their best action in hindsight; see Follow-up 2, Result 2). T falls geometrically from 0.05 to 0.0005 over 3000 ticks; the answer is the action chosen most often in the last 20% of the ticks. K = 8, discount γ = 0.95. Formulas below.
+- Baseline: discounted value iteration on the same MLP table with the same γ (the same question, solved exactly).
+- 24×24 rooms 1–5, 30 problems × 20 wind sequences: the success rate differed from value iteration by +1.8, +0.3, −0.2, −1.8 and −0.7 points, and 93–96% of the chosen actions were also optimal (or within 0.1% of optimal) under value iteration. Under the pre-set criterion (within 3 points in all five rooms) this is a **tie inside the network**.
+- How many ticks are needed: we shrank the whole schedule by the same factor (375 / 750 / 1500 / 3000 / 6000 ticks) and took the shortest that kept both action agreement ≥ 0.93 and success within 3 points (rooms 1–2). This gave 1500 ticks for 16×16, 3000 for 24×24 and more than 3000 but at most 6000 for 32×32: **with a uniform schedule the ticks grew roughly with the area.**
+
+**Step 3: each place cools by its own fluctuation and the network stops by itself**
+The rule we followed was to have no fixed schedule. Each number that had been fixed was replaced by a ratio to something the network itself measures or to the room size.
+- *Temperature:* T_s = 0.5 × the standard error of the place's own time-averaged action inputs, so a place cools as its own average becomes reliable, and places whose actions are close keep fluctuating.
+- *Averaging length:* each place has its own length n_s. It grows by 1 every tick while the place is calm (cooling), and is reset to 20 (reheating) when a short average departs from it by more than √(2 ln(n_s · number of states)) standard errors; this threshold grows with waiting time and room size so that chance fluctuations do not trigger a reset.
+- *Water that reaches far enough:* γ = 1 − 1/(2n) and K = n copies (n = side length). With γ fixed at 0.95, the wetness from the goal fades before it crosses a 32×32 room.
+- *Stopping:* K "walkers" start from the start cell and follow the current actions on the MLP table. Only places that walkers pass often (≥ 5% of the most visited) are watched. A change of the chosen action counts as movement only if the gain is larger than the place's fluctuation. The network stops when (a) the quiet time since the last movement is at least as long as the time before it (and at least 40 ticks), and (b) the walkers' actual success rate agrees with the network's own estimate at the start, m(s0), within 2 standard errors, with that error at most 10% of m(s0). There is a cap of 8000 ticks.
+- These pieces were developed on rooms 1–3, so rooms 1–3 are not held out. Before running rooms 4–6, which were never used during development, we fixed the configuration and the criteria.
+
+Criteria (fixed before the runs): main, success within 3 points of value iteration (same γ) in all 9 rooms, and at least 90% of problems stopped by the network itself; secondary 1, median ticks at most half of the uniform schedule's sufficient ticks (1500 / 3000 / 6000); secondary 2, median ticks for 32×32 at most twice those for 16×16.
+
+Results (15 problems × 10 wind sequences per room; success network / value iteration, difference in points, median ticks to stop, share of problems stopped by the network):
+
+| size | rooms 1–3 (used in development) | rooms 4–6 (held out) |
+|---|---|---|
+| 16×16 | 0.813/0.800 +1.3 (348, 87%); 0.767/0.760 +0.7 (446, 87%); 0.827/0.820 +0.7 (322, 93%) | 0.880/0.840 +4.0 (344, 93%); 0.713/0.733 −2.0 (346, 93%); 0.853/0.893 −4.0 (336, 100%) |
+| 24×24 | 0.627/0.567 +6.0 (394, 100%); 0.727/0.693 +3.3 (746, 93%); 0.680/0.660 +2.0 (598, 100%) | 0.807/0.827 −2.0 (380, 100%); 0.673/0.667 +0.7 (421, 100%); 0.760/0.727 +3.3 (906, 93%) |
+| 32×32 | 0.800/0.813 −1.3 (300, 100%); 0.773/0.767 +0.7 (538, 100%); 0.720/0.773 −5.3 (320, 100%) | 0.673/0.673 0.0 (397, 100%); 0.653/0.647 +0.7 (278, 100%); 0.867/0.887 −2.0 (254, 100%) |
+
+Median of the room medians: 348 / 598 / 320 ticks (rooms 1–3) and 344 / 421 / 278 ticks (rooms 4–6) for 16×16 / 24×24 / 32×32. Action agreement with value iteration was 0.91–0.95.
+
+- Main criterion: **not met**, in both sets. In each set one room of nine was more than 3 points below (32×32 room 3, −5.3; 16×16 room 6, −4.0), and in rooms 1–3 two 16×16 rooms stopped by themselves in only 87% of problems. Differences above +3 are within the spread of 15 problems × 10 sequences, so we read them as "tied", not as "better".
+- Secondary 1: met. The medians were about a quarter (16×16) to a twentieth (32×32) of the uniform schedule's sufficient ticks. Caution: the uniform numbers were found with γ = 0.95 and K = 8, not with the scaled γ and K, so this is not a like-for-like comparison.
+- Secondary 2: met. The median ticks did not grow from 16×16 to 32×32 (a 4-fold area).
+
+**What this does and does not show**
+- It shows that, in this toy world, a p-bit-style network can choose its actions, cool and stop with no external schedule and no external search for the best action, and reach about the same success as exact value iteration on the same learned table, with a number of ticks that did not grow with room size up to 32×32.
+- **It does not show a speed or energy advantage.** In ticks, value iteration needed 60–170 sweeps, fewer than the network's 250–900 ticks. One tick also does more arithmetic on an ordinary computer: every wetness unit sums over all outcomes of its chosen action for each of the K copies, and every action unit sums over all outcomes of all 5 actions. Simulated on a CPU, the network is therefore many times slower than value iteration. A possible gain needs hardware in which all units update at once and the weighted sums happen physically; this was not tested.
+- The stopping check uses quantities of the whole network (the most visited place, any meaningful change, the walkers' success rate). It is a simple readout, but it is not local.
+- In some rooms about 7% of problems did not stop by themselves (13% in two rooms of rooms 1–3). The network cannot yet tell "quiet because the information has not arrived yet" from "quiet because it has settled".
+- The Boltzmann action choice has the same form as maximum-entropy (soft) value iteration (Ziebart et al. 2008). What is new here is only how it is built: 0/1 p-bits whose time averages are read by the action units, the world's randomness redrawn per copy with shared actions, and the per-place cooling and self-stopping.
+- Only up to 32×32 (about 900 states). Ordinary computers solve this size easily.
+
+**Formulas** (code: `settle` in `s10.py`, `settle_adapt` in `s11.py`, `vi_disc` in `s10.py`)
+
+Symbols: s a state (free cell), a ∈ {stay, up, down, left, right}, j an outcome (one wind shift), P̂(j | s, a) the MLP's probability, s'(s, a, j) the resulting cell, G the goal cells, k = 1..K the copies, t the tick.
+
+- Action input (time averages read by the action units): Q_t(s, a) = Σ_j P̂(j | s, a) · m_t(s'(s, a, j)).  (`Q = (pr * m[idx]).sum(-1)`)
+- Action, shared by all copies: a_t(s) ~ softmax_a( Q_t(s, a) / T_t(s) ).  Step 2: T_t = T0 (T1/T0)^{t/(ticks−1)}, the same everywhere. Step 3: T_t(s) = c · σ_t(s), σ_t(s) = mean_a √[(Q(1−Q) + 1/(K n_s)) / (K n_s)].
+- Wetness p-bits: w_{k,t+1}(s) = 1 with probability γ Σ_j P̂(j | s, a_t(s)) · w_{k,t}(s'(s, a_t(s), j)); w = 1 on G.  (`p = gamma*(pp[None]*w[:, ii]).sum(-1)`)
+- Time average: m_{t+1}(s) = m_t(s) + (x̄_t(s) − m_t(s)) / n_s, x̄ = mean_k w_k. Step 2: n_s = 200 everywhere. Step 3: n_s += 1 while calm; n_s ← 20 when |f(s) − m(s)| > √(2 ln(n_s · N)) · σ_f(s), where f is a 20-tick average and N the number of states.
+- Answer: the action chosen most often recently (Step 2: last 20% of ticks; Step 3: a decaying count over min(n_s, 50) ticks).
+- Baseline (`vi_disc`): V(s) = max_a γ Σ_j P̂(j | s, a) V(s'(s, a, j)), V = 1 on G, iterated until the change is below 1e-6.
+
+If the actions were fixed and the averages exact, the expected wetness would satisfy the same equation as V for that policy, so m estimates the discounted chance of reaching the goal. Borrowed: value iteration (Bellman), the Boltzmann action rule (as in soft value iteration), leaky averaging, and the √(2 ln N) size of the largest of N Gaussian fluctuations. Our own: putting these into 0/1 p-bits with copies and shared actions, the per-place temperature and averaging length, and the stopping rule.
+
+**Related work**: sparse sampling (Kearns, Mansour & Ng 2002); MDP policies as Ising spins for annealers (arXiv:2004.06040, 4–8 states); planning as policy inference (arXiv:2602.17375); control as inference (Levine 2018); Ising-based MPPI (arXiv:2512.15533); maximum-entropy IRL and soft value iteration (Ziebart et al. 2008); adaptive cooling schedules that set the temperature from the observed spread of the energy, for the whole system (Huang, Romeo & Sangiovanni-Vincentelli, ICCAD 1986); inhomogeneous, site-dependent driving in quantum annealing, with an order fixed in advance (Susa et al., JPSJ 2018, arXiv:1801.02005); prioritized sweeping (Moore & Atkeson 1993); p-bit hardware (arXiv:2503.10302; one million p-bits, arXiv:2606.25313). As far as we searched, we did not find a p-bit network in which each place cools by its own fluctuation and the network stops by itself while planning closed-loop in a stochastic world.
+
+**Hand-set numbers in this follow-up**: rock share 15%; 6 wind levels and their σ; R; probability floor 1e-4; deadline ⌈1.5 L⌉ + 2; c = 0.5; starting averaging length 20; cap on the averaging length 2000; readout window 50; walkers watch places with ≥ 5% of the maximum visits; agreement within 2 standard errors and at most 10% of the estimate; quiet time ≥ 1 × the time before it; γ = 1 − 1/(2n); K = n; cap of 8000 ticks. Step 2 only: γ = 0.95, K = 8, 3000 ticks, T 0.05 → 0.0005, averaging length 200. There are no word lists or lists of answers.
+
+**Reproduce** (CPU, NumPy only; comments in the code are in Japanese):
+
+```bash
+cd code/followup3
+OMP_NUM_THREADS=1 python s11.py --size 16 --rooms 1 --nq 15 --rep 10 --out /tmp/fix16 \
+  --set '{"mode":"adapt","c":0.5,"stop_rule":"decision","fwd":true,"scale":true,"Kper":1.0,"consist":true,"min_ticks":0}'
+# about 2 minutes on one core; reproduces results/followup3/s11_fix_n16_r1/result.json (use --size 24/32, --rooms 4,5,6 for the others)
+OMP_NUM_THREADS=1 python s10.py --rooms 1 --nq 30 --rep 20 --out /tmp/settle   # Step 2, uniform schedule, 24x24
+OMP_NUM_THREADS=1 python s9.py --rooms 1 --nq 40 --rep 20 --out /tmp/s9 --set '{"n":24,"R":10,"levels":[0.3,0.8,1.5,2.3,3.2,4.2],"methods":["true_vi","vi_full","vi_keep","pbit_sK128","pbit_sK256"]}'   # Step 1
+python energy.py ../../results/followup3/many_outcomes_sampling/result.json   # energy estimate
+```
+
+Code `code/followup3/` (`s9.py` wind room and sampling planner, `s10.py` settling network, `s11.py` self-cooling network, `energy.py`), results `results/followup3/` (`settle_uniform_*` Step 2, `uniform_sweep_*` tick sweep, `adaptive_first_*` first self-cooling version, `s11_fix_*` rooms 1–3, `s11_hold_*` rooms 4–6), logs `logs/followup3/`.
 
 ## How the computation works
 

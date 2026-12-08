@@ -1,0 +1,726 @@
+{
+ "rows": [
+  {
+   "room": "1",
+   "K": 128,
+   "H": 26.275000000000002,
+   "draws": 1651331.2000000002,
+   "looks": 258020.50000000003,
+   "setup": 227160,
+   "vi_keep": 4359810.75,
+   "vi_full": 5968629.0,
+   "succ": 0.6612500000000001,
+   "succ_vi": 0.69625
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "H": 26.275,
+   "draws": 3302662.4,
+   "looks": 258020.5,
+   "setup": 227160,
+   "vi_keep": 4359810.75,
+   "vi_full": 5968629.0,
+   "succ": 0.665,
+   "succ_vi": 0.69625
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "H": 29.05,
+   "draws": 1822016.0,
+   "looks": 284690.0,
+   "setup": 201780,
+   "vi_keep": 4311310.5,
+   "vi_full": 5861709.0,
+   "succ": 0.71375,
+   "succ_vi": 0.7887500000000001
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "H": 29.05,
+   "draws": 3644032.0,
+   "looks": 284690.0,
+   "setup": 201780,
+   "vi_keep": 4311310.5,
+   "vi_full": 5861709.0,
+   "succ": 0.7837500000000001,
+   "succ_vi": 0.7887500000000001
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "H": 25.0,
+   "draws": 1548800.0,
+   "looks": 242000.0,
+   "setup": 219090,
+   "vi_keep": 3994125.0,
+   "vi_full": 5477250.0,
+   "succ": 0.6224999999999999,
+   "succ_vi": 0.6675
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "H": 25.0,
+   "draws": 3097600.0,
+   "looks": 242000.0,
+   "setup": 219090,
+   "vi_keep": 3994125.0,
+   "vi_full": 5477250.0,
+   "succ": 0.6575,
+   "succ_vi": 0.6675
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "H": 26.474999999999998,
+   "draws": 1674067.2,
+   "looks": 261573.0,
+   "setup": 154770,
+   "vi_keep": 2887495.875,
+   "vi_full": 4097535.75,
+   "succ": 0.77125,
+   "succ_vi": 0.8212499999999998
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "H": 26.474999999999998,
+   "draws": 3348134.4,
+   "looks": 261573.0,
+   "setup": 154770,
+   "vi_keep": 2887495.875,
+   "vi_full": 4097535.75,
+   "succ": 0.8150000000000001,
+   "succ_vi": 0.8212499999999998
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "H": 30.0,
+   "draws": 1877760.0,
+   "looks": 293400.0,
+   "setup": 231820,
+   "vi_keep": 5205600.0,
+   "vi_full": 6954600.0,
+   "succ": 0.60125,
+   "succ_vi": 0.64125
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "H": 30.0,
+   "draws": 3755520.0,
+   "looks": 293400.0,
+   "setup": 231820,
+   "vi_keep": 5205600.0,
+   "vi_full": 6954600.0,
+   "succ": 0.60625,
+   "succ_vi": 0.64125
+  }
+ ],
+ "energy": [
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 43.5981075,
+   "E_digital_sampling_uJ": 21.365116999999998,
+   "E_pbit_uJ": 87.93440600000001,
+   "ratio_pbit_vs_vikeep": 2.0169317211762006
+  },
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 43.5981075,
+   "E_digital_sampling_uJ": 21.365116999999998,
+   "E_pbit_uJ": 5.400872624,
+   "ratio_pbit_vs_vikeep": 0.12387860239117032
+  },
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 435.98107500000003,
+   "E_digital_sampling_uJ": 213.65117000000004,
+   "E_pbit_uJ": 136.24502,
+   "ratio_pbit_vs_vikeep": 0.3125021424381781
+  },
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 435.98107500000003,
+   "E_digital_sampling_uJ": 213.65117000000004,
+   "E_pbit_uJ": 53.711486624,
+   "ratio_pbit_vs_vikeep": 0.12319683055967509
+  },
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 4359.81075,
+   "E_digital_sampling_uJ": 2136.5117000000005,
+   "E_pbit_uJ": 619.35116,
+   "ratio_pbit_vs_vikeep": 0.14205918456437588
+  },
+  {
+   "room": "1",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 4359.81075,
+   "E_digital_sampling_uJ": 2136.5117000000005,
+   "E_pbit_uJ": 536.817626624,
+   "ratio_pbit_vs_vikeep": 0.12312865337652559
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 43.5981075,
+   "E_digital_sampling_uJ": 37.878429,
+   "E_pbit_uJ": 171.01700700000004,
+   "ratio_pbit_vs_vikeep": 3.922578680737462
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 43.5981075,
+   "E_digital_sampling_uJ": 37.878429,
+   "E_pbit_uJ": 5.949940247999999,
+   "ratio_pbit_vs_vikeep": 0.13647244316740123
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 435.98107500000003,
+   "E_digital_sampling_uJ": 378.78429,
+   "E_pbit_uJ": 223.97199,
+   "ratio_pbit_vs_vikeep": 0.5137195232614168
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 435.98107500000003,
+   "E_digital_sampling_uJ": 378.78429,
+   "E_pbit_uJ": 58.904923248,
+   "ratio_pbit_vs_vikeep": 0.13510889950441082
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 4359.81075,
+   "E_digital_sampling_uJ": 3787.8429000000006,
+   "E_pbit_uJ": 753.52182,
+   "ratio_pbit_vs_vikeep": 0.17283360751381238
+  },
+  {
+   "room": "1",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 4359.81075,
+   "E_digital_sampling_uJ": 3787.8429000000006,
+   "E_pbit_uJ": 588.4547532480001,
+   "ratio_pbit_vs_vikeep": 0.1349725451381118
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 43.113105,
+   "E_digital_sampling_uJ": 23.084859999999995,
+   "E_pbit_uJ": 96.53488,
+   "ratio_pbit_vs_vikeep": 2.2391075752952614
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 43.113105,
+   "E_digital_sampling_uJ": 23.084859999999995,
+   "E_pbit_uJ": 5.470520319999999,
+   "ratio_pbit_vs_vikeep": 0.12688764402378347
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 431.13105,
+   "E_digital_sampling_uJ": 230.8486,
+   "E_pbit_uJ": 145.44160000000002,
+   "ratio_pbit_vs_vikeep": 0.33734893369429086
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 431.13105,
+   "E_digital_sampling_uJ": 230.8486,
+   "E_pbit_uJ": 54.377240320000006,
+   "ratio_pbit_vs_vikeep": 0.1261269405671431
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 4311.3105000000005,
+   "E_digital_sampling_uJ": 2308.4860000000003,
+   "E_pbit_uJ": 634.5088000000001,
+   "ratio_pbit_vs_vikeep": 0.14717306953419385
+  },
+  {
+   "room": "2",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 4311.3105000000005,
+   "E_digital_sampling_uJ": 2308.4860000000003,
+   "E_pbit_uJ": 543.44444032,
+   "ratio_pbit_vs_vikeep": 0.12605087022147907
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 43.113105,
+   "E_digital_sampling_uJ": 41.30502,
+   "E_pbit_uJ": 188.20506000000003,
+   "ratio_pbit_vs_vikeep": 4.365379389863013
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 43.113105,
+   "E_digital_sampling_uJ": 41.30502,
+   "E_pbit_uJ": 6.076340639999999,
+   "ratio_pbit_vs_vikeep": 0.1409395273200573
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 431.13105,
+   "E_digital_sampling_uJ": 413.0502,
+   "E_pbit_uJ": 242.23620000000003,
+   "ratio_pbit_vs_vikeep": 0.5618621066610721
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 431.13105,
+   "E_digital_sampling_uJ": 413.0502,
+   "E_pbit_uJ": 60.10748064,
+   "ratio_pbit_vs_vikeep": 0.13941812040677654
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 4311.3105000000005,
+   "E_digital_sampling_uJ": 4130.502,
+   "E_pbit_uJ": 782.5476,
+   "ratio_pbit_vs_vikeep": 0.181510378340878
+  },
+  {
+   "room": "2",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 4311.3105000000005,
+   "E_digital_sampling_uJ": 4130.502,
+   "E_pbit_uJ": 600.4188806400001,
+   "ratio_pbit_vs_vikeep": 0.1392659797154485
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 39.94125,
+   "E_digital_sampling_uJ": 20.098899999999997,
+   "E_pbit_uJ": 82.53490000000001,
+   "ratio_pbit_vs_vikeep": 2.066407536068601
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 39.94125,
+   "E_digital_sampling_uJ": 20.098899999999997,
+   "E_pbit_uJ": 5.125876,
+   "ratio_pbit_vs_vikeep": 0.12833539260789284
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 399.4125,
+   "E_digital_sampling_uJ": 200.989,
+   "E_pbit_uJ": 128.38899999999998,
+   "ratio_pbit_vs_vikeep": 0.32144462178825145
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 399.4125,
+   "E_digital_sampling_uJ": 200.989,
+   "E_pbit_uJ": 50.97997600000001,
+   "ratio_pbit_vs_vikeep": 0.1276374074421807
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 3994.1250000000005,
+   "E_digital_sampling_uJ": 2009.8900000000003,
+   "E_pbit_uJ": 586.9300000000001,
+   "ratio_pbit_vs_vikeep": 0.14694833036021657
+  },
+  {
+   "room": "3",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 3994.1250000000005,
+   "E_digital_sampling_uJ": 2009.8900000000003,
+   "E_pbit_uJ": 509.5209760000001,
+   "ratio_pbit_vs_vikeep": 0.1275676089256095
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 39.94125,
+   "E_digital_sampling_uJ": 35.58689999999999,
+   "E_pbit_uJ": 160.45890000000003,
+   "ratio_pbit_vs_vikeep": 4.0173730166181585
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 39.94125,
+   "E_digital_sampling_uJ": 35.58689999999999,
+   "E_pbit_uJ": 5.640851999999999,
+   "ratio_pbit_vs_vikeep": 0.14122872969674208
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 399.4125,
+   "E_digital_sampling_uJ": 355.869,
+   "E_pbit_uJ": 210.669,
+   "ratio_pbit_vs_vikeep": 0.5274471880574594
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 399.4125,
+   "E_digital_sampling_uJ": 355.869,
+   "E_pbit_uJ": 55.85095200000001,
+   "ratio_pbit_vs_vikeep": 0.1398327593653178
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 3994.1250000000005,
+   "E_digital_sampling_uJ": 3558.69,
+   "E_pbit_uJ": 712.7700000000001,
+   "ratio_pbit_vs_vikeep": 0.17845460520138953
+  },
+  {
+   "room": "3",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 3994.1250000000005,
+   "E_digital_sampling_uJ": 3558.69,
+   "E_pbit_uJ": 557.951952,
+   "ratio_pbit_vs_vikeep": 0.13969316233217538
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 28.874958749999998,
+   "E_digital_sampling_uJ": 20.904101999999998,
+   "E_pbit_uJ": 88.38993599999999,
+   "ratio_pbit_vs_vikeep": 3.061127697714893
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 28.874958749999998,
+   "E_digital_sampling_uJ": 20.904101999999998,
+   "E_pbit_uJ": 4.720057344,
+   "ratio_pbit_vs_vikeep": 0.16346542292463012
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 288.7495875,
+   "E_digital_sampling_uJ": 209.04102,
+   "E_pbit_uJ": 130.56912,
+   "ratio_pbit_vs_vikeep": 0.45218807455439225
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 288.7495875,
+   "E_digital_sampling_uJ": 209.04102,
+   "E_pbit_uJ": 46.89924134400001,
+   "ratio_pbit_vs_vikeep": 0.16242184707536597
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 2887.4958750000005,
+   "E_digital_sampling_uJ": 2090.4102000000003,
+   "E_pbit_uJ": 552.3609600000001,
+   "ratio_pbit_vs_vikeep": 0.19129411223834217
+  },
+  {
+   "room": "4",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 2887.4958750000005,
+   "E_digital_sampling_uJ": 2090.4102000000003,
+   "E_pbit_uJ": 468.69108134400005,
+   "ratio_pbit_vs_vikeep": 0.16231748949043953
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 28.874958749999998,
+   "E_digital_sampling_uJ": 37.644774,
+   "E_pbit_uJ": 172.616442,
+   "ratio_pbit_vs_vikeep": 5.978067137498508
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 28.874958749999998,
+   "E_digital_sampling_uJ": 37.644774,
+   "E_pbit_uJ": 5.276684687999999,
+   "ratio_pbit_vs_vikeep": 0.1827425879179827
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 288.7495875,
+   "E_digital_sampling_uJ": 376.44774,
+   "E_pbit_uJ": 219.50394,
+   "ratio_pbit_vs_vikeep": 0.7601878911775068
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 288.7495875,
+   "E_digital_sampling_uJ": 376.44774,
+   "E_pbit_uJ": 52.164182688,
+   "ratio_pbit_vs_vikeep": 0.18065543621945432
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 2887.4958750000005,
+   "E_digital_sampling_uJ": 3764.4774,
+   "E_pbit_uJ": 688.37892,
+   "ratio_pbit_vs_vikeep": 0.23839996654540674
+  },
+  {
+   "room": "4",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 2887.4958750000005,
+   "E_digital_sampling_uJ": 3764.4774,
+   "E_pbit_uJ": 521.039162688,
+   "ratio_pbit_vs_vikeep": 0.1804467210496015
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 52.056,
+   "E_digital_sampling_uJ": 24.029799999999998,
+   "E_pbit_uJ": 99.727,
+   "ratio_pbit_vs_vikeep": 1.9157637928384819
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 52.056,
+   "E_digital_sampling_uJ": 24.029799999999998,
+   "E_pbit_uJ": 5.8765552,
+   "ratio_pbit_vs_vikeep": 0.11288910404180114
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 520.56,
+   "E_digital_sampling_uJ": 240.298,
+   "E_pbit_uJ": 152.278,
+   "ratio_pbit_vs_vikeep": 0.29252727831566006
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 520.56,
+   "E_digital_sampling_uJ": 240.298,
+   "E_pbit_uJ": 58.4275552,
+   "ratio_pbit_vs_vikeep": 0.11223980943599202
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 5205.6,
+   "E_digital_sampling_uJ": 2402.9800000000005,
+   "E_pbit_uJ": 677.788,
+   "ratio_pbit_vs_vikeep": 0.13020362686337789
+  },
+  {
+   "room": "5",
+   "K": 128,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 5205.6,
+   "E_digital_sampling_uJ": 2402.9800000000005,
+   "E_pbit_uJ": 583.9375552,
+   "ratio_pbit_vs_vikeep": 0.11217487997541109
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 52.056,
+   "E_digital_sampling_uJ": 42.8074,
+   "E_pbit_uJ": 194.20180000000002,
+   "ratio_pbit_vs_vikeep": 3.730632395881359
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "楽観10pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 52.056,
+   "E_digital_sampling_uJ": 42.8074,
+   "E_pbit_uJ": 6.5009103999999995,
+   "ratio_pbit_vs_vikeep": 0.12488301828799754
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 520.56,
+   "E_digital_sampling_uJ": 428.074,
+   "E_pbit_uJ": 252.034,
+   "ratio_pbit_vs_vikeep": 0.48415936683571537
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "中100pJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 520.56,
+   "E_digital_sampling_uJ": 428.074,
+   "E_pbit_uJ": 64.33311040000001,
+   "ratio_pbit_vs_vikeep": 0.1235844290763793
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "FPGA(測定)0.05nJ",
+   "E_vi_keep_uJ": 5205.6,
+   "E_digital_sampling_uJ": 4280.74,
+   "E_pbit_uJ": 830.356,
+   "ratio_pbit_vs_vikeep": 0.15951206393115105
+  },
+  {
+   "room": "5",
+   "K": 256,
+   "digital": "外記憶1nJ",
+   "pbit": "sMTJ(見込み)20fJ",
+   "E_vi_keep_uJ": 5205.6,
+   "E_digital_sampling_uJ": 4280.74,
+   "E_pbit_uJ": 642.6551104000001,
+   "ratio_pbit_vs_vikeep": 0.12345457015521748
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+16 4 0.88 0.84 diff 4.0 agree 0.933 med 344.0 max 8000 stopped 0.93
+16 5 0.713 0.733 diff -2.0 agree 0.946 med 346.0 max 8000 stopped 0.93
+16 6 0.853 0.893 diff -4.0 agree 0.922 med 336.0 max 611 stopped 1.0
+16 median of medians 344.0
+24 4 0.807 0.827 diff -2.0 agree 0.907 med 380.0 max 864 stopped 1.0
+24 5 0.673 0.667 diff 0.7 agree 0.922 med 421.0 max 2378 stopped 1.0
+24 6 0.76 0.727 diff 3.3 agree 0.943 med 906.0 max 8000 stopped 0.93
+24 median of medians 421.0
+32 4 0.673 0.673 diff 0.0 agree 0.939 med 397.0 max 1478 stopped 1.0
+32 5 0.653 0.647 diff 0.7 agree 0.921 med 278.0 max 2118 stopped 1.0
+32 6 0.867 0.887 diff -2.0 agree 0.934 med 254.0 max 608 stopped 1.0
+32 median of medians 278.0
