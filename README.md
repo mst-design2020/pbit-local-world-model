@@ -42,7 +42,7 @@ If connected p-bits keep updating one after another this way, the network visits
 
 **The AKANE Architecture (a concept, not an implemented system).**
 
-![AKANE Architecture design sketch. The part tested here is circled in red.](figures/akane_architecture_en.png)
+![AKANE Architecture system diagram (concept). The part tested here is outlined in red.](figures/akane_architecture_en.png)
 
 - **Language model.** A small LLM receives the input and produces the output in language. Simple questions are answered directly.
 - **p-bit network.** The same network is meant to serve four uses, changing only which units are clamped: *learning* (from the difference between clamped and free statistics), *prediction* (clamp the current state and sample the rest), *planning* (clamp the goal) and *uncertainty estimation* (time averages; if uncertainty stays high, the request is returned to the language model).
