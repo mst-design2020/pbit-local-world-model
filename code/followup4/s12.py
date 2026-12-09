@@ -121,6 +121,13 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
                 if quiet >= max(L, 2 * tau0): fire(f'patience_{P}', t, pol)                       # constant wait (ML "patience")
                 if quiet >= max(L * L / (L + t), 2 * tau0): fire(f'collapse_{P}', t, pol)        # wait shrinks with time (urgency)
         # value-change rule (textbook value-iteration stop, applied to the running estimate over a window of tau0 ticks)
+        # local settle (s13): each place compares its own running estimate m now with m tau0 ticks ago (one delay line per place);
+        # settled if the change is below eps*(1-gamma)/(2*gamma) times its OWN value m(s). One shared line = "is any place unsettled".
+        # (The fast-vs-slow average gap was tried first in the pilot and never settles: the fast average's own noise is above the threshold.)
+        if len(m_hist) == tau0 + 1:
+            chg = np.abs(m_hist[-1] - m_hist[0])[ng]
+            for e in c.get('local_eps', []):
+                if (chg <= e * (1 - gamma) / (2 * gamma) * main.m[ng]).all(): fire(f'local_{e}', t, pol)
         if len(m_hist) == tau0 + 1:
             dv = np.abs(m_hist[-1] - m_hist[0])[ng].max()
             for e in eps_list:
@@ -138,10 +145,10 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
                 for th in rh_list:
                     if r <= th: fire(f'rhat_{th}', t, pol, cost_mult=M)
                 if all(f'rhat_{th}' in stops for th in rh_list): rhat_alive = False
-        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list]
+        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list] + [f'local_{e}' for e in c.get('local_eps', [])]
         if t >= max(budgets) and all(nm in stops for nm in names_needed): break
     t_end = t
-    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list]:
+    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'local_{e}' for e in c.get('local_eps', [])]:
         if nm not in stops: stops[nm] = dict(t=T, cost=T, pol=main.policy().copy(), nonstop=True)
     for th in rh_list:
         if f'rhat_{th}' not in stops: stops[f'rhat_{th}'] = dict(t=T, cost=T * M, pol=main.policy().copy(), nonstop=True)
@@ -191,7 +198,7 @@ def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9, out
             ok = q[np.arange(room.NS), st['pol']] >= q.max(-1) - 1e-3 * np.maximum(q.max(-1), 1e-9) - 1e-6
             rec['rules'][nm] = dict(t=st['t'], cost=st['cost'], nonstop=bool(st.get('nonstop', False)), succ=succ(st['pol']), agree=float(ok[~g].mean()))
         if pf: os.makedirs(os.path.dirname(pf), exist_ok=True); json.dump(rec, open(pf + '.tmp', 'w')); os.replace(pf + '.tmp', pf)
-        out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), t_reach=rec['t_reach'], ours=rec['rules']['ours']['t'], vi=round(rec['vi'], 4), ours_s=round(rec['rules']['ours']['succ'], 4), rhat=rec['rules']['rhat_1.1']['t'])), flush=True)
+        out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), t_reach=rec['t_reach'], ours=rec['rules']['ours']['t'], vi=round(rec['vi'], 4), ours_s=round(rec['rules']['ours']['succ'], 4), rhat=rec['rules'].get('rhat_1.1', {}).get('t'))), flush=True)
     return dict(NS=room.NS, problems=out)
 
 
