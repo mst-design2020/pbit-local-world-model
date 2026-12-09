@@ -388,7 +388,7 @@ python energy.py ../../results/followup3/many_outcomes_sampling/result.json   # 
 python make_figures_fu3.py   # 図（matplotlib が必要）
 ```
 
-コード `code/followup3/`（`s9.py` 環境とサンプリング型の計画、`s10.py` 共通スケジュールのネットワーク、`s11.py` 状態ごとの適応的アニーリング、`energy.py`、`make_figures_fu3.py`）、結果 `results/followup3/`（`settle_uniform_*` 実験2、`uniform_sweep_*` ステップ数の調査、`adaptive_first_*` 適応的アニーリングの最初の版、`s11_fix_*` マップ1〜3、`s11_hold_*` マップ4〜6、`before_walker_fix/` 不具合修正前の同じもの）、ログ `logs/followup3/`。ファイル名・関数名にはコードの書き方の都合で wet・walker・room などの語が残っていますが、それぞれ二値p-bit・ロールアウト・マップを指します。
+コード `code/followup3/`（`s9.py` 環境とサンプリング型の計画、`s10.py` 共通スケジュールのネットワーク、`s11.py` 状態ごとの適応的アニーリング、`energy.py`、`make_figures_fu3.py`）、結果 `results/followup3/`（`settle_uniform_*` 実験2、`uniform_sweep_*` ステップ数の調査、`adaptive_first_*` 適応的アニーリングの最初の版、`s11_fix_*` マップ1〜3、`s11_hold_*` マップ4〜6、`before_walker_fix/` 不具合修正前の同じもの）、ログ `logs/followup3/`、Colab `colab/followup3_colab.ipynb`（[Colabで開く](https://colab.research.google.com/drive/12HXSY8NpwHFf4JU3mOcLE0JBAH6a8MxR)。同じコードで、上から全部実行します。最初の確かめのセルで16×16のマップ3の結果がそのまま再現されます）。ファイル名・関数名にはコードの書き方の都合で wet・walker・room などの語が残っていますが、それぞれ二値p-bit・ロールアウト・マップを指します。
 
 ## 続き4：ネットワークはいつ止まるべきか。自律停止規則を固定ステップ数・標準的な収束判定と比べる（2026-12-09）
 

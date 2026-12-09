@@ -399,7 +399,7 @@ python energy.py ../../results/followup3/many_outcomes_sampling/result.json   # 
 python make_figures_fu3.py   # figures (needs matplotlib)
 ```
 
-Code `code/followup3/` (`s9.py` environment and sampling planner, `s10.py` shared-schedule network, `s11.py` per-state adaptive annealing, `energy.py`, `make_figures_fu3.py`), results `results/followup3/` (`settle_uniform_*` Experiment 2, `uniform_sweep_*` step sweep, `adaptive_first_*` first adaptive version, `s11_fix_*` maps 1–3, `s11_hold_*` maps 4–6, `before_walker_fix/` the same before the bug fix), logs `logs/followup3/`. File and function names still contain words such as wet, walker and room for historical reasons; they refer to the binary p-bits $w$, rollouts and maps.
+Code `code/followup3/` (`s9.py` environment and sampling planner, `s10.py` shared-schedule network, `s11.py` per-state adaptive annealing, `energy.py`, `make_figures_fu3.py`), results `results/followup3/` (`settle_uniform_*` Experiment 2, `uniform_sweep_*` step sweep, `adaptive_first_*` first adaptive version, `s11_fix_*` maps 1–3, `s11_hold_*` maps 4–6, `before_walker_fix/` the same before the bug fix), logs `logs/followup3/`, Colab `colab/followup3_colab.ipynb` ([open in Colab](https://colab.research.google.com/drive/12HXSY8NpwHFf4JU3mOcLE0JBAH6a8MxR); the same code, run all cells from the top; a quick check in the first run cell reproduces 16×16 map 3 exactly). File and function names still contain words such as wet, walker and room for historical reasons; they refer to the binary p-bits $w$, rollouts and maps.
 
 ## Follow-up 4: when should the network stop? Its own stopping rule compared with fixed budgets and standard convergence tests (2026-12-09)
 
