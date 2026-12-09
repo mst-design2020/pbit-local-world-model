@@ -140,7 +140,10 @@ class Belief:
     def __init__(self, room, cfg, P_model):
         self.room = room; self.obs = room.obs.copy(); L = len(cfg['levels']); self.L = L
         self.b = np.zeros((room.n, room.n, L)); self.b[np.arange(room.n)[:, None], np.arange(room.n)[None, :], room.lev] = 1.0
-        self.P = P_model; self.view = cfg['view']; self.h_sum = 0.0; self.h_n = 0; self.surprise = []
+        self.P = P_model; self.view = cfg['view']; self.h_sum = 0.0; self.surprise = []
+        # change-rate prior: 'map' counts the map given at the start as one no-change look per cell (Laplace on top);
+        # 'half' starts at 1/2 (pilot 2: 18% false flags on the no-change course)
+        self.h_n = room.NS if cfg['h_prior'] == 'map' else 0
 
     @property
     def h(self): return (self.h_sum + 1.0) / (self.h_n + 2.0)   # running mean of the change probability (Laplace start)
@@ -322,7 +325,7 @@ def problems(room, cfg, n_q, rng):
         s0 = rng.integers(room.NS); gp = room.cells[rng.integers(room.NS)]; g = goal_set(room, gp)
         if g[s0]: continue
         L = bfs(room, s0, g)
-        if L is None or L < cfg['min_L']: continue
+        if L is None or L < max(cfg['min_L'], cfg['min_L_mult'] * room.n): continue   # long courses: shortest path >= one side
         out.append((int(s0), g, int(L)))
     return out
 
@@ -341,7 +344,7 @@ def agents(cfg):
 
 KINDS = ['block', 'gust', 'drift', 'none']
 CFG = dict(s11.CFG); CFG.update(mode='adapt', stop_rule='decision', fwd=True, consist=True, scale=True, Kper=1.0)
-CFG.update(view=2, eps=0.3, D_mult=[2, 8, 32], clock_mult=[1, 2, 4, 8, 16, 32], kinds=KINDS, reps=4, max_warm=4096)
+CFG.update(view=2, eps=0.3, D_mult=[2, 8, 32], clock_mult=[1, 2, 4, 8, 16, 32], kinds=KINDS, reps=4, max_warm=4096, min_L_mult=1.0, h_prior='map')
 
 if __name__ == '__main__':
     import argparse
