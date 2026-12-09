@@ -1,0 +1,9 @@
+16x16 target2_0.03 n=180 stopped 0.57 | relerr median 0.007 p90-of-places median 0.018 | share with p90 <= delta 0.97 | cost mean 3717 | loss mean 0.11pt
+16x16 target2_0.05 n=180 stopped 0.98 | relerr median 0.013 p90-of-places median 0.029 | share with p90 <= delta 1.00 | cost mean 2452 | loss mean 0.11pt
+16x16 target2_0.1  n=180 stopped 1.00 | relerr median 0.039 p90-of-places median 0.076 | share with p90 <= delta 0.96 | cost mean 755 | loss mean 0.43pt
+24x24 target2_0.03 n=180 stopped 0.12 | relerr median 0.007 p90-of-places median 0.018 | share with p90 <= delta 1.00 | cost mean 4041 | loss mean 0.06pt
+24x24 target2_0.05 n=180 stopped 0.69 | relerr median 0.012 p90-of-places median 0.029 | share with p90 <= delta 1.00 | cost mean 3516 | loss mean 0.07pt
+24x24 target2_0.1  n=180 stopped 1.00 | relerr median 0.032 p90-of-places median 0.072 | share with p90 <= delta 0.98 | cost mean 1417 | loss mean 0.39pt
+32x32 target2_0.03 n=180 stopped 0.17 | relerr median 0.009 p90-of-places median 0.020 | share with p90 <= delta 1.00 | cost mean 4024 | loss mean 0.11pt
+32x32 target2_0.05 n=180 stopped 0.70 | relerr median 0.015 p90-of-places median 0.035 | share with p90 <= delta 0.99 | cost mean 3407 | loss mean 0.13pt
+32x32 target2_0.1  n=180 stopped 1.00 | relerr median 0.043 p90-of-places median 0.088 | share with p90 <= delta 0.67 | cost mean 1257 | loss mean 1.08pt

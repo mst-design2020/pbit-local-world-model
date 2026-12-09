@@ -1,0 +1,24 @@
+== 16x16: 90 problems
+  delta=0.1: A share p90<=delta 0.90 (OK) | stopped 1.00 (B OK) | relerr median 0.041 | cost 828 | early 0.04 | loss 0.26pt
+  delta=0.05: A share p90<=delta 1.00 (OK) | stopped 0.99 (report only) | relerr median 0.015 | cost 2588 | early 0.01 | loss 0.06pt
+  local_0.3   cost   844 nonstop 0.00 early 0.08 loss 0.29pt (C OK)
+  value_0.3   cost   818 nonstop 0.00 early 0.08 loss 0.31pt
+  ours        cost  1066 nonstop 0.11 early 0.12 loss 0.38pt
+  fixed_1024  cost  1024 nonstop 0.00 early 0.06 loss 0.28pt
+  fixed_2048  cost  2048 nonstop 0.00 early 0.02 loss 0.10pt
+== 24x24: 90 problems
+  delta=0.1: A share p90<=delta 1.00 (OK) | stopped 1.00 (B OK) | relerr median 0.029 | cost 1304 | early 0.10 | loss 0.43pt
+  delta=0.05: A share p90<=delta 1.00 (OK) | stopped 0.74 (report only) | relerr median 0.011 | cost 3457 | early 0.02 | loss 0.14pt
+  local_0.3   cost  1461 nonstop 0.00 early 0.09 loss 0.36pt (C OK)
+  value_0.3   cost  1418 nonstop 0.00 early 0.08 loss 0.59pt
+  ours        cost  1722 nonstop 0.19 early 0.11 loss 0.45pt
+  fixed_1024  cost  1024 nonstop 0.00 early 0.22 loss 0.65pt
+  fixed_2048  cost  2048 nonstop 0.00 early 0.09 loss 0.62pt
+== 32x32: 90 problems
+  delta=0.1: A share p90<=delta 0.72 (NOT MET) | stopped 1.00 (B OK) | relerr median 0.042 | cost 1476 | early 0.32 | loss 1.91pt
+  delta=0.05: A share p90<=delta 0.96 (OK) | stopped 0.57 (report only) | relerr median 0.016 | cost 3607 | early 0.00 | loss 0.10pt
+  local_0.3   cost  2303 nonstop 0.01 early 0.07 loss 0.33pt (C OK)
+  value_0.3   cost  2116 nonstop 0.00 early 0.08 loss 0.35pt
+  ours        cost  2192 nonstop 0.30 early 0.06 loss 0.34pt
+  fixed_1024  cost  1024 nonstop 0.00 early 0.42 loss 1.74pt
+  fixed_2048  cost  2048 nonstop 0.00 early 0.12 loss 1.08pt

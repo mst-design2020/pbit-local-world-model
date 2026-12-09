@@ -1,0 +1,51 @@
+# n16 room7: 30 problems, t_reach median 400.0, never reached 0
+# n16 room8: 30 problems, t_reach median 320.0, never reached 0
+# n16 room9: 30 problems, t_reach median 490.0, never reached 0
+# n24 room7: 30 problems, t_reach median 720.0, never reached 0
+# n24 room8: 30 problems, t_reach median 1040.0, never reached 0
+# n24 room9: 30 problems, t_reach median 980.0, never reached 0
+# n32 room7: 30 problems, t_reach median 1540.0, never reached 0
+# n32 room8: 30 problems, t_reach median 820.0, never reached 0
+# n32 room9: 30 problems, t_reach median 1150.0, never reached 0
+
+== 16x16 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.667  0.0326   -276
+fixed_128          128    128   128   0.00  0.556  0.0454    -92
+fixed_256          256    256   256   0.00  0.467  0.0148     56
+fixed_512          512    512   512   0.00  0.200  0.0053    202
+target2_0.1        828    752  1510   0.00  0.044  0.0026    346
+value_0.3          818    776  1354   0.00  0.078  0.0031    398
+local_0.3          844    796  1230   0.00  0.078  0.0029    414
+ours              1066    549  4096   0.11  0.122  0.0038    224
+fixed_1024        1024   1024  1024   0.00  0.056  0.0028    654
+fixed_2048        2048   2048  2048   0.00  0.022  0.0010   1648
+target2_0.05      2588   2652  4096   0.01  0.011  0.0006   1990
+fixed_4096        4096   4096  4096   0.00  0.000  0.0003   3696
+
+== 24x24 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.767  0.0557   -136
+fixed_128          128    128   128   0.00  0.856  0.1613      8
+fixed_256          256    256   256   0.00  0.700  0.1147     96
+fixed_512          512    512   512   0.00  0.544  0.0344    172
+target2_0.1       1304   1255  3068   0.00  0.100  0.0043    463
+value_0.3         1418   1376  2474   0.00  0.078  0.0059    647
+local_0.3         1461   1370  2620   0.00  0.089  0.0036    673
+ours              1722   1191  4096   0.19  0.111  0.0045    351
+fixed_1024        1024   1024  1024   0.00  0.222  0.0065    304
+fixed_2048        2048   2048  2048   0.00  0.089  0.0062   1108
+target2_0.05      3457   3506  4096   0.26  0.022  0.0014   2496
+fixed_4096        4096   4096  4096   0.00  0.011  0.0011   3116
+
+== 32x32 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.833  0.0588   -316
+fixed_128          128    128   128   0.00  0.789  0.0819   -252
+fixed_256          256    256   256   0.00  0.667  0.0632   -274
+fixed_512          512    512   512   0.00  0.589  0.0620    -88
+target2_0.1       1476   1455  3804   0.00  0.322  0.0191    572
+value_0.3         2116   2000  3780   0.00  0.078  0.0035    873
+local_0.3         2303   2185  4096   0.01  0.067  0.0033    834
+ours              2192   1712  4096   0.30  0.056  0.0034    716
+fixed_1024        1024   1024  1024   0.00  0.422  0.0174    404
+fixed_2048        2048   2048  2048   0.00  0.122  0.0108    978
+target2_0.05      3607   3952  4096   0.43  0.000  0.0010   2226
+fixed_4096        4096   4096  4096   0.00  0.000  0.0009   2946
