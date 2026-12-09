@@ -34,6 +34,7 @@ class Tables:
         ok2 = free(tx, ty); tx = np.where(ok2, tx, ax[..., None]); ty = np.where(ok2, ty, ay[..., None])
         dest = self.sid[tx, ty]                                                                  # (NS,NA,NO)
         mid = self.sid[ax, ay]                                                                   # state of the after-action cell
+        self.mid = mid
         p = Pcell[mid]                                                                           # (NS,NA,NO)
         rows = np.repeat(np.arange(NS * NA), dest.shape[-1]); key = rows * NS + dest.ravel(); w = p.ravel()
         keep = w > 0; key, w, rows = key[keep], w[keep], rows[keep]
@@ -83,35 +84,52 @@ def bfs_path(world, s, g_cells):
     return None
 
 
-def apply_change(kind, world, pos, g_cells, rng):
-    """One-off change at the change step. Returns a description. 'drift' only arms the gradual change."""
-    path = bfs_path(world, pos, g_cells)
-    if path is None or len(path) < 3: return dict(kind=kind, applied=False)
-    mid = path[len(path) // 2]
-    if kind == 'block':   # a 3x3 block of rock centred on the middle of the remaining shortest path, kept only if a path remains
-        cand = [(mid[0] + i, mid[1] + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
-        for size in (cand, [mid]):
-            cells = [c for c in size if world._free(*c) and c != pos and c not in g_cells]
+def plan_change(kind, world, s0_cell, g_cells, L, rng):
+    """Change defined by the problem only (same place and same step for every agent, PLAN_S16 v2).
+    P0 = first shortest path from the start (wind ignored). Step = ceil(L/3). Place c = the cell 2/3 along P0.
+    Returns dict(kind, step, applied, cells/rows..., Lp = shortest path length from the start in the changed world)."""
+    P0 = bfs_path(world, s0_cell, g_cells); step = int(np.ceil(L / 3))
+    out = dict(kind=kind, step=step, applied=False, Lp=int(L))
+    if kind == 'none' or P0 is None or len(P0) < 3: return out
+    i = int(round(2 * (len(P0) - 1) / 3)); c = P0[i]; out['c'] = list(map(int, c))
+    if kind == 'block':
+        cand = [(c[0] + a, c[1] + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+        for size in (cand, [c]):
+            cells = [x for x in size if world._free(*x) and x != s0_cell and x not in g_cells]
             old = world.obs.copy()
-            for c in cells: world.obs[c] = True
-            if bfs_path(world, pos, g_cells) is not None: return dict(kind=kind, applied=True, cells=[list(map(int, c)) for c in cells])
-            world.obs[:] = old
-        return dict(kind=kind, applied=False)
-    if kind == 'gust':    # band of width 3 across the room, perpendicular to the path direction at the middle, set to the strongest level
-        i = len(path) // 2; a, b = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
-        horiz = abs(b[1] - a[1]) >= abs(b[0] - a[0])   # path moves along y -> band spans x (rows fixed in y)
-        if horiz: world.lev[:, max(mid[1] - 1, 0):mid[1] + 2] = world.L - 1
-        else: world.lev[max(mid[0] - 1, 0):mid[0] + 2, :] = world.L - 1
-        return dict(kind=kind, applied=True, mid=list(map(int, mid)), horiz=bool(horiz))
-    if kind == 'drift': return dict(kind=kind, applied=True)
+            for x in cells: world.obs[x] = True
+            p = bfs_path(world, s0_cell, g_cells); world.obs[:] = old
+            if p is not None and cells:
+                out.update(applied=True, cells=[list(map(int, x)) for x in cells], Lp=len(p) - 1); return out
+        return out
+    if kind == 'gust':
+        a, b = P0[max(i - 1, 0)], P0[min(i + 1, len(P0) - 1)]
+        horiz = abs(b[1] - a[1]) >= abs(b[0] - a[0])   # path moves along y -> band fixes y and spans x
+        out.update(applied=True, horiz=bool(horiz)); return out
+    if kind == 'drift': out.update(applied=True); return out
     raise ValueError(kind)
 
 
+def apply_change(ch, world, pos):
+    """Apply the planned change to the true world at its step. A rock cell under the agent stays free (recorded)."""
+    if not ch['applied']: return
+    if ch['kind'] == 'block':
+        for x in ch['cells']:
+            if tuple(x) == tuple(pos): ch['under_agent'] = True; continue
+            world.obs[tuple(x)] = True
+    elif ch['kind'] == 'gust':
+        c = ch['c']
+        if ch['horiz']: world.lev[:, max(c[1] - 1, 0):c[1] + 2] = world.L - 1
+        else: world.lev[max(c[0] - 1, 0):c[0] + 2, :] = world.L - 1
+
+
 def drift_step(world, rng):
-    """Gradual change: each step, NS/(2n) random free cells move their wind level by one (up or down, clipped)."""
+    """Gradual change: each step, k = max(1, round(NS/(2n))) distinct cells move their wind level one up or down (half each);
+    a cell at an end level does not move in that direction (no change)."""
     r = world.room; k = max(1, int(round(r.NS / (2 * r.n))))
     for j in rng.choice(r.NS, k, replace=False):
-        c = r.cells[j]; world.lev[c] = int(np.clip(world.lev[c] + rng.choice([-1, 1]), 0, world.L - 1))
+        c = r.cells[j]; v = world.lev[c] + rng.choice([-1, 1])
+        if 0 <= v < world.L: world.lev[c] = v
 
 
 # ---------------- the agent's model ----------------
@@ -129,7 +147,7 @@ class Belief:
 
     def see(self, world, pos):
         v = self.view; n = self.room.n; x0, x1 = max(pos[0] - v, 0), min(pos[0] + v + 1, n); y0, y1 = max(pos[1] - v, 0), min(pos[1] + v + 1, n)
-        ch = (self.obs[x0:x1, y0:y1] != world.obs[x0:x1, y0:y1]).any(); self.obs[x0:x1, y0:y1] = world.obs[x0:x1, y0:y1]; return bool(ch)
+        new = self.obs[x0:x1, y0:y1] != world.obs[x0:x1, y0:y1]; self.obs[x0:x1, y0:y1] = world.obs[x0:x1, y0:y1]; return bool(new.any())
 
     def feel(self, mid, landed):
         """mid: after-action cell, landed: where the agent ended up. Update the wind belief at mid."""
@@ -148,7 +166,7 @@ class Belief:
         # surprise relative to the expected surprise under the belief (the 'slip' gauge)
         pl = self.P.T @ b; ent = -(pl[pl > 0] * np.log(pl[pl > 0])).sum()
         self.surprise.append(float(-np.log(max(Lb, 1e-12)) / max(ent, 1e-9)))
-        return float(np.abs(post - old).sum())
+        return float(c)
 
     def Pcell(self):
         r = self.room; return np.einsum('kl,lo->ko', self.b[tuple(np.array(r.cells).T)], self.P)
@@ -164,14 +182,14 @@ class MoveNet(Net):
         self.s0 = s; self.walk[:] = s; self.trips = 0; self.succ = 0
 
 
-def think(net, st, cfg, D, A, B, C, changed_states):
-    """Run the network for one agent step. st: per-network bookkeeping (history, wave arrival times). Returns ticks used and gauges."""
+def think(net, st, cfg, D, B, C, flagged):
+    """Run the network for one agent step until the stopping rule fires or D ticks. st: wave bookkeeping kept with the network.
+    flagged: states whose rows changed in a way the agent believes (c > 1/2, or a newly seen rock): their averaging is reset."""
     tau0 = cfg['tau0']; gamma = cfg['gamma']; g = net.g; ng = ~g; NS = net.NS
     thr = cfg['eps'] * (1 - gamma) / (2 * gamma)
-    if len(changed_states):
-        net.n[changed_states] = float(tau0)
-        st['origin'][changed_states] = st['T'] + 1; st['arrive'][changed_states] = st['T'] + 1
-    lamps = float(np.isin(np.arange(NS), changed_states)[ng].mean()) if len(changed_states) else 0.0
+    if len(flagged):
+        net.n[flagged] = float(tau0)
+        st['origin'][flagged] = st['T'] + 1; st['arrive'][flagged] = st['T'] + 1
     flips = 0; used = 0
     while True:
         prev_dec = net.dec_prev.copy() if net.dec_prev is not None else None
@@ -179,37 +197,52 @@ def think(net, st, cfg, D, A, B, C, changed_states):
         st['hist'].append(net.m.copy())
         if len(st['hist']) > tau0 + 1: st['hist'].pop(0)
         if prev_dec is not None: flips += int(((net.dec_prev != prev_dec) & ng).sum())
-        # unsettled: own change over the last tau0 ticks above the threshold (relative to own value), or not enough history
         if len(st['hist']) >= tau0 + 1:
             chg = np.abs(st['hist'][-1] - st['hist'][0])
-            th = thr * net.m * (D / max(D - used, 1e-9) if C else 1.0)
+            th = thr * net.m * (D / max(D - (used - 1), 1) if C else 1.0)   # C: eps * D / max(D - t, 1), t = 0..D-1
             U = (chg > th) & ng
         else:
             U = ng.copy()
         st['origin'][U] = T; st['arrive'][U] = T
-        # the 'still changing' wave travels upstream one hop per tick along the read-out action (like the values themselves)
+        # 'still changing' wave: one hop upstream per tick along the read-out action (Dijkstra-Scholten-like termination)
         dec = net.cnt.argmax(-1); succ_origin = st['origin'][net.idx[np.arange(NS), dec]].max(-1)
         newer = succ_origin > st['origin']; st['origin'][newer] = succ_origin[newer]; st['arrive'][newer] = T
         settled = (T - st['arrive']) >= tau0
         look = ng & ((net.occ >= cfg['occ_frac'] * net.occ.max()) if B else True)
-        if used >= 1 and settled[look].all(): return dict(ticks=used, deadline=False, lamps=lamps, flips=flips)
-        if used >= D: return dict(ticks=used, deadline=True, lamps=lamps, flips=flips)
+        done = settled[look].all()
+        if done or used >= D:
+            unl = ng & ~look
+            return dict(ticks=used, deadline=not done, flips=flips,
+                        missed=float((~settled & unl).sum() / max(unl.sum(), 1)) if B else 0.0)
 
 
 def new_state(NS):
     return dict(hist=[], origin=np.zeros(NS, int), arrive=np.zeros(NS, int), T=0)
 
 
+def warmup(idx, pr, g, cfg, seed, s0):
+    """Pre-start warm-up, the same for every network agent: run from scratch until the rule fires (cap max_warm)."""
+    net = MoveNet(idx, pr, g, cfg, np.random.default_rng(seed), s0); st = new_state(len(g))
+    info = think(net, st, cfg, cfg['max_warm'], 0, 0, np.array([], int))
+    return net, st, info
+
+
 # ---------------- one episode ----------------
-def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seed):
-    """agent: dict(type='net'|'clock'|'vi_model'|'vi_true', A, B, C, D or budget). Returns per-episode record."""
-    rng = np.random.default_rng(seed); world = World(room, cfg); bel = Belief(room, cfg, P_model)
+def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
+    """agent: dict(type='net'|'clock'|'vi_model'|'vi_true', A, B, C, D or budget).
+    seeds: dict of separate streams: world (change place is fixed by the problem; this drives landing noise and drift), net.
+    warm: (net, st, info) from warmup(), deep-copied here; used by agents with A on."""
+    import copy
+    rngw = np.random.default_rng(seeds['world']); world = World(room, cfg); bel = Belief(room, cfg, P_model)
     g_cells = set(room.cells[k] for k in np.nonzero(g)[0]); gamma = cfg['gamma']; NS = room.NS
-    pos = room.cells[s0]; t_change = int(np.ceil(L / 3)); limit = int(np.ceil(1.5 * L)) + 2
+    pos = room.cells[s0]
+    ch = plan_change(kind, world, pos, g_cells, L, rngw); t_change = ch['step']
+    H = int(np.ceil(1.5 * ch['Lp'])) + 2
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell())
-    net = st = None
-    if agent['type'] in ('net', 'clock'):
-        net = MoveNet(idx_b, pr_b, g, cfg, np.random.default_rng(list(seed) + [1]), s0); st = new_state(NS)
+    net = st = None; warm_ticks = 0
+    A = agent.get('A', 0)
+    if agent['type'] in ('net', 'clock') and A:
+        net, st, winfo = copy.deepcopy(warm); warm_ticks = winfo['ticks']
     true_cache = {}; plan_cache = {}
     def true_q():
         key = (world.obs.tobytes(), world.lev.tobytes())
@@ -218,33 +251,40 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seed):
             true_cache[key] = vi_disc(it, pt, g, gamma)[1]
         return true_cache[key]
     def model_q(idx, pr):
-        key = pr.tobytes()[:0] + idx.tobytes() + pr.tobytes()
+        key = idx.tobytes() + pr.tobytes()
         if key not in plan_cache: plan_cache.clear(); plan_cache[key] = vi_disc(idx, pr, g, gamma)[1]
         return plan_cache[key]
-    steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; change = None; log = []; reached = False
+    steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; log = []; reached = False
+    first_flag = None; flags_total = 0; flags_before = 0; missed = []
+    pending_cells = set(); new_rock = False
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
-        if steps >= limit: break
-        if steps == t_change:
-            change = apply_change(kind, world, pos, g_cells, rng)
-            path = bfs_path(world, pos, g_cells); Lrem = len(path) - 1 if path else L
-            limit = steps + int(np.ceil(1.5 * Lrem)) + 2
-        if change is not None and kind == 'drift' and steps > t_change: drift_step(world, rng)
-        bel.see(world, pos)
-        idx_n, pr_n = tab.build(bel.obs, bel.Pcell())
-        rowchg = np.nonzero((np.abs(pr_n - pr_b) > 1e-9).any((1, 2)) | (idx_n != idx_b).any((1, 2)))[0]
+        if steps >= H: break
+        if steps == t_change: apply_change(ch, world, pos)
+        if kind == 'drift' and ch['applied'] and steps > t_change: drift_step(world, rngw)
+        new_rock = bel.see(world, pos) or new_rock
+        idx_n, pr_n = tab.build(bel.obs, bel.Pcell()); mid_n = tab.mid
+        # flags: rows whose after-action cell had c > 1/2 since the last step, and rows whose destinations changed by a newly seen rock
+        fl = np.zeros(NS, bool)
+        if pending_cells:
+            pc = np.zeros(NS, bool); pc[list(pending_cells)] = True; fl |= pc[mid_n].any(-1)
+        if new_rock: fl |= (idx_n != idx_b).any((1, 2))
+        fl &= ~g; flagged = np.nonzero(fl)[0]; pending_cells = set(); new_rock = False
+        if len(flagged):
+            flags_total += 1
+            if steps < t_change or kind == 'none': flags_before += 1
+            elif first_flag is None: first_flag = steps
         idx_b, pr_b = idx_n, pr_n
         info = {}
         if agent['type'] in ('net', 'clock'):
-            A = agent['A']
             if not A:   # start from scratch every step
-                net = MoveNet(idx_b, pr_b, g, cfg, np.random.default_rng(list(seed) + [2, steps]), s); st = new_state(NS); rowchg = np.array([], int)
+                net = MoveNet(idx_b, pr_b, g, cfg, np.random.default_rng(list(seeds['net']) + [steps]), s); st = new_state(NS); flagged = np.array([], int)
             else:
                 net.set_table(idx_b, pr_b)
             net.set_start(s)
             if agent['type'] == 'net':
-                info = think(net, st, cfg, agent['D'], A, agent['B'], agent['C'], rowchg)
+                info = think(net, st, cfg, agent['D'], agent['B'], agent['C'], flagged); missed.append(info['missed'])
             else:
                 for _ in range(agent['budget']): net.step()
                 info = dict(ticks=agent['budget'], deadline=False)
@@ -256,19 +296,23 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seed):
         qt = true_q(); loss_true.append(float(qt[s].max() - qt[s, a]))
         qm = model_q(idx_b, pr_b); loss_plan.append(float(qm[s].max() - qm[s, a]))
         ticks += info['ticks']; deadline_hits += int(info.get('deadline', False))
-        landed, mid = world.land(pos, a, rng)
-        bel.feel(mid, landed)
-        log.append(dict(s=int(s), a=a, ticks=info['ticks'], lamps=info.get('lamps'), flips=info.get('flips'), slip=bel.surprise[-1], h=bel.h))
+        landed, mid = world.land(pos, a, rngw)
+        c = bel.feel(mid, landed)
+        if c > 0.5: pending_cells.add(int(room.sid[mid]))
+        log.append(dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c))
         pos = landed; steps += 1
     k0 = t_change
-    pre = np.mean(loss_true[:k0]) if k0 > 0 and len(loss_true) >= k0 else None
-    rec_steps = None
-    if pre is not None and len(loss_true) > k0:
-        for i in range(k0, len(loss_true)):
-            if np.mean(loss_true[i:i + 3]) <= pre + 1e-3: rec_steps = i - k0; break
-    return dict(reached=reached, steps=steps, ticks=int(ticks), loss_true=float(np.mean(loss_true)) if loss_true else 0.0,
-                loss_plan=float(np.mean(loss_plan)) if loss_plan else 0.0, deadline_frac=deadline_hits / max(steps, 1),
-                recover=rec_steps, change=change, h=bel.h, log=log)
+    pre = float(np.mean(loss_true[:k0])) if 0 < k0 <= len(loss_true) else None
+    def recover(frm):
+        if pre is None or frm is None: return None
+        for i in range(frm, len(loss_true) - 2):
+            if np.mean(loss_true[i:i + 3]) <= pre + 1e-3: return i - frm
+        return None
+    return dict(reached=reached, steps=steps, H=H, ticks=int(ticks), warm_ticks=int(warm_ticks),
+                loss_true=float(np.mean(loss_true)) if loss_true else 0.0, loss_plan=float(np.mean(loss_plan)) if loss_plan else 0.0,
+                deadline_frac=deadline_hits / max(steps, 1), detect=(first_flag - k0) if first_flag is not None else None,
+                recover_change=recover(k0), recover_detect=recover(first_flag), flags=flags_total, flags_false=flags_before,
+                missed=float(np.mean(missed)) if missed else 0.0, change=ch, h=bel.h, log=log)
 
 
 def problems(room, cfg, n_q, rng):
@@ -295,14 +339,15 @@ def agents(cfg):
     return out
 
 
+KINDS = ['block', 'gust', 'drift', 'none']
 CFG = dict(s11.CFG); CFG.update(mode='adapt', stop_rule='decision', fwd=True, consist=True, scale=True, Kper=1.0)
-CFG.update(view=2, eps=0.3, D_mult=[2, 8, 32], clock_mult=[1, 2, 4, 8, 16, 32], kinds=['block', 'gust', 'drift'], reps=4)
+CFG.update(view=2, eps=0.3, D_mult=[2, 8, 32], clock_mult=[1, 2, 4, 8, 16, 32], kinds=KINDS, reps=4, max_warm=4096)
 
 if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument('--rooms', default='1'); ap.add_argument('--size', type=int, default=16)
-    ap.add_argument('--nq', type=int, default=2); ap.add_argument('--out', default='/tmp/s16'); ap.add_argument('--set', default='')
-    ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default='')
+    ap.add_argument('--nq', type=int, default=2); ap.add_argument('--qfrom', type=int, default=1); ap.add_argument('--out', default='/tmp/s16')
+    ap.add_argument('--set', default=''); ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default='')
     a = ap.parse_args(); cfg = dict(CFG); cfg.update(s11.SIZE[a.size])
     if a.set: cfg.update(json.loads(a.set))
     cfg['gamma'] = 1 - 1 / (2 * cfg['n']); cfg['K'] = int(cfg['n'] * cfg['Kper'])
@@ -317,14 +362,19 @@ if __name__ == '__main__':
         P_true = np.stack([room.drift_prob(sg) for sg in cfg['levels']])
         width = int(max((P_model > 0).sum(-1).max(), (P_true > 1e-15).sum(-1).max()))
         tab = Tables(room, width)
-        probs = problems(room, cfg, a.nq, np.random.default_rng(r + 7))
-        for qi, (s0, g, L) in enumerate(probs, 1):
-            for kind in kinds:
-                for rep in range(cfg['reps']):
+        probs = problems(room, cfg, a.qfrom + a.nq - 1, np.random.default_rng(r + 7))
+        for qi, (s0, g, L) in list(enumerate(probs, 1))[a.qfrom - 1:]:
+            for rep in range(cfg['reps']):
+                warm = None   # the warm-up does not depend on the kind of change: one per (problem, repeat), shared by all A-on agents
+                for kind in kinds:
                     for ag in AG:
                         pf = os.path.join(a.out, f'n{a.size}_r{r}', kind, f'q{qi}_rep{rep}_{ag["name"]}.json')
                         if os.path.exists(pf): continue
-                        t0 = time.time(); seed = [a.size, r, qi, rep, ['block', 'gust', 'drift'].index(kind)]
-                        e = episode(room, g, s0, L, kind, ag, cfg, P_model, tab, seed); e['sec'] = time.time() - t0; e['L'] = L
+                        if ag.get('A') and warm is None:
+                            idx0, pr0 = tab.build(room.obs, Belief(room, cfg, P_model).Pcell()); t0 = time.time()
+                            warm = warmup(idx0, pr0, g, cfg, [a.size, r, qi, rep, 3], s0); print(json.dumps(dict(r=r, q=qi, rep=rep, warm=warm[2]['ticks'], warm_deadline=warm[2]['deadline'], sec=round(time.time() - t0, 1))), flush=True)
+                        t0 = time.time()
+                        seeds = dict(world=[a.size, r, qi, rep, 1, KINDS.index(kind)], net=[a.size, r, qi, rep, 2, KINDS.index(kind)])
+                        e = episode(room, g, s0, L, kind, ag, cfg, P_model, tab, seeds, warm); e['sec'] = time.time() - t0; e['L'] = L
                         os.makedirs(os.path.dirname(pf), exist_ok=True); json.dump(e, open(pf + '.tmp', 'w')); os.replace(pf + '.tmp', pf)
-                        print(json.dumps(dict(r=r, q=qi, kind=kind, rep=rep, ag=ag['name'], ok=e['reached'], steps=e['steps'], ticks=e['ticks'], lt=round(e['loss_true'], 4), lp=round(e['loss_plan'], 4), dl=round(e['deadline_frac'], 2), sec=round(e['sec'], 1))), flush=True)
+                        print(json.dumps(dict(r=r, q=qi, kind=kind, rep=rep, ag=ag['name'], ok=e['reached'], steps=e['steps'], ticks=e['ticks'], lt=round(e['loss_true'], 4), lp=round(e['loss_plan'], 4), dl=round(e['deadline_frac'], 2), det=e['detect'], fa=e['flags_false'], sec=round(e['sec'], 1))), flush=True)
