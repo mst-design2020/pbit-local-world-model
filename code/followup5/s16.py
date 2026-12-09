@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(HERE, '../followup3')); sys.path.insert(0, os.pa
 import s9, s11
 from s9 import WindRoom, goal_set, bfs, NA, ACT, softmax
 from s10 import vi_disc
-from s12 import Net
+from s12 import Net, exact_success
 
 
 # ---------------- world and tables ----------------
@@ -253,12 +253,18 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
             it, pt = tab.build(world.obs, world.P_true[world.lev[tuple(np.array(room.cells).T)]]); true_cache.clear()
             true_cache[key] = vi_disc(it, pt, g, gamma)[1]
         return true_cache[key]
+    tt_cache = {}
+    def true_tab():
+        key = (world.obs.tobytes(), world.lev.tobytes())
+        if key not in tt_cache:
+            tt_cache.clear(); tt_cache[key] = tab.build(world.obs, world.P_true[world.lev[tuple(np.array(room.cells).T)]])
+        return tt_cache[key]
     def model_q(idx, pr):
         key = idx.tobytes() + pr.tobytes()
         if key not in plan_cache: plan_cache.clear(); plan_cache[key] = vi_disc(idx, pr, g, gamma)[1]
         return plan_cache[key]
     steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; log = []; reached = False
-    first_flag = None; flags_total = 0; flags_before = 0; missed = []
+    psucc = []; first_flag = None; flags_total = 0; flags_before = 0; missed = []
     pending_cells = set(); new_rock = False
     while True:
         s = room.sid[pos]
@@ -291,11 +297,15 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
             else:
                 for _ in range(agent['budget']): net.step()
                 info = dict(ticks=agent['budget'], deadline=False)
-            a = int(net.policy()[s])
+            pol = net.policy()
         elif agent['type'] == 'vi_model':
-            a = int(model_q(idx_b, pr_b)[s].argmax()); info = dict(ticks=0, deadline=False)
+            pol = model_q(idx_b, pr_b).argmax(-1); info = dict(ticks=0, deadline=False)
         else:
-            a = int(true_q()[s].argmax()); info = dict(ticks=0, deadline=False)
+            pol = true_q().argmax(-1); info = dict(ticks=0, deadline=False)
+        a = int(pol[s])
+        # supplementary (added 12-10, not a decision measure): probability of reaching the goal within the remaining steps
+        # if the current policy were followed in the current true world, computed from the table (no landing luck)
+        it_, pt_ = true_tab(); psucc.append(exact_success(pol, it_, pt_, g, s, H - steps))
         qt = true_q(); loss_true.append(float(qt[s].max() - qt[s, a]))
         qm = model_q(idx_b, pr_b); loss_plan.append(float(qm[s].max() - qm[s, a]))
         ticks += info['ticks']; deadline_hits += int(info.get('deadline', False))
@@ -315,7 +325,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
                 loss_true=float(np.mean(loss_true)) if loss_true else 0.0, loss_plan=float(np.mean(loss_plan)) if loss_plan else 0.0,
                 deadline_frac=deadline_hits / max(steps, 1), detect=(first_flag - k0) if first_flag is not None else None,
                 recover_change=recover(k0), recover_detect=recover(first_flag), flags=flags_total, flags_false=flags_before,
-                missed=float(np.mean(missed)) if missed else 0.0, change=ch, h=bel.h, log=log)
+                missed=float(np.mean(missed)) if missed else 0.0, psucc=float(np.mean(psucc)) if psucc else None,
+                psucc_change=psucc[t_change] if len(psucc) > t_change else None, change=ch, h=bel.h, log=log)
 
 
 def problems(room, cfg, n_q, rng):
