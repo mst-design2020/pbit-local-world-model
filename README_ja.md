@@ -555,6 +555,8 @@ python target_check.py ../../results/followup4/s14_target   # 実験3
 bash run_main.sh; bash run_s13.sh; bash run_s14.sh; bash run_s15.sh   # 全部の実行（数時間。問題ごとに再開できます）
 ```
 
+Colab（Google ドライブ不要。短い確認・未使用マップ・任意でマップ1〜6、結果はノートに表示）：[https://colab.research.google.com/drive/1_9CE3yMXHEzcDMhuOYjcfcqyTsJ0cs5a](https://colab.research.google.com/drive/1_9CE3yMXHEzcDMhuOYjcfcqyTsJ0cs5a)（`colab/followup4_colab.ipynb`、`colab/build_nb_followup4.py` で作成）。
+
 コード `code/followup4/`（`s12.py` 1ステップずつ進めるネットワークと全停止規則、`run_*.sh` 実行、`summarize_s12.py`、`decide_s12.py`、`decide_s15.py`、`target_check.py`、`diag_nonstop.py`）、結果 `results/followup4/`（`s12_compare` 実験1、`s12_nonstop_diagnosis`、`s13_local` 実験2、`s14_target` 実験3、`s15_heldout` 実験4。問題ごとのJSONと `summary.txt`）、ログ `logs/followup4/`、計画 `plans/PLAN_S12.md` と `plans/PLAN_S15_heldout_rooms7-9.md`（日本語の作業メモで、同じ量をくだけた言葉で書いています）。コードと結果ファイルでは、続き3の規則を `ours`、状態ごとの収束判定を `local_ε`、目標精度を `target2_δ`、値の変化を `value_ε` と呼び、`walk` は前向きのロールアウト、`room` はマップを指します。
 
 ## 計算の詳細

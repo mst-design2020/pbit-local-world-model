@@ -566,6 +566,8 @@ python target_check.py ../../results/followup4/s14_target   # Experiment 3
 bash run_main.sh; bash run_s13.sh; bash run_s14.sh; bash run_s15.sh   # full runs (hours; resume per problem)
 ```
 
+Colab (no Google Drive needed; quick check, the held-out maps and optional maps 1–6, results printed in the notebook): [https://colab.research.google.com/drive/1_9CE3yMXHEzcDMhuOYjcfcqyTsJ0cs5a](https://colab.research.google.com/drive/1_9CE3yMXHEzcDMhuOYjcfcqyTsJ0cs5a) (`colab/followup4_colab.ipynb`, built by `colab/build_nb_followup4.py`).
+
 Code `code/followup4/` (`s12.py` the network stepped one tick at a time and all stopping rules, `run_*.sh` the runs, `summarize_s12.py`, `decide_s12.py`, `decide_s15.py`, `target_check.py`, `diag_nonstop.py`), results `results/followup4/` (`s12_compare` Experiment 1, `s12_nonstop_diagnosis`, `s13_local` Experiment 2, `s14_target` Experiment 3, `s15_heldout` Experiment 4; one JSON per problem plus `summary.txt`), logs `logs/followup4/`, plans `plans/PLAN_S12.md` and `plans/PLAN_S15_heldout_rooms7-9.md` (Japanese working notes; they use informal words for the same quantities). In the code and result files the Follow-up 3 rule is named `ours`, per-state settling `local_ε`, the accuracy target `target2_δ`, and the value-change test `value_ε`; `walk` refers to the forward rollouts and `room` means map.
 
 ## Computational details
