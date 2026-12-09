@@ -7,7 +7,7 @@ OUT=${OUT:-/mnt/project-files/akane-research/sims/e22/s16/results_s16}; LIMIT=${
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd "$(dirname "$0")"; mkdir -p "$OUT/done" "$OUT/claim" "$OUT/logs"; t0=$(date +%s)
 for r in 1 2 3 4 5 6; do for q in 1 2 3 4 5 6 7 8 9 10 11 12; do for k in block gust drift none; do
-  u="n16_r${r}_q${q}_$k"
+  u="one_n16_r${r}_q${q}_$k"
   [ -e "$OUT/done/$u" ] || { p=$(( q - (q+1)%2 )); [ -e "$OUT/done/n16_r${r}_q${p}_$k" ] || [ -e "$OUT/done/n16_r${r}_q${p}" ] || { [ $p -ne $q ] && [ -e "$OUT/claim/n16_r${r}_q${p}_$k" ]; }; } && continue
   mkdir "$OUT/claim/$u" 2>/dev/null || continue
   python s16.py --rooms $r --qfrom $q --nq 1 --size 16 --kinds $k --out "$OUT" --set '{"reps":4,"min_L_mult":1.0}' >> "$OUT/logs/r${r}_q${q}_$k.txt" 2>&1 && touch "$OUT/done/$u"
