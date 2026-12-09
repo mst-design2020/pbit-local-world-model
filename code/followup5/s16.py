@@ -390,5 +390,5 @@ if __name__ == '__main__':
                         t0 = time.time()
                         seeds = dict(world=[a.size, r, qi, rep, 1, KINDS.index(kind)], net=[a.size, r, qi, rep, 2, KINDS.index(kind)])
                         e = episode(room, g, s0, L, kind, ag, cfg, P_model, tab, seeds, warm); e['sec'] = time.time() - t0; e['L'] = L
-                        os.makedirs(os.path.dirname(pf), exist_ok=True); json.dump(e, open(pf + '.tmp', 'w')); os.replace(pf + '.tmp', pf)
+                        os.makedirs(os.path.dirname(pf), exist_ok=True); tmp = f'{pf}.{os.getpid()}.tmp'; json.dump(e, open(tmp, 'w')); os.replace(tmp, pf)
                         print(json.dumps(dict(r=r, q=qi, kind=kind, rep=rep, ag=ag['name'], ok=e['reached'], steps=e['steps'], ticks=e['ticks'], lt=round(e['loss_true'], 4), lp=round(e['loss_plan'], 4), dl=round(e['deadline_frac'], 2), det=e['detect'], fa=e['flags_false'], sec=round(e['sec'], 1))), flush=True)
