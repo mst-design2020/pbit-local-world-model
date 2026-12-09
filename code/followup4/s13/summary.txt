@@ -1,0 +1,72 @@
+# n16 room1: 30 problems, t_reach median 430.0, never reached 0
+# n16 room2: 30 problems, t_reach median 440.0, never reached 0
+# n16 room3: 30 problems, t_reach median 390.0, never reached 0
+# n16 room4: 30 problems, t_reach median 600.0, never reached 3
+# n16 room5: 30 problems, t_reach median 450.0, never reached 0
+# n16 room6: 30 problems, t_reach median 440.0, never reached 0
+# n24 room1: 30 problems, t_reach median 540.0, never reached 0
+# n24 room2: 30 problems, t_reach median 1050.0, never reached 0
+# n24 room3: 30 problems, t_reach median 650.0, never reached 0
+# n24 room4: 30 problems, t_reach median 210.0, never reached 0
+# n24 room5: 30 problems, t_reach median 560.0, never reached 0
+# n24 room6: 30 problems, t_reach median 800.0, never reached 0
+# n32 room1: 30 problems, t_reach median 910.0, never reached 0
+# n32 room2: 30 problems, t_reach median 1220.0, never reached 1
+# n32 room3: 30 problems, t_reach median 760.0, never reached 1
+# n32 room4: 30 problems, t_reach median 1270.0, never reached 0
+# n32 room5: 30 problems, t_reach median 1010.0, never reached 0
+# n32 room6: 30 problems, t_reach median 830.0, never reached 0
+
+== 16x16 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.683  0.0583   -256
+fixed_128          128    128   128   0.00  0.644  0.0611   -172
+local_3.0          214    204   426   0.00  0.550  0.0336    -56
+fixed_256          256    256   256   0.00  0.494  0.0357    -59
+local_1.0          384    362   671   0.00  0.350  0.0168     72
+fixed_512          512    512   512   0.00  0.233  0.0103    167
+value_0.3          778    752  1577   0.00  0.078  0.0033    331
+local_0.3          811    782  1673   0.00  0.067  0.0031    373
+fixed_1024        1024   1024  1024   0.00  0.050  0.0028    599
+value_0.1         1694   1575  3512   0.00  0.033  0.0016   1138
+local_0.1         1766   1691  3704   0.00  0.033  0.0015   1244
+fixed_2048        2048   2048  2048   0.00  0.044  0.0014   1613
+fixed_4096        4096   4096  4096   0.00  0.022  0.0009   3656
+ours              1414    702  4096   0.21  0.161  0.0046    344
+value_0.03        4096   4096  4096   1.00  0.022  0.0009   3656
+value_0.01        4096   4096  4096   1.00  0.022  0.0009   3656
+
+== 24x24 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.728  0.0446   -151
+fixed_128          128    128   128   0.00  0.794  0.0745     28
+local_3.0          425    411   983   0.00  0.517  0.0234    124
+fixed_256          256    256   256   0.00  0.611  0.0423     76
+local_1.0          778    756  1642   0.00  0.278  0.0101    234
+fixed_512          512    512   512   0.00  0.450  0.0202    202
+value_0.3         1429   1361  2541   0.00  0.033  0.0027    642
+local_0.3         1534   1533  2560   0.00  0.022  0.0027    752
+fixed_1024        1024   1024  1024   0.00  0.189  0.0107    594
+value_0.1         3286   3632  4096   0.41  0.000  0.0008   2471
+local_0.1         3652   4096  4096   0.61  0.000  0.0008   2766
+fixed_2048        2048   2048  2048   0.00  0.033  0.0025   1478
+fixed_4096        4096   4096  4096   0.00  0.000  0.0007   3491
+ours              1724   1159  4096   0.22  0.078  0.0039    486
+value_0.03        4096   4096  4096   1.00  0.000  0.0007   3491
+value_0.01        4096   4096  4096   1.00  0.000  0.0007   3491
+
+== 32x32 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.756  0.0732   -246
+fixed_128          128    128   128   0.00  0.722  0.1102   -137
+local_3.0          585    560  1684   0.00  0.478  0.0233    141
+fixed_256          256    256   256   0.00  0.633  0.0617    -49
+local_1.0         1129   1142  2526   0.00  0.233  0.0077    320
+fixed_512          512    512   512   0.00  0.456  0.0256     42
+value_0.3         2066   2027  4096   0.01  0.039  0.0026    960
+local_0.3         2213   2148  4096   0.01  0.033  0.0024   1052
+fixed_1024        1024   1024  1024   0.00  0.261  0.0133    419
+value_0.1         4000   4096  4096   0.91  0.017  0.0011   3001
+local_0.1         4090   4096  4096   0.99  0.017  0.0011   3136
+fixed_2048        2048   2048  2048   0.00  0.072  0.0056   1168
+fixed_4096        4096   4096  4096   0.00  0.017  0.0011   3136
+ours              1843   1354  4096   0.18  0.061  0.0037    430
+value_0.03        4096   4096  4096   1.00  0.017  0.0011   3136
+value_0.01        4096   4096  4096   1.00  0.017  0.0011   3136
