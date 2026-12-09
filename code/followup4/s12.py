@@ -18,7 +18,7 @@ class Net:
         self.idx, self.pr, self.g, self.cfg, self.rng, self.s0 = idx, pr, g, cfg, rng, s0
         NS = len(g); K = cfg['K']; self.NS, self.K = NS, K; self.ar = np.arange(NS); tau0 = cfg['tau0']
         self.w = np.zeros((K, NS), bool); self.w[:, g] = True
-        self.m = g.astype(float); self.mf = self.m.copy(); self.n = np.full(NS, float(tau0)); self.cnt = np.zeros((NS, NA))
+        self.m = g.astype(float); self.mf = self.m.copy(); self.ms = self.m.copy(); self.n = np.full(NS, float(tau0)); self.cnt = np.zeros((NS, NA))
         self.t = 0; self.last = 0; self.pr32 = pr.astype(np.float32)   # float32 only for the speed of the sum below
         self.walk = np.full(K, s0); self.occ = np.zeros(NS); self.trips = 0; self.succ = 0
         self.cdf = np.cumsum(pr, -1); self.cdf[..., -1] = 1.0; self.dec_prev = None
@@ -37,10 +37,11 @@ class Net:
         self.w = rng.random((K, NS)) < p; self.w[:, g] = True
         x = self.w.mean(0); self.x = x
         m += (x - m) / n; self.mf += (x - self.mf) / tau0; m[g] = 1; self.mf[g] = 1
+        self.ms += (x - self.ms) / np.maximum(n / 2, 1.0); self.ms[g] = 1   # same input, half the averaging length
         sem_f = np.sqrt((self.mf * (1 - self.mf) + 1.0 / (K * tau0)) / (K * tau0))
         zz = np.sqrt(2 * np.log(np.maximum(n, 2.0) * NS)) + c['z']
         jump = np.abs(self.mf - m) > zz * sem_f
-        self.n = n = np.where(jump, float(tau0), np.minimum(n + 1, c['n_max'])); m[jump] = self.mf[jump]
+        self.n = n = np.where(jump, float(tau0), np.minimum(n + 1, c['n_max'])); m[jump] = self.mf[jump]; self.ms[jump] = self.mf[jump]
         W = np.minimum(n, c['W'])[:, None]
         self.cnt *= (1 - 1.0 / W); self.cnt[ar, a] += 1
         self.t += 1; t = self.t
@@ -110,7 +111,7 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
             if k == 0 or rhat_alive: net.step()
         pol = main.policy(); quiet = t - main.last
         m_hist.append(main.m.copy())
-        if len(m_hist) > tau0 + 1: m_hist.pop(0)
+        if len(m_hist) > 2 * tau0 + 1: m_hist.pop(0)
         if t in budgets: fire(f'fixed_{t}', t, pol)
         cons = main.consistent()
         if cons:
@@ -124,12 +125,45 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
         # local settle (s13): each place compares its own running estimate m now with m tau0 ticks ago (one delay line per place);
         # settled if the change is below eps*(1-gamma)/(2*gamma) times its OWN value m(s). One shared line = "is any place unsettled".
         # (The fast-vs-slow average gap was tried first in the pilot and never settles: the fast average's own noise is above the threshold.)
-        if len(m_hist) == tau0 + 1:
-            chg = np.abs(m_hist[-1] - m_hist[0])[ng]
+        if len(m_hist) >= tau0 + 1:
+            chg = np.abs(m_hist[-1] - m_hist[-1 - tau0])[ng]
             for e in c.get('local_eps', []):
                 if (chg <= e * (1 - gamma) / (2 * gamma) * main.m[ng]).all(): fire(f'local_{e}', t, pol)
-        if len(m_hist) == tau0 + 1:
-            dv = np.abs(m_hist[-1] - m_hist[0])[ng].max()
+        # remaining-error rule (s14): two delay lines per place give the last two window changes d1, d0 of the running estimate m.
+        # Part of each change is only noise. For a leaky average of length n over K replicas, the noise-only change over w ticks has
+        # standard deviation sqrt(w * m(1-m) / K) / n, so its expected size is sqrt(2/pi) times that; it is subtracted (no free constant).
+        # Drift ratio q = d1'/d0', remaining drift ~ q/(1-q) * d1' (a posteriori bound of a contraction, ratio estimated from the iterates).
+        # The estimate's own noise is sqrt(m(1-m) / (2 K n)). Stop when, at every place, remaining drift + noise <= delta * own value,
+        # delta = the accuracy we ask for (set in advance, not tuned).
+        if len(m_hist) == 2 * tau0 + 1 and c.get('target', []):
+            mm = main.m[ng]; nn = main.n[ng]; var1 = mm * (1 - mm) / main.K
+            e_noise = np.sqrt(2 / np.pi) * np.sqrt(tau0 * var1) / nn
+            d1 = np.maximum(np.abs(m_hist[-1] - m_hist[-1 - tau0])[ng] - e_noise, 0)
+            d0 = np.maximum(np.abs(m_hist[-1 - tau0] - m_hist[0])[ng] - e_noise, 0)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                qr = np.where(d1 == 0, 0.0, np.where(d0 > 0, d1 / d0, np.inf))
+                rem = np.where(qr < 1, qr / (1 - qr) * d1, np.inf); rem[d1 == 0] = 0.0
+            err = rem + np.sqrt(var1 / (2 * nn))
+            for dl in c['target']:
+                if (err <= dl * mm).all() and f'target_{dl}' not in stops:
+                    fire(f'target_{dl}', t, pol); vv = q_vi.max(-1); sel = ng & (vv > 0)
+                    stops[f'target_{dl}']['relerr'] = float(np.median(np.abs(main.m[sel] - vv[sel]) / vv[sel]))
+                    stops[f'target_{dl}']['relerr90'] = float(np.quantile(np.abs(main.m[sel] - vv[sel]) / vv[sel], 0.9))
+        # remaining-drift rule, version 2 (s14b): each place has its running estimate m (leaky average, length n) and a second leaky
+        # average ms of the same input with length n/2. If the input is still drifting, the shorter average leads; the lag of m is
+        # about (ms - m) * n / (n - n/2) = 2 (ms - m) (two-average trend estimate, as in double exponential smoothing). Noise-only
+        # difference has sd sigma/sqrt(6n) with sigma^2 = m(1-m)/K; its expected size sqrt(2/pi)*sd is subtracted. The estimate's own
+        # noise is sigma/sqrt(2n). Stop when at every place: lag + noise <= delta * own value (delta = accuracy we ask for).
+        if c.get('target2', []) and t >= 2 * tau0:
+            mm = main.m[ng]; nn = main.n[ng]; sig = np.sqrt(mm * (1 - mm) / main.K)
+            lag = 2 * np.maximum(np.abs(main.ms[ng] - mm) - np.sqrt(2 / np.pi) * sig / np.sqrt(6 * nn), 0)
+            err = lag + sig / np.sqrt(2 * nn)
+            for dl in c['target2']:
+                if (err <= dl * mm).all() and f'target2_{dl}' not in stops:
+                    fire(f'target2_{dl}', t, pol); vv = q_vi.max(-1); sel = ng & (vv > 0); re = np.abs(main.m[sel] - vv[sel]) / vv[sel]
+                    stops[f'target2_{dl}']['relerr'] = float(np.median(re)); stops[f'target2_{dl}']['relerr90'] = float(np.quantile(re, 0.9))
+        if len(m_hist) >= tau0 + 1:
+            dv = np.abs(m_hist[-1] - m_hist[-1 - tau0])[ng].max()
             for e in eps_list:
                 if dv < e * max(main.m[s0], 1e-9) * (1 - gamma) / (2 * gamma): fire(f'value_{e}', t, pol)
         if rhat_alive and t % c['thin'] == 0:   # R-hat uses the raw draws (replica average this tick), thinned, not the running average m
@@ -145,10 +179,10 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
                 for th in rh_list:
                     if r <= th: fire(f'rhat_{th}', t, pol, cost_mult=M)
                 if all(f'rhat_{th}' in stops for th in rh_list): rhat_alive = False
-        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list] + [f'local_{e}' for e in c.get('local_eps', [])]
+        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target_{d}' for d in c.get('target', [])] + [f'target2_{d}' for d in c.get('target2', [])]
         if t >= max(budgets) and all(nm in stops for nm in names_needed): break
     t_end = t
-    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'local_{e}' for e in c.get('local_eps', [])]:
+    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target_{d}' for d in c.get('target', [])] + [f'target2_{d}' for d in c.get('target2', [])]:
         if nm not in stops: stops[nm] = dict(t=T, cost=T, pol=main.policy().copy(), nonstop=True)
     for th in rh_list:
         if f'rhat_{th}' not in stops: stops[f'rhat_{th}'] = dict(t=T, cost=T * M, pol=main.policy().copy(), nonstop=True)
@@ -196,7 +230,7 @@ def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9, out
                    t_reach=t_reach, vi=vi_s, curve_t=info['succ_t'][::8], curve=[round(x, 4) for x in sc[::8]], rules={})
         for nm, st in stops.items():
             ok = q[np.arange(room.NS), st['pol']] >= q.max(-1) - 1e-3 * np.maximum(q.max(-1), 1e-9) - 1e-6
-            rec['rules'][nm] = dict(t=st['t'], cost=st['cost'], nonstop=bool(st.get('nonstop', False)), succ=succ(st['pol']), agree=float(ok[~g].mean()))
+            rec['rules'][nm] = dict(t=st['t'], cost=st['cost'], nonstop=bool(st.get('nonstop', False)), succ=succ(st['pol']), agree=float(ok[~g].mean()), relerr=st.get('relerr'), relerr90=st.get('relerr90'))
         if pf: os.makedirs(os.path.dirname(pf), exist_ok=True); json.dump(rec, open(pf + '.tmp', 'w')); os.replace(pf + '.tmp', pf)
         out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), t_reach=rec['t_reach'], ours=rec['rules']['ours']['t'], vi=round(rec['vi'], 4), ours_s=round(rec['rules']['ours']['succ'], 4), rhat=rec['rules'].get('rhat_1.1', {}).get('t'))), flush=True)
     return dict(NS=room.NS, problems=out)
