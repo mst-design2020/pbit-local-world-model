@@ -155,7 +155,7 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
     return stops, dict(t_end=t_end, hindsight=int(hind), succ_curve=succ_curve, succ_t=succ_t)
 
 
-def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9):
+def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9, outdir=None):
     room = WindRoom(seed, cfg); T = build_tables(room, net, cfg)
     nidx, npr, nnd = T['nn']; tidx, tpr, _ = T['true']
     rng = np.random.default_rng(seed + 7)
@@ -168,6 +168,8 @@ def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9):
         if L is None or L < cfg['min_L']: continue
         H = int(np.ceil(L * cfg['slack_mult'])) + cfg['slack_add']; nq += 1
         if not (qfrom <= nq <= qto): continue   # split a room into chunks; problems are drawn in the same order
+        pf = os.path.join(outdir, f'n{size}_r{room_id}', f'q{nq}.json') if outdir else None
+        if pf and os.path.exists(pf): out.append(json.load(open(pf))); continue   # resume: problem already done
         v, q, it = vi_disc(nidx, npr, g, cfg['gamma'])
         t0 = time.time()
         cache = {}
@@ -188,6 +190,7 @@ def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9):
         for nm, st in stops.items():
             ok = q[np.arange(room.NS), st['pol']] >= q.max(-1) - 1e-3 * np.maximum(q.max(-1), 1e-9) - 1e-6
             rec['rules'][nm] = dict(t=st['t'], cost=st['cost'], nonstop=bool(st.get('nonstop', False)), succ=succ(st['pol']), agree=float(ok[~g].mean()))
+        if pf: os.makedirs(os.path.dirname(pf), exist_ok=True); json.dump(rec, open(pf + '.tmp', 'w')); os.replace(pf + '.tmp', pf)
         out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), t_reach=rec['t_reach'], ours=rec['rules']['ours']['t'], vi=round(rec['vi'], 4), ours_s=round(rec['rules']['ours']['succ'], 4), rhat=rec['rules']['rhat_1.1']['t'])), flush=True)
     return dict(NS=room.NS, problems=out)
 
@@ -205,5 +208,5 @@ if __name__ == '__main__':
     os.makedirs(a.out, exist_ok=True)
     net = s9.train_nn(cfg, np.random.default_rng(0))
     for r in [int(x) for x in a.rooms.split(',')]:
-        t0 = time.time(); o = eval_room(r, net, cfg, a.nq, a.rep, a.size, r, a.qfrom, a.qto); o['sec'] = time.time() - t0
+        t0 = time.time(); o = eval_room(r, net, cfg, a.nq, a.rep, a.size, r, a.qfrom, a.qto, a.out); o['sec'] = time.time() - t0
         json.dump(dict(cfg=cfg, size=a.size, room=r, **o), open(os.path.join(a.out, f'n{a.size}_r{r}_q{a.qfrom}-{min(a.qto, a.nq)}.json'), 'w'))
