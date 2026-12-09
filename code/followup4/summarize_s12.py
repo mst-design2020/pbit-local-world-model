@@ -3,10 +3,13 @@
 import json, glob, sys, os, numpy as np
 from collections import defaultdict
 d = sys.argv[1] if len(sys.argv) > 1 else 'main'
-P = defaultdict(list)
+P = defaultdict(dict); tol = 0.01
 for f in sorted(glob.glob(os.path.join(d, 'n*_r*_q*.json'))):
     o = json.load(open(f)); tol = o['cfg']['tol']
-    for p in o['problems']: P[(o['size'], o['room'])].append((p, tol))
+    for p in o['problems']: P[(o['size'], o['room'])][p['q']] = p
+for f in sorted(glob.glob(os.path.join(d, 'n*_r*', 'q*.json'))):
+    n, r = os.path.basename(os.path.dirname(f))[1:].split('_r'); p = json.load(open(f)); P[(int(n), int(r))][p['q']] = p
+P = {k: [(p, tol) for _, p in sorted(v.items())] for k, v in P.items()}
 rules = None; rows = []
 for (n, r), ps in sorted(P.items()):
     if rules is None: rules = list(ps[0][0]['rules'].keys())

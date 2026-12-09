@@ -1,0 +1,29 @@
+Main 1: success of ours vs fixed-count curve at the same mean cost (linear interpolation)
+  16x16 room1: ours cost 1396 succ 0.8560 | fixed at same cost 0.8590 | fixed higher (-0.30 pt)
+  16x16 room2: ours cost 1235 succ 0.7541 | fixed at same cost 0.7567 | fixed higher (-0.26 pt)
+  16x16 room3: ours cost 1326 succ 0.8862 | fixed at same cost 0.8885 | fixed higher (-0.23 pt)
+  16x16 room4: ours cost 1482 succ 0.8309 | fixed at same cost 0.8344 | fixed higher (-0.35 pt)
+  16x16 room5: ours cost 1164 succ 0.7338 | fixed at same cost 0.7359 | fixed higher (-0.22 pt)
+  16x16 room6: ours cost 1881 succ 0.9027 | fixed at same cost 0.9040 | fixed higher (-0.13 pt)
+  24x24 room1: ours cost 1472 succ 0.6730 | fixed at same cost 0.6732 | fixed higher (-0.01 pt)
+  24x24 room2: ours cost 2286 succ 0.7113 | fixed at same cost 0.7115 | fixed higher (-0.01 pt)
+  24x24 room3: ours cost 1861 succ 0.6661 | fixed at same cost 0.6665 | fixed higher (-0.05 pt)
+  24x24 room4: ours cost 932 succ 0.8013 | fixed at same cost 0.7838 | ours >= fixed (+1.76 pt)
+  24x24 room5: ours cost 1945 succ 0.6827 | fixed at same cost 0.6824 | ours >= fixed (+0.03 pt)
+  24x24 room6: ours cost 1847 succ 0.6531 | fixed at same cost 0.6550 | fixed higher (-0.18 pt)
+  32x32 room1: ours cost 1858 succ 0.8170 | fixed at same cost 0.8042 | ours >= fixed (+1.29 pt)
+  32x32 room2: ours cost 2436 succ 0.7935 | fixed at same cost 0.7921 | ours >= fixed (+0.14 pt)
+  32x32 room3: ours cost 1923 succ 0.6992 | fixed at same cost 0.6988 | ours >= fixed (+0.04 pt)
+  32x32 room4: ours cost 1526 succ 0.6876 | fixed at same cost 0.6831 | ours >= fixed (+0.44 pt)
+  32x32 room5: ours cost 1999 succ 0.6717 | fixed at same cost 0.6707 | ours >= fixed (+0.10 pt)
+  32x32 room6: ours cost 1319 succ 0.8306 | fixed at same cost 0.8296 | ours >= fixed (+0.10 pt)
+  -> 8/18 rooms (criterion: >= 7 of 9 per plan; here 3x6 size-room pairs)
+
+Main 2: tune each family at 16x16 (cheapest knob whose mean loss <= ours at 16), carry it to 24 and 32
+  fixed     -> fixed_1024   | 16: cost  1024 loss  0.28pt early 0.05 nonstop 0.00 | 24: cost  1024 loss  1.07pt early 0.19 nonstop 0.00 | 32: cost  1024 loss  1.33pt early 0.26 nonstop 0.00
+  patience  -> patience_8   | 16: cost  1035 loss  0.44pt early 0.16 nonstop 0.12 | 24: cost   920 loss  0.61pt early 0.15 nonstop 0.02 | 32: cost   943 loss  0.81pt early 0.22 nonstop 0.02
+  collapse  -> collapse_32  | 16: cost  1564 loss  0.29pt early 0.09 nonstop 0.24 | 24: cost  1181 loss  0.45pt early 0.11 nonstop 0.05 | 32: cost  1140 loss  0.70pt early 0.18 nonstop 0.03
+  value     -> value_0.3    | 16: cost   778 loss  0.33pt early 0.08 nonstop 0.00 | 24: cost  1429 loss  0.27pt early 0.03 nonstop 0.00 | 32: cost  2066 loss  0.26pt early 0.04 nonstop 0.01
+  rhat      -> rhat_1.01    | 16: cost  7832 loss  0.13pt early 0.03 nonstop 0.00 | 24: cost 10503 loss  0.14pt early 0.02 nonstop 0.01 | 32: cost 12235 loss  0.16pt early 0.02 nonstop 0.02
+  ours                      | 16: cost  1414 loss  0.46pt early 0.16 nonstop 0.21 | 24: cost  1724 loss  0.39pt early 0.08 nonstop 0.22 | 32: cost  1843 loss  0.37pt early 0.06 nonstop 0.18
+  (plan criterion: a carried knob loses >= 3 pt of success vs ours at 24 or 32)

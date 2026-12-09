@@ -1,0 +1,105 @@
+# n16 room1: 30 problems, t_reach median 430.0, never reached 0
+# n16 room2: 30 problems, t_reach median 440.0, never reached 0
+# n16 room3: 30 problems, t_reach median 390.0, never reached 0
+# n16 room4: 30 problems, t_reach median 600.0, never reached 3
+# n16 room5: 30 problems, t_reach median 450.0, never reached 0
+# n16 room6: 30 problems, t_reach median 440.0, never reached 0
+# n24 room1: 30 problems, t_reach median 540.0, never reached 0
+# n24 room2: 30 problems, t_reach median 1050.0, never reached 0
+# n24 room3: 30 problems, t_reach median 650.0, never reached 0
+# n24 room4: 30 problems, t_reach median 210.0, never reached 0
+# n24 room5: 30 problems, t_reach median 560.0, never reached 0
+# n24 room6: 30 problems, t_reach median 800.0, never reached 0
+# n32 room1: 30 problems, t_reach median 910.0, never reached 0
+# n32 room2: 30 problems, t_reach median 1220.0, never reached 1
+# n32 room3: 30 problems, t_reach median 760.0, never reached 1
+# n32 room4: 30 problems, t_reach median 1270.0, never reached 0
+# n32 room5: 30 problems, t_reach median 1010.0, never reached 0
+# n32 room6: 30 problems, t_reach median 830.0, never reached 0
+
+== 16x16 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.683  0.0583   -256
+fixed_128          128    128   128   0.00  0.644  0.0611   -172
+fixed_256          256    256   256   0.00  0.494  0.0357    -59
+rhat_1.1          1064    260   380   0.00  0.472  0.0303    -15
+patience_2         850    458  4096   0.08  0.217  0.0062    134
+collapse_2         850    458  4096   0.08  0.217  0.0062    134
+collapse_4         850    458  4096   0.08  0.217  0.0062    134
+collapse_8         853    458  4096   0.08  0.200  0.0057    137
+patience_4         875    476  4096   0.09  0.189  0.0056    137
+collapse_16       1052    558  4096   0.13  0.161  0.0049    170
+rhat_1.05         1842    460   700   0.00  0.267  0.0130    125
+fixed_512          512    512   512   0.00  0.233  0.0103    167
+patience_8        1035    568  4096   0.12  0.156  0.0044    166
+value_0.3          778    752  1577   0.00  0.078  0.0033    331
+fixed_1024        1024   1024  1024   0.00  0.050  0.0028    599
+value_0.1         1694   1575  3512   0.00  0.033  0.0016   1138
+rhat_1.01         7832   1940  2940   0.00  0.028  0.0013   1470
+fixed_2048        2048   2048  2048   0.00  0.044  0.0014   1613
+fixed_4096        4096   4096  4096   0.00  0.022  0.0009   3656
+ours              1414    702  4096   0.21  0.161  0.0046    344
+patience_16       1548    770  4096   0.23  0.094  0.0030    346
+patience_32       2388   1905  4096   0.41  0.044  0.0017    863
+patience_64       3273   4096  4096   0.60  0.028  0.0011   3266
+collapse_32       1564    762  4096   0.24  0.089  0.0029    365
+collapse_64       2483   1968  4096   0.42  0.028  0.0015   1148
+value_0.03        4096   4096  4096   1.00  0.022  0.0009   3656
+value_0.01        4096   4096  4096   1.00  0.022  0.0009   3656
+
+== 24x24 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.728  0.0446   -151
+fixed_128          128    128   128   0.00  0.794  0.0745     28
+fixed_256          256    256   256   0.00  0.611  0.0423     76
+rhat_1.1          1439    355   540   0.00  0.561  0.0310    120
+patience_2         818    617  4096   0.01  0.167  0.0066     89
+collapse_2         818    617  4096   0.01  0.167  0.0066     89
+collapse_4         818    617  4096   0.01  0.167  0.0066     89
+collapse_8         842    617  4096   0.01  0.156  0.0064    104
+patience_4         843    617  4096   0.01  0.161  0.0065    103
+collapse_16        893    624  4096   0.02  0.161  0.0062    158
+rhat_1.05         2506    620   880   0.00  0.350  0.0201    190
+fixed_512          512    512   512   0.00  0.450  0.0202    202
+patience_8         920    641  4096   0.02  0.150  0.0061    159
+value_0.3         1429   1361  2541   0.00  0.033  0.0027    642
+fixed_1024        1024   1024  1024   0.00  0.189  0.0107    594
+value_0.1         3286   3632  4096   0.41  0.000  0.0008   2471
+rhat_1.01        10503   2630  4096   0.01  0.017  0.0014   1950
+fixed_2048        2048   2048  2048   0.00  0.033  0.0025   1478
+fixed_4096        4096   4096  4096   0.00  0.000  0.0007   3491
+ours              1724   1159  4096   0.22  0.078  0.0039    486
+patience_16       1195    914  4096   0.06  0.094  0.0045    329
+patience_32       1923   1529  4096   0.17  0.028  0.0025    726
+patience_64       2933   2823  4096   0.34  0.011  0.0012   1556
+collapse_32       1181    887  4096   0.05  0.106  0.0045    330
+collapse_64       1891   1492  4096   0.16  0.028  0.0026    737
+value_0.03        4096   4096  4096   1.00  0.000  0.0007   3491
+value_0.01        4096   4096  4096   1.00  0.000  0.0007   3491
+
+== 32x32 (rooms pooled) ==  rule: cost  median  max  nonstop  early-loss  mean-loss  wait-after-reach(median)
+fixed_64            64     64    64   0.00  0.756  0.0732   -246
+fixed_128          128    128   128   0.00  0.722  0.1102   -137
+fixed_256          256    256   256   0.00  0.633  0.0617    -49
+rhat_1.1          1691    420   600   0.00  0.511  0.0290     40
+patience_2         898    652  4096   0.02  0.233  0.0088   -155
+collapse_2         898    652  4096   0.02  0.233  0.0088   -155
+collapse_4         898    652  4096   0.02  0.233  0.0088   -154
+collapse_8         903    652  4096   0.02  0.244  0.0089    -90
+patience_4         903    652  4096   0.02  0.233  0.0088   -122
+collapse_16        938    687  4096   0.02  0.233  0.0083     36
+rhat_1.05         2935    715  1100   0.00  0.411  0.0318    245
+fixed_512          512    512   512   0.00  0.456  0.0256     42
+patience_8         943    719  4096   0.02  0.222  0.0081    -10
+value_0.3         2066   2027  4096   0.01  0.039  0.0026    960
+fixed_1024        1024   1024  1024   0.00  0.261  0.0133    419
+value_0.1         4000   4096  4096   0.91  0.017  0.0011   3001
+rhat_1.01        12235   3015  4096   0.02  0.022  0.0016   2020
+fixed_2048        2048   2048  2048   0.00  0.072  0.0056   1168
+fixed_4096        4096   4096  4096   0.00  0.017  0.0011   3136
+ours              1843   1354  4096   0.18  0.061  0.0037    430
+patience_16       1148    888  4096   0.03  0.161  0.0057    211
+patience_32       1904   1579  4096   0.08  0.056  0.0034    631
+patience_64       2959   3048  4096   0.26  0.017  0.0016   1361
+collapse_32       1140    898  4096   0.03  0.178  0.0070    198
+collapse_64       1834   1558  4096   0.08  0.078  0.0040    548
+value_0.03        4096   4096  4096   1.00  0.017  0.0011   3136
+value_0.01        4096   4096  4096   1.00  0.017  0.0011   3136
