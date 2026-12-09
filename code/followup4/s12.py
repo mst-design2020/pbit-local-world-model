@@ -19,7 +19,7 @@ class Net:
         NS = len(g); K = cfg['K']; self.NS, self.K = NS, K; self.ar = np.arange(NS); tau0 = cfg['tau0']
         self.w = np.zeros((K, NS), bool); self.w[:, g] = True
         self.m = g.astype(float); self.mf = self.m.copy(); self.n = np.full(NS, float(tau0)); self.cnt = np.zeros((NS, NA))
-        self.t = 0; self.last = 0
+        self.t = 0; self.last = 0; self.pr32 = pr.astype(np.float32)   # float32 only for the speed of the sum below
         self.walk = np.full(K, s0); self.occ = np.zeros(NS); self.trips = 0; self.succ = 0
         self.cdf = np.cumsum(pr, -1); self.cdf[..., -1] = 1.0; self.dec_prev = None
 
@@ -32,8 +32,8 @@ class Net:
         T = c['c'] * se
         z = (Q - Q.max(-1, keepdims=True)) / T; p_a = np.exp(z); p_a /= p_a.sum(-1, keepdims=True)
         u = rng.random((NS, 1)); a = np.minimum((u > p_a.cumsum(-1)).sum(-1), NA - 1)
-        ii = idx[ar, a]; pp = pr[ar, a]
-        p = gamma * (pp[None] * self.w[:, ii]).sum(-1)
+        ii = idx[ar, a]; pp = self.pr32[ar, a]
+        p = gamma * np.einsum('sj,ksj->ks', pp, self.w.astype(np.float32)[:, ii])   # same sum as s11, in float32
         self.w = rng.random((K, NS)) < p; self.w[:, g] = True
         x = self.w.mean(0); self.x = x
         m += (x - m) / n; self.mf += (x - self.mf) / tau0; m[g] = 1; self.mf[g] = 1
@@ -74,6 +74,14 @@ class Net:
         return self.cnt.argmax(-1)
 
 
+def exact_success(pol, tidx, tpr, g, s0, H):
+    """Probability of reaching the goal within H steps under the true world, following pol (computed from the table, no sampling)."""
+    ar = np.arange(len(g)); ii = tidx[ar, pol]; pp = tpr[ar, pol]; R = g.astype(float)
+    for _ in range(H):
+        R = (pp * R[ii]).sum(-1); R[g] = 1.0
+    return float(R[s0])
+
+
 def split_rhat(x):
     """x: (chains, draws, states). Split-R-hat (Gelman et al. BDA3 / Vehtari et al. 2021, without rank normalization)."""
     C, N, S = x.shape; h = N // 2
@@ -86,7 +94,7 @@ def split_rhat(x):
     return r
 
 
-def run_problem(nidx, npr, g, s0, cfg, seed, q_vi):
+def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
     c = cfg; tau0 = c['tau0']; T = c['max_ticks']; M = c['M']; gamma = c['gamma']
     nets = [Net(nidx, npr, g, cfg, np.random.default_rng(list(seed) + [k]), s0) for k in range(M)]
     main = nets[0]; NS = len(g); ng = ~g
@@ -94,7 +102,7 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi):
     def fire(name, t, pol, cost_mult=1):
         if name not in stops: stops[name] = dict(t=int(t), cost=int(t * cost_mult), pol=pol.copy())
     budgets = c['budgets']; P_list = c['patience']; eps_list = c['eps']; rh_list = c['rhat']
-    snaps = [[] for _ in range(M)]; agree_curve = []; snap_t = []
+    snaps = [[] for _ in range(M)]; agree_curve = []; snap_t = []; succ_curve = []; succ_t = []
     m_hist = []   # main chain m every tick for the value-change rule (only the last tau0 kept)
     rhat_alive = True
     for t in range(1, T + 1):
@@ -119,6 +127,7 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi):
                 if dv < e * max(main.m[s0], 1e-9) * (1 - gamma) / (2 * gamma): fire(f'value_{e}', t, pol)
         if rhat_alive and t % c['thin'] == 0:   # R-hat uses the raw draws (replica average this tick), thinned, not the running average m
             for k, net in enumerate(nets): snaps[k].append(net.x.copy())
+        if t % c['eval_every'] == 0: succ_curve.append(succ_fn(pol)); succ_t.append(t)
         if t % tau0 == 0:
             ok = q_vi[np.arange(NS), pol] >= q_vi.max(-1) - 1e-3 * np.maximum(q_vi.max(-1), 1e-9) - 1e-6
             agree_curve.append(float(ok[ng].mean())); snap_t.append(t)
@@ -143,10 +152,10 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi):
         if not good[i]: break
         first = i
     hind = snap_t[first] if first < len(ac) else t_end
-    return stops, dict(t_end=t_end, hindsight=int(hind))
+    return stops, dict(t_end=t_end, hindsight=int(hind), succ_curve=succ_curve, succ_t=succ_t)
 
 
-def eval_room(seed, net, cfg, n_q, n_rep, size, room_id):
+def eval_room(seed, net, cfg, n_q, n_rep, size, room_id, qfrom=1, qto=10**9):
     room = WindRoom(seed, cfg); T = build_tables(room, net, cfg)
     nidx, npr, nnd = T['nn']; tidx, tpr, _ = T['true']
     rng = np.random.default_rng(seed + 7)
@@ -158,35 +167,43 @@ def eval_room(seed, net, cfg, n_q, n_rep, size, room_id):
         L = bfs(room, s0, g)
         if L is None or L < cfg['min_L']: continue
         H = int(np.ceil(L * cfg['slack_mult'])) + cfg['slack_add']; nq += 1
+        if not (qfrom <= nq <= qto): continue   # split a room into chunks; problems are drawn in the same order
         v, q, it = vi_disc(nidx, npr, g, cfg['gamma'])
         t0 = time.time()
-        stops, info = run_problem(nidx, npr, g, s0, cfg, [size, room_id, nq], q)
         cache = {}
         def succ(pol):
             key = pol.tobytes()
-            if key not in cache:
-                cache[key] = float(np.mean([episode_policy(lambda s, l: int(pol[s]), tidx, tpr, g, s0, H, np.random.default_rng(1000 * nq + r)) for r in range(n_rep)]))
+            if key not in cache: cache[key] = exact_success(pol, tidx, tpr, g, s0, H)
             return cache[key]
-        rec = dict(q=nq, L=int(L), vi_it=int(it), sec=time.time() - t0, **info, vi=succ(q.argmax(-1)), rules={})
-        for nm, s in stops.items():
-            ok = q[np.arange(room.NS), s['pol']] >= q.max(-1) - 1e-3 * np.maximum(q.max(-1), 1e-9) - 1e-6
-            rec['rules'][nm] = dict(t=s['t'], cost=s['cost'], nonstop=bool(s.get('nonstop', False)), succ=succ(s['pol']), agree=float(ok[~g].mean()))
-        out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), ours=rec['rules']['ours']['t'], vi=rec['vi'], ours_s=rec['rules']['ours']['succ'])), flush=True)
+        vi_s = succ(q.argmax(-1))
+        stops, info = run_problem(nidx, npr, g, s0, cfg, [size, room_id, nq], q, succ)
+        # first tick from which the exact success stays >= vi - tol until the end of the run (hindsight)
+        sc = np.array(info['succ_curve']); okc = sc >= vi_s - cfg['tol']; first = len(sc)
+        for i in range(len(sc) - 1, -1, -1):
+            if not okc[i]: break
+            first = i
+        t_reach = info['succ_t'][first] if first < len(sc) else None
+        rec = dict(q=nq, L=int(L), H=int(H), vi_it=int(it), sec=time.time() - t0, t_end=info['t_end'], hindsight_agree=info['hindsight'],
+                   t_reach=t_reach, vi=vi_s, curve_t=info['succ_t'][::8], curve=[round(x, 4) for x in sc[::8]], rules={})
+        for nm, st in stops.items():
+            ok = q[np.arange(room.NS), st['pol']] >= q.max(-1) - 1e-3 * np.maximum(q.max(-1), 1e-9) - 1e-6
+            rec['rules'][nm] = dict(t=st['t'], cost=st['cost'], nonstop=bool(st.get('nonstop', False)), succ=succ(st['pol']), agree=float(ok[~g].mean()))
+        out.append(rec); print(json.dumps(dict(room=room_id, q=nq, t_end=info['t_end'], sec=round(rec['sec'], 1), t_reach=rec['t_reach'], ours=rec['rules']['ours']['t'], vi=round(rec['vi'], 4), ours_s=round(rec['rules']['ours']['succ'], 4), rhat=rec['rules']['rhat_1.1']['t'])), flush=True)
     return dict(NS=room.NS, problems=out)
 
 
-CFG = dict(s11.CFG); CFG.update(mode='adapt', stop_rule='decision', fwd=True, consist=True, min_ticks=0, scale=True, Kper=1.0, max_ticks=8000)
-CFG.update(M=4, thin=5, budgets=[64, 128, 256, 512, 1024, 2048, 4096], patience=[2, 4, 8, 16, 32, 64], eps=[0.3, 0.1, 0.03, 0.01], rhat=[1.1, 1.05, 1.01])
+CFG = dict(s11.CFG); CFG.update(mode='adapt', stop_rule='decision', fwd=True, consist=True, min_ticks=0, scale=True, Kper=1.0, max_ticks=4096)
+CFG.update(M=4, thin=5, eval_every=20, tol=0.01, budgets=[64, 128, 256, 512, 1024, 2048, 4096], patience=[2, 4, 8, 16, 32, 64], eps=[0.3, 0.1, 0.03, 0.01], rhat=[1.1, 1.05, 1.01])
 
 if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument('--rooms', default='0'); ap.add_argument('--size', type=int, default=16)
-    ap.add_argument('--nq', type=int, default=30); ap.add_argument('--rep', type=int, default=10); ap.add_argument('--out', default='dev'); ap.add_argument('--set', default='')
+    ap.add_argument('--nq', type=int, default=30); ap.add_argument('--rep', type=int, default=10); ap.add_argument('--out', default='dev'); ap.add_argument('--set', default=''); ap.add_argument('--qfrom', type=int, default=1); ap.add_argument('--qto', type=int, default=10**9)
     a = ap.parse_args(); cfg = dict(CFG); cfg.update(s11.SIZE[a.size])
     if a.set: cfg.update(json.loads(a.set))
     cfg['gamma'] = 1 - 1 / (2 * cfg['n']); cfg['K'] = int(cfg['n'] * cfg['Kper'])
     os.makedirs(a.out, exist_ok=True)
     net = s9.train_nn(cfg, np.random.default_rng(0))
     for r in [int(x) for x in a.rooms.split(',')]:
-        t0 = time.time(); o = eval_room(r, net, cfg, a.nq, a.rep, a.size, r); o['sec'] = time.time() - t0
-        json.dump(dict(cfg=cfg, size=a.size, room=r, **o), open(os.path.join(a.out, f'n{a.size}_r{r}.json'), 'w'))
+        t0 = time.time(); o = eval_room(r, net, cfg, a.nq, a.rep, a.size, r, a.qfrom, a.qto); o['sec'] = time.time() - t0
+        json.dump(dict(cfg=cfg, size=a.size, room=r, **o), open(os.path.join(a.out, f'n{a.size}_r{r}_q{a.qfrom}-{min(a.qto, a.nq)}.json'), 'w'))
