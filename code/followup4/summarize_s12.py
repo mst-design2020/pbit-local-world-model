@@ -2,7 +2,7 @@
 # early-loss fraction (stopped with exact success < vi - tol), mean loss, mean wait after reach (t - t_reach).
 import json, glob, sys, os, numpy as np
 from collections import defaultdict
-d = sys.argv[1] if len(sys.argv) > 1 else 'main'
+d = sys.argv[1] if len(sys.argv) > 1 else '../../results/followup4/s12_compare'
 P = defaultdict(dict); tol = 0.01
 for f in sorted(glob.glob(os.path.join(d, 'n*_r*_q*.json'))):
     o = json.load(open(f)); tol = o['cfg']['tol']

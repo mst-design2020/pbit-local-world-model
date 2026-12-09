@@ -1,6 +1,6 @@
 # Apply the pre-fixed criteria of PLAN_S12 to summary_rows.json (run summarize_s12.py first).
 import json, sys, os, numpy as np
-d = sys.argv[1] if len(sys.argv) > 1 else 'main'
+d = sys.argv[1] if len(sys.argv) > 1 else '../../results/followup4/s12_compare'
 rows = json.load(open(os.path.join(d, 'summary_rows.json')))
 get = lambda n, r, nm: next(x for x in rows if x['n'] == n and x['room'] == r and x['rule'] == nm)
 sizes = sorted({x['n'] for x in rows}); rooms = sorted({x['room'] for x in rows})

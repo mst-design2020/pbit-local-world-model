@@ -16,7 +16,8 @@ English | [日本語](README_ja.md)
 - **The learned rule transfers to larger maps without retraining.** Trained on 8×8 maps, the chain plus backward reachability sampling reached the goal in all 2,000 + 2,000 + 1,000 problems on unseen 8×8, 16×16 and 32×32 maps (20 maps per size), on essentially shortest paths.
 - **MLPs do as well.** An MLP chain with about the same number of parameters (7,308 vs 7,602) and an MLP over all 81 joint outcomes also solved every problem. Only a single MLP with independent outputs dropped a few (997/1,000 at 32×32). By the criterion fixed before the runs, the p-bit chain is **comparable**.
 - **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each output variable has only 3 values. Settings where sampling might matter (stochastic transitions, too many outcomes to enumerate) were tried in Follow-up 1, where the p-bit model underperformed MLPs.
-- **Latest (Follow-up 3, 2026-12-08):** in a Windy-Gridworld-style environment with up to about 250 successor states per step, a network of p-bit-inspired stochastic binary units also performs action selection, sets a per-state temperature from its own estimated uncertainty (adaptive annealing), and stops by itself under a stopping rule. Its success rates were broadly comparable to value iteration on the same learned transition table: all 9 held-out map-size combinations were within ±3 percentage points; in the development maps 8 of 9 were no more than 3 points below (one was 3.3 below, and two were more than 3 above, which we do not read as better). The pre-set main criterion was not met, because in some 16×16 maps the network stopped by itself in fewer than 90% of problems. The median number of synchronous update steps before stopping did not grow from 16×16 to 32×32, but the work per step grows with the map. Everything is simulated on a CPU, where it is slower than value iteration; no speed or energy advantage is shown ([Follow-up 3](#follow-up-3-action-selection-inside-the-p-bit-network-with-per-state-adaptive-annealing-and-a-self-stopping-rule-2026-12-07-to-12-08)).
+- **Follow-up 3 (2026-12-08):** in a Windy-Gridworld-style environment with up to about 250 successor states per step, a network of p-bit-inspired stochastic binary units also performs action selection, sets a per-state temperature from its own estimated uncertainty (adaptive annealing), and stops by itself under a stopping rule. Its success rates were broadly comparable to value iteration on the same learned transition table: all 9 held-out map-size combinations were within ±3 percentage points; in the development maps 8 of 9 were no more than 3 points below (one was 3.3 below, and two were more than 3 above, which we do not read as better). The pre-set main criterion was not met, because in some 16×16 maps the network stopped by itself in fewer than 90% of problems. The median number of synchronous update steps before stopping did not grow from 16×16 to 32×32, but the work per step grows with the map. Everything is simulated on a CPU, where it is slower than value iteration; no speed or energy advantage is shown ([Follow-up 3](#follow-up-3-action-selection-inside-the-p-bit-network-with-per-state-adaptive-annealing-and-a-self-stopping-rule-2026-12-07-to-12-08)).
+- **Latest (Follow-up 4, 2026-12-09):** we compared the Follow-up 3 stopping rule with fixed step budgets and standard convergence tests (value change, split R-hat, patience, a collapsing bound) on the same network and the same trajectories, with success computed exactly. The pre-set criteria for the Follow-up 3 rule were not met: about one fifth of problems never stopped, for causes we identified. A per-state version of the textbook value-change test (each state compares its own change with its own value; one shared "any state still changing" signal) stopped in 99–100% of problems on held-out maps, lost about 0.3 percentage points of success on average and needed no retuning across sizes, while a fixed budget tuned on 16×16 stopped too early in 42% of held-out 32×32 problems. It is about equal to the textbook test, not better. A rule that stops at a requested accuracy $\delta$ met $\delta=0.05$ in 96–100% of stopped problems but often hit the step cap; $\delta=0.1$ was too loose at 32×32 ([Follow-up 4](#follow-up-4-when-should-the-network-stop-its-own-stopping-rule-compared-with-fixed-budgets-and-standard-convergence-tests-2026-12-09)).
 
 **Try it in 5 minutes** (CPU only, NumPy only):
 
@@ -298,7 +299,7 @@ The median of the per-map medians is 426 / 398 / 331 steps for 16×16 / 24×24 /
 - In this small environment, a network of stochastic binary units selected actions, adjusted its own temperatures, stopped, and reached success rates broadly comparable to value iteration on the same learned table, without an external annealing schedule or an external argmax (in our reading). The number of update steps before stopping did not grow with the map size up to 32×32. The pre-set main criterion was not met (self-stopping below 90% in some 16×16 maps).
 - **No speed or energy advantage is shown.** Counted in steps, value iteration needs 60–167 sweeps, fewer than the network's medians of 258–592 steps. On an ordinary computer each network step is also heavier: the binary p-bits sum over all successors of the chosen action per replica, and the action units sum over the successors of all 5 actions. Simulated on a CPU the network is several times slower than value iteration. An advantage is possible only on hardware where all units update in parallel and the weighted sums happen physically, which we did not test.
 - The stopping decision uses network-wide quantities (the most-visited state, whether a meaningful change occurred, the rollouts' reaching rate). It is a simple readout, but not a local per-state decision.
-- In 16×16 maps up to 27% of problems did not stop by themselves before the cap (all problems stopped in 32×32). The cause is not known. Two candidates: states far from the goal start with $m$ near 0, so states the reach probability has not yet reached look stable, and the stopping rule cannot tell them from converged states; and in 16×16 there are only $K=16$ rollouts, so the estimate in (b) is noisy and the agreement test passes less often.
+- In 16×16 maps up to 27% of problems did not stop by themselves before the cap (all problems stopped in 32×32). The cause was not known here; it is diagnosed in Follow-up 4. Two candidates: states far from the goal start with $m$ near 0, so states the reach probability has not yet reached look stable, and the stopping rule cannot tell them from converged states; and in 16×16 there are only $K=16$ rollouts, so the estimate in (b) is noisy and the agreement test passes less often.
 - Action selection is a Boltzmann policy, the same form as in entropy-regularized reinforcement learning ([Ziebart et al. 2008](https://www.ri.cmu.edu/publications/maximum-entropy-inverse-reinforcement-learning), [Haarnoja et al. 2017](https://arxiv.org/abs/1702.08165)). The update, however, is not soft value iteration: the binary p-bits $w$ estimate the discounted reach probability under the current stochastic policy, and no log-sum-exp soft Bellman backup is used. What is new is only the arrangement: action units reading time averages of binary units, disturbance outcomes independent across replicas with shared actions, per-state temperatures, and the stopping rule.
 - The only baseline is value iteration. We did not run sampling-based or selective-update planners on the same model (RTDP, Labeled RTDP, MCTS/UCT, Boltzmann policy iteration), nor a conventional convergence-based stopping rule. The network updates all states, including ones never reached from the start.
 - The statistics are limited: 15 problems per map, each with 10 episodes (the 10 episodes of one problem are not independent problems), and one network seed per problem.
@@ -399,6 +400,173 @@ python make_figures_fu3.py   # figures (needs matplotlib)
 ```
 
 Code `code/followup3/` (`s9.py` environment and sampling planner, `s10.py` shared-schedule network, `s11.py` per-state adaptive annealing, `energy.py`, `make_figures_fu3.py`), results `results/followup3/` (`settle_uniform_*` Experiment 2, `uniform_sweep_*` step sweep, `adaptive_first_*` first adaptive version, `s11_fix_*` maps 1–3, `s11_hold_*` maps 4–6, `before_walker_fix/` the same before the bug fix), logs `logs/followup3/`. File and function names still contain words such as wet, walker and room for historical reasons; they refer to the binary p-bits $w$, rollouts and maps.
+
+## Follow-up 4: when should the network stop? Its own stopping rule compared with fixed budgets and standard convergence tests (2026-12-09)
+
+Follow-up 3 used a stopping rule of our own and compared it with nothing else. A reviewer asked for the obvious comparison: a fixed number of update steps, and the convergence tests that are standard for value iteration and Markov chain Monte Carlo. Here **the network is exactly the final form of Follow-up 3 and is not changed; only the stopping rule changes.** For each problem we run the network once, without stopping, up to a cap of 4,096 synchronous update steps, and record on that single run the step at which every rule would have stopped and the greedy policy read out at that step. All rules therefore see the same random numbers and the same trajectory. Success is not sampled: for the policy read out at the stop, we compute from the true transition table the exact probability of reaching the goal within the step limit $H$, and compare it with the same quantity for value iteration on the same learned table. Everything is a CPU simulation; costs are counted in update steps, not seconds, and no speed or energy advantage is claimed.
+
+The environment, maps, problems and network are those of Follow-up 3 (Windy Gridworld-style maps, 16×16, 24×24 and 32×32; $\gamma=1-1/(2n)$, $K=n$ replicas). Maps 1–6 (30 problems each, 180 per size) were used to build and compare rules. Maps 7–9 (30 problems each, 90 per size) were held out and run once, with criteria written before the run (`plans/PLAN_S15_heldout_rooms7-9.md`, Japanese).
+
+**Why success alone cannot separate the rules.** In a pilot run the exact success of the greedy policy reached the value-iteration level long before the whole policy agreed with value iteration: the states on the way to the goal settle early, and the actions that keep changing are at states that hardly matter. So we also record $t_{\text{reach}}$, the first step from which the exact success stays within 0.01 of the value-iteration level until the end of the run (known only in hindsight; median 440, 610 and 1,010 steps for 16, 24 and 32 on maps 1–6). The main measures are: cost (the stop step; ×4 for R-hat, which needs 4 networks), the share of problems stopped too early (success more than 0.01 below value iteration at the stop), the mean loss of success in percentage points, and the share of problems that never stopped before the cap.
+
+**Stopping rules compared** (formulas below)
+
+| rule | stops when | knob |
+|---|---|---|
+| fixed budget | step $B$ is reached | $B$ = 64 … 4096 |
+| value change (textbook value-iteration test, applied to the running estimate) | the largest change of $m$ over the last 20 steps is below $\varepsilon(1-\gamma)/(2\gamma)\cdot m(s_0)$ | $\varepsilon$ = 0.3, 0.1, 0.03, 0.01 |
+| split R-hat (4 independent networks) | split $\hat R$ of the raw replica averages is below a threshold at every state | 1.1, 1.05, 1.01 |
+| patience (constant waiting time) | no meaningful policy change for $P\cdot 20$ steps, and the Follow-up 3 agreement test passes | $P$ = 2 … 64 |
+| collapsing bound (waiting time shrinks with elapsed time) | no meaningful policy change for $L^2/(L+t)$ steps, $L=P\cdot 20$, and the agreement test passes | $P$ = 2 … 64 |
+| Follow-up 3 rule | no meaningful policy change for at least as long as the time before the last change, and the agreement test passes | none |
+| **per-state settling** (new) | at every state, $m$ changed by at most $\varepsilon(1-\gamma)/(2\gamma)\cdot m(s)$ over the last 20 steps | $\varepsilon$ |
+| **accuracy target** (new) | at every state, the estimated remaining drift plus noise of $m(s)$ is at most $\delta\cdot m(s)$ | $\delta$ = the accuracy asked for |
+
+The collapsing bound follows sequential-sampling models of decision making, in which a decision bound that falls over time is optimal when time is costly ([Drugowitsch et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3329788); [Tajima et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4992126)). The Follow-up 3 rule is the opposite: the required quiet period grows with time.
+
+**Experiment 1: comparison on maps 1–6** (`results/followup4/s12_compare/`, 540 problems)
+
+Criteria written before the run (`plans/PLAN_S12.md`, Japanese): (Main 1) at the same mean cost, the Follow-up 3 rule has at least the success of the fixed-budget curve (linear interpolation) in at least 7 of 9 map groups; (Main 2) each rule with a knob is tuned on 16×16 (the cheapest setting whose mean loss is not above the Follow-up 3 rule's), carried unchanged to 24×24 and 32×32, and we say "only the Follow-up 3 rule carries across sizes" only if some carried rule then loses at least 3 points more than the Follow-up 3 rule.
+
+| rule (knob tuned on 16×16) | 16×16: cost / early / never stopped / mean loss | 24×24 | 32×32 |
+|---|---|---|---|
+| fixed budget 1024 | 1024 / 5% / 0% / 0.28 pt | 1024 / 19% / 0% / 1.07 pt | 1024 / 26% / 0% / 1.33 pt |
+| fixed budget 2048 (reference) | 2048 / 4% / 0% / 0.14 pt | 2048 / 3% / 0% / 0.25 pt | 2048 / 7% / 0% / 0.56 pt |
+| value change, $\varepsilon=0.3$ | 778 / 8% / 0% / 0.33 pt | 1429 / 3% / 0% / 0.27 pt | 2066 / 4% / 1% / 0.26 pt |
+| split R-hat ≤ 1.01 (cost ×4) | 7832 / 3% / 0% / 0.13 pt | 10503 / 2% / 1% / 0.14 pt | 12235 / 2% / 2% / 0.16 pt |
+| patience, $P=8$ | 1035 / 16% / 12% / 0.44 pt | 920 / 15% / 2% / 0.61 pt | 943 / 22% / 2% / 0.81 pt |
+| collapsing bound, $P=32$ | 1564 / 9% / 24% / 0.29 pt | 1181 / 11% / 5% / 0.45 pt | 1140 / 18% / 3% / 0.70 pt |
+| Follow-up 3 rule | 1414 / 16% / 21% / 0.46 pt | 1724 / 8% / 22% / 0.39 pt | 1843 / 6% / 18% / 0.37 pt |
+
+Cost is the mean stop step (problems that never stopped count as 4,096). Mean value-iteration success: 0.83, 0.70, 0.75.
+
+- **Main 1 was not met.** The Follow-up 3 rule was at or above the fixed-budget curve in 8 of 18 map–size pairs (the criterion was written for 9 groups; here there are 6 maps × 3 sizes). Where it was below, the gap was at most 0.35 points. A revision of the plan written after the pilot (in `PLAN_S12.md`) proposed comparing waiting time at equal early-stop rates instead; we report Main 1 in its original form and show waiting and early stops in the tables.
+- **Main 2 was not met.** No carried rule lost 3 points more than the Follow-up 3 rule. The largest effect is the fixed budget: tuned on 16×16 (1024 steps), it stopped too early in 5%, 19% and 26% of problems as the map grew.
+- About one fifth of problems never stopped under the Follow-up 3 rule, at every size. (Follow-up 3 reported that every 32×32 problem stopped; that was with a cap of 8,000 steps and 15 problems per map. Here the cap is 4,096.) The textbook value-change test with $\varepsilon=0.3$ was cheaper at 16×16 and 24×24, stopped in 99–100% of problems, and lost less.
+- R-hat with the recommended 1.01 was the most accurate but cost 5–7 times as much as the Follow-up 3 rule, because it needs 4 independent networks. Looser thresholds stopped too early in 27–56% of problems.
+- Patience and the collapsing bound were cheaper, but their early-stop share grew with map size.
+
+**Why the Follow-up 3 rule did not stop** (`code/followup4/diag_nonstop.py`, 12 non-stopping problems re-run with the same seeds, `results/followup4/s12_nonstop_diagnosis/`). Follow-up 3 left this cause open.
+- 16×16 (4 problems): meaningful policy changes ended early (last at step 138–740). The rule failed because the agreement test between the forward rollout estimate and the backward estimate $m(s_0)$ held in only 0–2% of steps. Its tolerance is two standard errors of the rollout estimate, which shrinks as rollouts accumulate, so a small persistent difference between the two estimates fails the test more and more often: the longer it waits, the stricter it gets.
+- 24×24 and 32×32 (8 problems): meaningful changes continued after step 1,024 (12–46 changes at 21–100 states). At the states that changed most often, the two best actions differ by 0–0.3% under value iteration: near-ties that keep flipping. The agreement test also held in only 15–39% of steps.
+- The value-change test with $\varepsilon=0.3$ stopped in 107 of the 108 problems on which the Follow-up 3 rule never stopped.
+
+**Experiment 2: per-state settling** (`results/followup4/s13_local/`, same 540 problems and seeds)
+
+The value-change test looks like a global computation, but it is an "all states below threshold" test: each state compares its own change with a threshold, and one shared signal says whether any state is still above it. The only other global quantity it uses is $m(s_0)$, which must be broadcast to every state. Here each state uses its own value $m(s)$ as the scale instead, so nothing is broadcast; the only network-wide signal left is the OR of the per-state flags. A first version compared a fast average with the slow one; the fast average's own noise was above the threshold and it never stopped, so the delayed difference of the slow average is used.
+
+| rule | 16×16: cost / early / never stopped / mean loss | 24×24 | 32×32 |
+|---|---|---|---|
+| per-state settling, $\varepsilon=3$ | 214 / 55% / 0% / 3.36 pt | 425 / 52% / 0% / 2.34 pt | 585 / 48% / 0% / 2.33 pt |
+| per-state settling, $\varepsilon=1$ | 384 / 35% / 0% / 1.68 pt | 778 / 28% / 0% / 1.01 pt | 1129 / 23% / 0% / 0.77 pt |
+| **per-state settling, $\varepsilon=0.3$** | 811 / 7% / 0% / 0.31 pt | 1534 / 2% / 0% / 0.27 pt | 2213 / 3% / 1% / 0.24 pt |
+| per-state settling, $\varepsilon=0.1$ | 1766 / 3% / 0% / 0.15 pt | 3652 / 0% / 61% / 0.08 pt | 4090 / 2% / 99% / 0.11 pt |
+| value change, $\varepsilon=0.3$ (Experiment 1) | 778 / 8% / 0% / 0.33 pt | 1429 / 3% / 0% / 0.27 pt | 2066 / 4% / 1% / 0.26 pt |
+
+With $\varepsilon=0.3$ the per-state rule behaves like the textbook test (within noise), and its cost grows with the map with no retuning (811 → 1,534 → 2,213). Using each state's own value as the scale cost nothing. **The value $\varepsilon=0.3$ was chosen after seeing Experiment 1** (the best of the listed values), so it was checked on held-out maps (Experiment 4).
+
+**Experiment 3: stopping at a requested accuracy** (`results/followup4/s14_target/`, maps 1–6)
+
+$\varepsilon$ has no meaning of its own. The accuracy-target rule replaces it with a quantity that has one: $\delta$, the relative accuracy we want for the value estimate $m(s)$ at every state. Each state keeps a second running average of the same input with half the averaging length. While the input still drifts, the shorter average leads, and the lag of $m$ is about twice the gap between the two (the trend estimate of double exponential smoothing). The part of the gap expected from noise alone is subtracted. The rule stops when, at every state, the remaining lag plus the estimate's own noise is at most $\delta\, m(s)$. We check afterwards, against value iteration, whether the actual error met $\delta$: the measure is the share of stopped problems in which the 90th percentile of the relative error over states is at most $\delta$.
+
+A first version estimated the contraction ratio from two successive changes (the a-posteriori bound $q/(1-q)\,\lVert\Delta\rVert$ of a contraction); noise kept the ratio near 1 and it almost never stopped, so it was dropped.
+
+| $\delta$ | stopped (16 / 24 / 32) | error target met (16 / 24 / 32) | mean cost | mean loss |
+|---|---|---|---|---|
+| 0.1 | 100% / 100% / 100% | 96% / 98% / **67%** | 755 / 1417 / 1257 | 0.43 / 0.39 / 1.08 pt |
+| 0.05 | 98% / 69% / 70% | 100% / 100% / 99% | 2452 / 3516 / 3407 | 0.11 / 0.07 / 0.13 pt |
+| 0.03 | 57% / 12% / 17% | 97% / 100% / 100% | 3717 / 4041 / 4024 | 0.11 / 0.06 / 0.11 pt |
+
+**Experiment 4: held-out maps 7–9** (`results/followup4/s15_heldout/`, 270 problems, run once; nothing was changed after seeing the results)
+
+Criteria fixed before the run: (A) the accuracy target is met (90th-percentile relative error ≤ $\delta$) in at least 90% of stopped problems; (B) $\delta=0.1$ stops in at least 95% of problems ($\delta=0.05$: stop rate only reported); (C) per-state settling with $\varepsilon=0.3$ never stops in at most 2% of problems and loses at most 0.5 points on average.
+
+| rule | 16×16: cost / early / never stopped / mean loss | 24×24 | 32×32 |
+|---|---|---|---|
+| accuracy target $\delta=0.1$ | 828 / 4% / 0% / 0.26 pt | 1304 / 10% / 0% / 0.43 pt | 1476 / 32% / 0% / 1.91 pt |
+| accuracy target $\delta=0.05$ | 2588 / 1% / 1% / 0.06 pt | 3457 / 2% / 26% / 0.14 pt | 3607 / 0% / 43% / 0.10 pt |
+| per-state settling, $\varepsilon=0.3$ | 844 / 8% / 0% / 0.29 pt | 1461 / 9% / 0% / 0.36 pt | 2303 / 7% / 1% / 0.33 pt |
+| value change, $\varepsilon=0.3$ | 818 / 8% / 0% / 0.31 pt | 1418 / 8% / 0% / 0.59 pt | 2116 / 8% / 0% / 0.35 pt |
+| Follow-up 3 rule | 1066 / 12% / 11% / 0.38 pt | 1722 / 11% / 19% / 0.45 pt | 2192 / 6% / 30% / 0.34 pt |
+| fixed budget 1024 | 1024 / 6% / 0% / 0.28 pt | 1024 / 22% / 0% / 0.65 pt | 1024 / 42% / 0% / 1.74 pt |
+| fixed budget 2048 | 2048 / 2% / 0% / 0.10 pt | 2048 / 9% / 0% / 0.62 pt | 2048 / 12% / 0% / 1.08 pt |
+
+- (A) $\delta=0.1$: 90%, 100%, **72%** (not met at 32×32). $\delta=0.05$: 100%, 100%, 96% (met).
+- (B) $\delta=0.1$ stopped in every problem (met).
+- (C) per-state settling, $\varepsilon=0.3$: never stopped in 0%, 0%, 1%; mean loss 0.29, 0.36, 0.33 points (met).
+
+**What this shows and what it does not**
+
+- A stopping rule made of one comparison per state plus one shared "any state still changing" signal stopped in 99–100% of problems on held-out maps, lost about 0.3 points of success on average, and its cost grew with the map without retuning. It is the textbook value-change test with each state's own value as the scale. **It is not better or faster than that test**; the two are about equal.
+- A fixed budget tuned on one size does not carry over: 1,024 steps stopped too early in 6%, 22% and 42% of held-out problems as maps grew.
+- With $\delta=0.05$ the requested accuracy was met in 96–100% of stopped problems, but many problems did not stop within 4,096 steps at 24×24 and 32×32 (26% and 43%), so the cap decides the cost there. With $\delta=0.1$ the actual error at 32×32 was larger than requested in about 30% of problems (67% and 72% met). The noise model behind the rule treats successive replica averages as independent and the drift as linear over the window; neither holds exactly, and we did not correct for it.
+- $\varepsilon=0.3$ was chosen after seeing Experiment 1; it held on held-out maps, but it is still a chosen number. $\delta$ states a target, but whether the target is met depends on the noise model above.
+- The shared "any state" signal is a network-wide reduction (a wired-OR), not a fully local rule. Quiet states can also be states the reach probability has not reached yet; local quietness does not guarantee global convergence ([Savari & Bertsekas 1996](https://www.mit.edu/~dimitrib/Savari_Bertsekas.pdf)). We give no guarantee; we only measured.
+- The Follow-up 3 rule's main weakness (about one fifth of problems never stop) was diagnosed above. It was not repaired; it was replaced.
+- The comparison is between stopping rules on one network. Other planners (RTDP, LRTDP, MCTS) were not run. Statistics: 30 problems per map, one network seed per problem, 6 development and 3 held-out maps per size. Everything is a CPU simulation, where value iteration (median 67–160 sweeps) is much faster.
+
+**Formulas** (code: `run_problem` and `Net` in `code/followup4/s12.py`; the network update itself is identical to `settle_adapt` in `code/followup3/s11.py`, checked by matching stop steps and policies)
+
+Symbols (in addition to those of Follow-up 3):
+
+| symbol | meaning |
+|---|---|
+| $m_t(s)$ | running estimate of the discounted reach probability (leaky average, length $n_{s,t}$) |
+| $h_t(s)$ | second leaky average of the same input, length $\max(n_{s,t}/2,1)$ |
+| $\bar x_t(s)$ | replica average of the binary p-bits at step $t$ |
+| $s_0$ | start state; $\mathcal S$ = non-goal states |
+| $\tau_0=20$ | window (the initial averaging length) |
+| $\sigma_t(s)$ | $\sqrt{m_t(s)(1-m_t(s))/K}$, the per-step standard deviation of $\bar x$ under independent replicas |
+
+Value change (`value_ε`):
+
+$$
+\max_{s\in\mathcal S}\big|m_t(s)-m_{t-\tau_0}(s)\big|<\varepsilon\,\frac{1-\gamma}{2\gamma}\,m_t(s_0)
+$$
+
+For exact value iteration, a max-norm change below $\varepsilon(1-\gamma)/(2\gamma)$ guarantees an $\varepsilon$-optimal greedy policy (Puterman 1994). Here it is applied to a noisy running estimate over a window, so that guarantee does not carry over; it is used as a heuristic.
+
+Per-state settling (`local_ε`):
+
+$$
+\forall s\in\mathcal S:\quad \big|m_t(s)-m_{t-\tau_0}(s)\big|\le\varepsilon\,\frac{1-\gamma}{2\gamma}\,m_t(s)
+$$
+
+Accuracy target (`target2_δ`):
+
+$$
+\ell_t(s)=2\,\max\!\Big(\big|h_t(s)-m_t(s)\big|-\sqrt{\tfrac{2}{\pi}}\,\frac{\sigma_t(s)}{\sqrt{6\,n_{s,t}}},\;0\Big),\qquad
+\forall s\in\mathcal S:\quad \ell_t(s)+\frac{\sigma_t(s)}{\sqrt{2\,n_{s,t}}}\le\delta\,m_t(s)
+$$
+
+For an input with a linear trend, leaky averages of lengths $n$ and $n/2$ lag by about $n$ and $n/2$ times the slope, so the lag of $m$ is about $2(h-m)$. For independent input noise of variance $\sigma^2$, the difference of the two averages has variance about $\sigma^2/(6n)$ (its expected absolute value, $\sqrt{2/\pi}$ times its standard deviation, is subtracted), and $m$ itself has variance about $\sigma^2/(2n)$. The rule is checked from step $2\tau_0$ on.
+
+Split R-hat (`rhat_θ`): $M=4$ networks with different seeds; $\bar x$ recorded every 5 steps; the first half discarded; split $\hat R$ without rank normalization ([Vehtari et al. 2021](https://sites.stat.columbia.edu/gelman/research/published/Vehtari_etal_2020_rhat_ess.pdf)) at every non-goal state, checked every 20 steps; cost is $4t$.
+
+Patience and collapsing bound: with $q_t$ = steps since the last meaningful policy change (Follow-up 3 definition) and the Follow-up 3 agreement test passing, stop when $q_t\ge\max(L,2\tau_0)$ (patience) or $q_t\ge\max\big(L^2/(L+t),\,2\tau_0\big)$ (collapsing bound), with $L=P\tau_0$.
+
+Measures: exact success $=\Pr[\text{reach }G\text{ within }H\mid\pi]$ computed by $H$ backward sweeps on the true table (`exact_success`); recorded every 20 steps for $t_{\text{reach}}$; "too early" = success below value iteration − 0.01 at the stop.
+
+Borrowed: the value-iteration stopping test (Puterman 1994), split R-hat (Gelman et al.; Vehtari et al. 2021), patience in early stopping, collapsing decision bounds from sequential-sampling models (Drugowitsch et al. 2012), the trend estimate from two exponential averages (double exponential smoothing), the a-posteriori contraction bound (tried and dropped). Our own: evaluating all rules on one shared trajectory with exact success, the per-state form with each state's own value as the scale, and the accuracy-target rule with the noise subtraction.
+
+**Related work**: stopping asynchronous iterations, where local quietness does not imply global termination ([Savari & Bertsekas 1996](https://www.mit.edu/~dimitrib/Savari_Bertsekas.pdf)); local stopping of consensus algorithms, where each node counts consecutive agreements with its neighbours and stops after the network diameter (Xie, You & Wu, "How to Stop Consensus Algorithms, Locally?", [arXiv:1703.05106](https://arxiv.org/abs/1703.05106); deterministic, known diameter); termination detection in distributed computing (Dijkstra, [EWD687a](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD06xx/EWD687a.html)); MCMC convergence diagnostics ([Vehtari et al. 2021](https://sites.stat.columbia.edu/gelman/research/published/Vehtari_etal_2020_rhat_ess.pdf); review [Roy 2019](https://arxiv.org/abs/1909.11827)); collapsing decision bounds ([Drugowitsch et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3329788); [Tajima et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4992126)); neuromodulators as meta-parameters such as temperature and discount (Doya 2002, [doi:10.1016/S0893-6080(02)00228-9](https://doi.org/10.1016/S0893-6080(02)00228-9)); Labeled RTDP, which marks states solved once their residual is small ([Bonet & Geffner 2003](https://aaai.org/papers/icaps-03-002-labeled-rtdp-improving-the-convergence-of-real-time-dynamic-programming/)). Recent large p-bit machines run a fixed number of sweeps ([arXiv:2606.25313](https://arxiv.org/abs/2606.25313)). In the literature we reviewed, we did not find a stopping rule of this kind evaluated inside a stochastic binary network for planning. This is a limited literature observation, not a claim of priority.
+
+**Hand-set numbers in this follow-up**: cap 4,096 steps (the plan said 8,000; lowered after the pilot for run time); fixed budgets 64–4,096 doubling; $\varepsilon$ 0.3, 0.1, 0.03, 0.01 (relative, not absolute); R-hat 1.1, 1.05, 1.01 with $M=4$, thinning 5; $P$ = 2–64; window $\tau_0=20$ (the Follow-up 3 initial averaging length); success tolerance 0.01; success recorded every 20 steps; 30 problems per map. For the new rules: $\varepsilon=0.3$ (chosen after Experiment 1), $\delta=0.1, 0.05, 0.03$ (targets), half averaging length for $h$, and the criterion lines 90%, 95%, 2% and 0.5 points (fixed before the held-out run). Everything else is the Follow-up 3 network. There are no word lists or lists of answers.
+
+**Reproduce** (CPU, NumPy only):
+
+```bash
+cd code/followup4
+OMP_NUM_THREADS=1 python s12.py --size 16 --rooms 7 --nq 30 --out /tmp/fu4 \
+  --set '{"M":1,"rhat":[],"patience":[],"local_eps":[0.3],"target2":[0.1,0.05],"eps":[0.3]}'
+# held-out map 7, 16x16: about 7 minutes on one core; per-problem files match results/followup4/s15_heldout/n16_r7/
+python decide_s15.py      # Experiment 4 table and criteria from the saved results
+python decide_s12.py      # Experiment 1 criteria;  python summarize_s12.py <dir>  for the full tables
+python target_check.py ../../results/followup4/s14_target   # Experiment 3
+bash run_main.sh; bash run_s13.sh; bash run_s14.sh; bash run_s15.sh   # full runs (hours; resume per problem)
+```
+
+Code `code/followup4/` (`s12.py` the network stepped one tick at a time and all stopping rules, `run_*.sh` the runs, `summarize_s12.py`, `decide_s12.py`, `decide_s15.py`, `target_check.py`, `diag_nonstop.py`), results `results/followup4/` (`s12_compare` Experiment 1, `s12_nonstop_diagnosis`, `s13_local` Experiment 2, `s14_target` Experiment 3, `s15_heldout` Experiment 4; one JSON per problem plus `summary.txt`), logs `logs/followup4/`, plans `plans/PLAN_S12.md` and `plans/PLAN_S15_heldout_rooms7-9.md` (Japanese working notes; they use informal words for the same quantities). In the code and result files the Follow-up 3 rule is named `ours`, per-state settling `local_ε`, the accuracy target `target2_δ`, and the value-change test `value_ε`; `walk` refers to the forward rollouts and `room` means map.
 
 ## Computational details
 

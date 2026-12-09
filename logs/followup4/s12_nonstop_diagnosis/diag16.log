@@ -1,0 +1,4 @@
+{"n": 16, "room": 1, "q": 14, "n_changes": 9, "n_late": 0, "last": 138, "cons_frac": 0.003173828125, "late_states": 0, "top": [], "median_gap_all": 0.017660376046397034, "m_s0": 0.7973218791108945}
+{"n": 16, "room": 4, "q": 1, "n_changes": 41, "n_late": 0, "last": 740, "cons_frac": 0.0, "late_states": 0, "top": [], "median_gap_all": 0.015701180431782577, "m_s0": 0.5723055160979689}
+{"n": 16, "room": 5, "q": 4, "n_changes": 27, "n_late": 0, "last": 287, "cons_frac": 0.00390625, "late_states": 0, "top": [], "median_gap_all": 0.018237105731844148, "m_s0": 0.698583714146051}
+{"n": 16, "room": 6, "q": 6, "n_changes": 23, "n_late": 0, "last": 634, "cons_frac": 0.01708984375, "late_states": 0, "top": [], "median_gap_all": 0.022013797673219707, "m_s0": 0.6446505503744393}

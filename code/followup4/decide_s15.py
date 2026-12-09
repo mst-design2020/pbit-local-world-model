@@ -1,7 +1,7 @@
 # Apply the criteria fixed in PLAN_部屋7-9_答え合わせ.md to the held-out run (rooms 7-9).
 import json, glob, os, sys, numpy as np
 from collections import defaultdict
-d = sys.argv[1] if len(sys.argv) > 1 else 's15'; P = defaultdict(list)
+d = sys.argv[1] if len(sys.argv) > 1 else '../../results/followup4/s15_heldout'; P = defaultdict(list)
 for f in glob.glob(os.path.join(d, 'n*_r*', 'q*.json')):
     n = int(os.path.basename(os.path.dirname(f))[1:].split('_r')[0]); P[n].append(json.load(open(f)))
 for n in sorted(P):

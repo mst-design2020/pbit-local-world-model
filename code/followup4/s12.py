@@ -45,7 +45,7 @@ class Net:
         W = np.minimum(n, c['W'])[:, None]
         self.cnt *= (1 - 1.0 / W); self.cnt[ar, a] += 1
         self.t += 1; t = self.t
-        # walkers from the start (forward estimate of success)
+        # forward rollouts from the start state (forward estimate of the success probability; variable names walk/walker are historical)
         walk = self.walk; aw = a[walk]; u2 = rng.random(K)
         j = np.minimum((u2[:, None] > self.cdf[walk, aw]).sum(-1), self.cdf.shape[-1] - 1)
         walk = idx[walk, aw, j]
@@ -54,7 +54,7 @@ class Net:
         walk = np.where(endt, self.s0, walk)
         hit = np.bincount(walk, minlength=NS) / K
         self.occ += (hit - self.occ) / min(t + 1, c['occ_tau'])
-        # meaningful change of the read-out action
+        # meaningful change of the read-out greedy action
         dec = self.cnt.argmax(-1)
         if self.dec_prev is not None and t > 1:
             ch = (dec != self.dec_prev) & ~g
@@ -66,7 +66,7 @@ class Net:
         self.walk = walk; self.dec_prev = dec
 
     def consistent(self):
-        """Forward estimate (walkers) agrees with backward estimate m[s0] within noise, and the noise is <= rel * m[s0]."""
+        """Forward estimate (rollouts) agrees with backward estimate m[s0] within noise, and the noise is <= rel * m[s0]."""
         if self.trips == 0: return False
         r = self.succ / self.trips; hw = 2 * np.sqrt(max(r * (1 - r), 1.0 / self.trips) / self.trips)
         return hw <= self.cfg['rel'] * max(self.m[self.s0], 1e-9) and abs(r - self.m[self.s0]) <= hw
@@ -115,7 +115,7 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
         if t in budgets: fire(f'fixed_{t}', t, pol)
         cons = main.consistent()
         if cons:
-            # ours: required quiet grows with elapsed time (rho * time until last change)
+            # 'ours' = the follow-up 3 rule: required quiet grows with elapsed time (rho * time until last change)
             if quiet >= max(c['rho'] * main.last, 2 * tau0): fire('ours', t, pol)
             for P in P_list:
                 L = P * tau0
@@ -129,27 +129,9 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
             chg = np.abs(m_hist[-1] - m_hist[-1 - tau0])[ng]
             for e in c.get('local_eps', []):
                 if (chg <= e * (1 - gamma) / (2 * gamma) * main.m[ng]).all(): fire(f'local_{e}', t, pol)
-        # remaining-error rule (s14): two delay lines per place give the last two window changes d1, d0 of the running estimate m.
-        # Part of each change is only noise. For a leaky average of length n over K replicas, the noise-only change over w ticks has
-        # standard deviation sqrt(w * m(1-m) / K) / n, so its expected size is sqrt(2/pi) times that; it is subtracted (no free constant).
-        # Drift ratio q = d1'/d0', remaining drift ~ q/(1-q) * d1' (a posteriori bound of a contraction, ratio estimated from the iterates).
-        # The estimate's own noise is sqrt(m(1-m) / (2 K n)). Stop when, at every place, remaining drift + noise <= delta * own value,
-        # delta = the accuracy we ask for (set in advance, not tuned).
-        if len(m_hist) == 2 * tau0 + 1 and c.get('target', []):
-            mm = main.m[ng]; nn = main.n[ng]; var1 = mm * (1 - mm) / main.K
-            e_noise = np.sqrt(2 / np.pi) * np.sqrt(tau0 * var1) / nn
-            d1 = np.maximum(np.abs(m_hist[-1] - m_hist[-1 - tau0])[ng] - e_noise, 0)
-            d0 = np.maximum(np.abs(m_hist[-1 - tau0] - m_hist[0])[ng] - e_noise, 0)
-            with np.errstate(divide='ignore', invalid='ignore'):
-                qr = np.where(d1 == 0, 0.0, np.where(d0 > 0, d1 / d0, np.inf))
-                rem = np.where(qr < 1, qr / (1 - qr) * d1, np.inf); rem[d1 == 0] = 0.0
-            err = rem + np.sqrt(var1 / (2 * nn))
-            for dl in c['target']:
-                if (err <= dl * mm).all() and f'target_{dl}' not in stops:
-                    fire(f'target_{dl}', t, pol); vv = q_vi.max(-1); sel = ng & (vv > 0)
-                    stops[f'target_{dl}']['relerr'] = float(np.median(np.abs(main.m[sel] - vv[sel]) / vv[sel]))
-                    stops[f'target_{dl}']['relerr90'] = float(np.quantile(np.abs(main.m[sel] - vv[sel]) / vv[sel], 0.9))
-        # remaining-drift rule, version 2 (s14b): each place has its running estimate m (leaky average, length n) and a second leaky
+        # (A first remaining-error rule estimated the contraction ratio from two successive window changes; noise kept the ratio
+        #  near 1 and it almost never stopped in the pilot, so it was dropped and is not in this file.)
+        # remaining-drift rule with an accuracy target (s14): each place has its running estimate m (leaky average, length n) and a second leaky
         # average ms of the same input with length n/2. If the input is still drifting, the shorter average leads; the lag of m is
         # about (ms - m) * n / (n - n/2) = 2 (ms - m) (two-average trend estimate, as in double exponential smoothing). Noise-only
         # difference has sd sigma/sqrt(6n) with sigma^2 = m(1-m)/K; its expected size sqrt(2/pi)*sd is subtracted. The estimate's own
@@ -179,10 +161,10 @@ def run_problem(nidx, npr, g, s0, cfg, seed, q_vi, succ_fn):
                 for th in rh_list:
                     if r <= th: fire(f'rhat_{th}', t, pol, cost_mult=M)
                 if all(f'rhat_{th}' in stops for th in rh_list): rhat_alive = False
-        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target_{d}' for d in c.get('target', [])] + [f'target2_{d}' for d in c.get('target2', [])]
+        names_needed = ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'rhat_{th}' for th in rh_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target2_{d}' for d in c.get('target2', [])]
         if t >= max(budgets) and all(nm in stops for nm in names_needed): break
     t_end = t
-    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target_{d}' for d in c.get('target', [])] + [f'target2_{d}' for d in c.get('target2', [])]:
+    for nm in ['ours'] + [f'{f}_{P}' for f in ('patience', 'collapse') for P in P_list] + [f'value_{e}' for e in eps_list] + [f'local_{e}' for e in c.get('local_eps', [])] + [f'target2_{d}' for d in c.get('target2', [])]:
         if nm not in stops: stops[nm] = dict(t=T, cost=T, pol=main.policy().copy(), nonstop=True)
     for th in rh_list:
         if f'rhat_{th}' not in stops: stops[f'rhat_{th}'] = dict(t=T, cost=T * M, pol=main.policy().copy(), nonstop=True)
