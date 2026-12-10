@@ -231,6 +231,40 @@ def warmup(idx, pr, g, cfg, seed, s0):
     return net, st, info
 
 
+def need_gap(net, qm, idx, pr, g, s, Hr):
+    """need(x): expected visits within Hr steps from s under the model-greedy policy; gap(x): model regret of the read-out action."""
+    NS = len(g); ar = np.arange(NS); pol_m = qm.argmax(-1)
+    ii = idx[ar, pol_m]; pp = pr[ar, pol_m]; d = np.zeros(NS); d[s] = 1.0; need = np.zeros(NS)
+    for _ in range(max(Hr, 1)):
+        need += d; d = np.bincount(ii.ravel(), weights=(d[:, None] * pp).ravel(), minlength=NS); d[g] = 0.0
+    dec = net.cnt.argmax(-1); gap = qm.max(-1) - qm[ar, dec]; gap[g] = 0.0
+    return need, gap
+
+
+def gap_qread(net, qm, g):
+    """Model regret if the action were read from the network's own values, argmax_a sum_j P(j|s,a) m(j), instead of the action counts."""
+    ar = np.arange(len(g)); dq = (net.pr * net.m[net.idx]).sum(-1).argmax(-1); gap = qm.max(-1) - qm[ar, dq]; gap[g] = 0.0
+    return gap
+
+
+def release(snap, qm, idx, pr, g, s, Hr, cfg):
+    """Stop-release test (12-10 review): copies of the network exactly as it was when this step's thinking ended
+    (replicas, averages, lengths, action counts, RNG state) run on for +n, +4n, +16n more ticks with no stopping rule.
+    The weights need(x) are fixed at the stopping moment. Returns the need-weighted gap for +0, +n, +4n, +16n. Read only."""
+    import copy
+    need, gap0 = need_gap(snap, qm, idx, pr, g, s, Hr); out = [float((need * gap0).sum())]; n = cfg['n']
+    outq = [float((need * gap_qread(snap, qm, g)).sum())]
+    for extra in (n, 4 * n, 16 * n):
+        net = copy.deepcopy(snap)
+        for _ in range(extra): net.step()
+        out.append(float((need * need_gap(net, qm, idx, pr, g, s, Hr)[1]).sum())); outq.append(float((need * gap_qread(net, qm, g)).sum()))
+    if cfg.get('release_lowT'):   # same +16n, but the action-sampling temperature c*se of the network is divided by 4
+        net = copy.deepcopy(snap); net.cfg = dict(net.cfg); net.cfg['c'] = net.cfg['c'] / 4
+        for _ in range(16 * n): net.step()
+        outq.append(float((need * need_gap(net, qm, idx, pr, g, s, Hr)[1]).sum()))
+    return out + outq   # [counts read-out at +0,+n,+4n,+16n] + [value read-out at the same points] (+ [low temperature +16n])
+
+
 def diagnose(net, st, qm, idx, pr, g, s, Hr):
     """Where the network's remaining planning error sits (12-10, before changing the network). Read only.
     need(x) = expected visits to x within the remaining Hr steps from s under the exact planner on the agent's own table
@@ -323,6 +357,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
                 for _ in range(agent['budget']): net.step()
                 info = dict(ticks=agent['budget'], deadline=False)
             pol = net.policy()
+            snap = net   # release() deep-copies it; the episode's own network is not advanced by the test
         elif agent['type'] == 'vi_model':
             pol = model_q(idx_b, pr_b).argmax(-1); info = dict(ticks=0, deadline=False)
         else:
@@ -346,6 +381,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         pending_cells.update(getattr(bel, 'extra_flags', []))   # s17 gauges (empty for the s16 Belief)
         lg = dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c, agree=agree[-1])
         if cfg.get('diag') and agent['type'] == 'net': lg.update(diagnose(net, st, qm, idx_b, pr_b, g, s, H - steps))
+        if cfg.get('release') and agent['type'] == 'net' and (len(flagged) or (steps < t_change and st['last']['by_rule'])):
+            lg['rel'] = release(snap, qm, idx_b, pr_b, g, s, H - steps, cfg); lg['rel_by_rule'] = int(st['last']['by_rule'])
         log.append(lg)
         pos = landed; steps += 1
     k0 = t_change
