@@ -267,7 +267,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         if key not in plan_cache: plan_cache.clear(); plan_cache[key] = vi_disc(idx, pr, g, gamma)[1]
         return plan_cache[key]
     steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; log = []; reached = False
-    psucc = []; loss_know = []; first_flag = None; flags_total = 0; flags_before = 0; missed = []
+    psucc = []; loss_know = []; agree = []; psucc0_init = None; first_flag = None; flags_total = 0; flags_before = 0; missed = []
     pending_cells = set(); new_rock = False
     while True:
         s = room.sid[pos]
@@ -314,6 +314,9 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         # 12-10 review: at the same state and time, the true-world loss of the action an exact planner on the agent's own model
         # would take (what not knowing the change costs by itself); loss_true minus this is the extra cost of the network's planning
         loss_know.append(float(qt[s].max() - qt[s, int(qm[s].argmax())]))
+        agree.append(int(a == int(qm[s].argmax())))   # same action as the exact planner on the agent's own model
+        if steps == 0:   # horizon from the start-world shortest path L, the same for every kind of change (2nd review)
+            psucc0_init = exact_success(pol, it_, pt_, g, s, int(np.ceil(1.5 * L)) + 2)
         ticks += info['ticks']; deadline_hits += int(info.get('deadline', False))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed)
@@ -336,8 +339,12 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
                 # 12-10 review: psucc above is a mean over steps (each with its own remaining horizon), not a start value.
                 # psucc0 = probability of reaching the goal within H steps from the start, with the start policy, in the true
                 # world as it is at the start (the planned change not included); ticks_total includes the pre-start warm-up
-                psucc0=psucc[0] if psucc else None, ticks_total=int(ticks + warm_ticks),
-                loss_know=float(np.mean(loss_know)) if loss_know else 0.0,
+                # names after the 2nd review: psucc0 = start policy frozen for H steps (H from the changed world's path);
+                # psucc0_frozen_init = the same with H0 from the start world's path (comparable across kinds);
+                # loss_know = true-world regret of the model-greedy action; loss_true - loss_know is signed (network vs model-greedy)
+                psucc0=psucc[0] if psucc else None, psucc0_frozen_init=psucc0_init, ticks_total=int(ticks + warm_ticks),
+                loss_know=float(np.mean(loss_know)) if loss_know else 0.0, agree_model=float(np.mean(agree)) if agree else None,
+                psucc_change3=psucc[t_change + 3] if len(psucc) > t_change + 3 else None,
                 psucc_change=psucc[t_change] if len(psucc) > t_change else None, change=ch, h=bel.h, log=log)
 
 
