@@ -236,7 +236,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
     seeds: dict of separate streams: world (change place is fixed by the problem; this drives landing noise and drift), net.
     warm: (net, st, info) from warmup(), deep-copied here; used by agents with A on."""
     import copy
-    rngw = np.random.default_rng(seeds['world']); world = World(room, cfg); bel = Belief(room, cfg, P_model)
+    rngw = np.random.default_rng(seeds['world']); world = World(room, cfg); bel = cfg.get('belief_cls', Belief)(room, cfg, P_model)   # s17 swaps the gauges; default unchanged
     g_cells = set(room.cells[k] for k in np.nonzero(g)[0]); gamma = cfg['gamma']; NS = room.NS
     pos = room.cells[s0]
     ch = plan_change(kind, world, pos, g_cells, L, rngw); t_change = ch['step']
@@ -312,6 +312,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed)
         if c > 0.5: pending_cells.add(int(room.sid[mid]))
+        pending_cells.update(getattr(bel, 'extra_flags', []))   # s17 gauges (empty for the s16 Belief)
         log.append(dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c))
         pos = landed; steps += 1
     k0 = t_change
@@ -361,9 +362,11 @@ if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument('--rooms', default='1'); ap.add_argument('--size', type=int, default=16)
     ap.add_argument('--nq', type=int, default=2); ap.add_argument('--qfrom', type=int, default=1); ap.add_argument('--out', default='/tmp/s16')
-    ap.add_argument('--set', default=''); ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default='')
+    ap.add_argument('--set', default=''); ap.add_argument('--gauge', default=''); ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default='')
     a = ap.parse_args(); cfg = dict(CFG); cfg.update(s11.SIZE[a.size])
     if a.set: cfg.update(json.loads(a.set))
+    if a.gauge:   # s17 gauges (B: accumulated surprise, AB: plus neighbourhood pooling)
+        import s17; cfg.update(gauge=a.gauge, belief_cls=s17.GaugeBelief)
     cfg['gamma'] = 1 - 1 / (2 * cfg['n']); cfg['K'] = int(cfg['n'] * cfg['Kper'])
     net_nn = s9.train_nn(cfg, np.random.default_rng(0))
     Lv = len(cfg['levels']); P_model = softmax(net_nn.logits(np.eye(Lv))); P_model[P_model < cfg['p_floor']] = 0; P_model /= P_model.sum(-1, keepdims=True)
