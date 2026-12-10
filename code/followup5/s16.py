@@ -215,6 +215,7 @@ def think(net, st, cfg, D, B, C, flagged):
         done = settled[look].all()
         if done or used >= D:
             unl = ng & ~look
+            st['last'] = dict(look=look, settled=settled, by_rule=bool(done))   # for the diagnostics (diag), read only
             return dict(ticks=used, deadline=not done, flips=flips,
                         missed=float((~settled & unl).sum() / max(unl.sum(), 1)) if B else 0.0)
 
@@ -228,6 +229,27 @@ def warmup(idx, pr, g, cfg, seed, s0):
     net = MoveNet(idx, pr, g, cfg, np.random.default_rng(seed), s0); st = new_state(len(g))
     info = think(net, st, cfg, cfg['max_warm'], 0, 0, np.array([], int))
     return net, st, info
+
+
+def diagnose(net, st, qm, idx, pr, g, s, Hr):
+    """Where the network's remaining planning error sits (12-10, before changing the network). Read only.
+    need(x) = expected visits to x within the remaining Hr steps from s under the exact planner on the agent's own table
+    (model-greedy policy). gap(x) = model-table regret of the network's read-out action at x. Each state's need x gap is
+    put in exactly one bin: outside the B check set (look), not settled when the step ended, or settled. Settled ones are
+    split by whether some successor through ANY action changed later than the state's recorded change time (the
+    all-action wave would still call it changing; the read-out-only wave did not)."""
+    NS = len(g); ar = np.arange(NS); pol_m = qm.argmax(-1)
+    ii = idx[ar, pol_m]; pp = pr[ar, pol_m]; d = np.zeros(NS); d[s] = 1.0; need = np.zeros(NS)
+    for _ in range(max(Hr, 1)):
+        need += d; d = np.bincount(ii.ravel(), weights=(d[:, None] * pp).ravel(), minlength=NS); d[g] = 0.0
+    dec = net.cnt.argmax(-1); gap = qm.max(-1) - qm[ar, dec]; gap[g] = 0.0; w = need * gap
+    lk = st['last']['look']; se = st['last']['settled']; org = st['origin']
+    succ_all = np.where(pr > 0, org[idx], -1).reshape(NS, -1).max(-1)
+    wave_miss = se & (succ_all > org)
+    tot = float(w.sum())
+    return dict(d_tot=tot, d_out=float(w[~lk].sum()), d_unset=float(w[lk & ~se].sum()), d_set=float(w[lk & se].sum()),
+                d_set_wave=float(w[lk & se & wave_miss].sum()), d_need_out=float(need[~lk & ~g].sum() / max(need[~g].sum(), 1e-12)),
+                d_by_rule=int(st['last']['by_rule']), d_err=float((need * np.abs(net.m - qm.max(-1))).sum() / max(need.sum(), 1e-12)))
 
 
 # ---------------- one episode ----------------
@@ -322,7 +344,9 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         c = bel.feel(mid, landed)
         if c > 0.5: pending_cells.add(int(room.sid[mid]))
         pending_cells.update(getattr(bel, 'extra_flags', []))   # s17 gauges (empty for the s16 Belief)
-        log.append(dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c))
+        lg = dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c, agree=agree[-1])
+        if cfg.get('diag') and agent['type'] == 'net': lg.update(diagnose(net, st, qm, idx_b, pr_b, g, s, H - steps))
+        log.append(lg)
         pos = landed; steps += 1
     k0 = t_change
     pre = float(np.mean(loss_true[:k0])) if 0 < k0 <= len(loss_true) else None
