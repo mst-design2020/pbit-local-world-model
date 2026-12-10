@@ -184,6 +184,48 @@ class MoveNet(Net):
     def set_start(self, s):
         self.s0 = s; self.walk[:] = s; self.trips = 0; self.succ = 0
 
+    # ---- s17 (plan v4): follow the variance and the trend-lag of the averages with the coefficients actually used ----
+    def track_reset(self, zero=False):
+        NS = self.NS; s2 = np.zeros(NS) if zero else self.m * (1 - self.m) / self.K
+        self.Wm = s2.copy(); self.Ws = s2.copy(); self.Cms = s2.copy(); self.Wf = s2.copy()
+        self.Gm = np.zeros(NS); self.Gs = np.zeros(NS); self.Gf = np.zeros(NS)
+        # lag-1 correlation of the input, read from data with the same averaging length (x is correlated through the neighbours)
+        v0 = self.m * (1 - self.m) / self.K; self.vx = v0.copy(); self.dx = 2 * v0; self.xprev = None
+
+    def step(self):
+        if not self.cfg.get('track'): return Net.step(self)
+        if not hasattr(self, 'Wm'): self.track_reset()
+        n = self.n.copy(); tau0 = self.cfg['tau0']
+        s2 = self.m * (1 - self.m) / self.K   # input variance read from the present average
+        a = 1.0 / n; b = 1.0 / np.maximum(n / 2, 1.0); f = 1.0 / tau0
+        self.Wm = (1 - a) ** 2 * self.Wm + a * a * s2; self.Ws = (1 - b) ** 2 * self.Ws + b * b * s2
+        self.Cms = (1 - a) * (1 - b) * self.Cms + a * b * s2; self.Wf = (1 - f) ** 2 * self.Wf + f * f * s2
+        self.Gm = (1 - a) * (self.Gm + 1); self.Gs = (1 - b) * (self.Gs + 1); self.Gf = (1 - f) * (self.Gf + 1)
+        r = Net.step(self)
+        if self.xprev is not None:
+            self.vx += ((self.x - self.m) ** 2 - self.vx) * a; self.dx += ((self.x - self.xprev) ** 2 - self.dx) * a
+        self.xprev = self.x.copy()
+        J = self.n == float(tau0)   # a jump inside step sets m = ms = mf and n = tau0 (otherwise n grows past tau0)
+        self.Wm[J] = self.Wf[J]; self.Ws[J] = self.Wf[J]; self.Cms[J] = self.Wf[J]; self.Gm[J] = self.Gf[J]; self.Gs[J] = self.Gf[J]
+        return r
+
+    def resid(self):
+        """Remaining movement of m (plan v4): lag of m from a linear trend, (ms - m) * Gm / (Gm - Gs), after taking off the
+        size the difference has from noise alone, plus the noise of m itself. Not an upper bound on the error."""
+        d = np.abs(self.ms - self.m); Wd = np.maximum(self.Wm + self.Ws - 2 * self.Cms, 0); Wm = self.Wm
+        if self.cfg.get('corr', True):   # variance of a long average of an AR(1)-like input is (1+rho)/(1-rho) times the independent one
+            infl = self.infl(); Wd = Wd * infl; Wm = Wm * infl
+        fac = self.Gm / np.maximum(self.Gm - self.Gs, 1e-12)
+        return fac * np.maximum(d - np.sqrt(2 / np.pi) * np.sqrt(Wd), 0) + np.sqrt(Wm)
+
+    def infl(self):
+        rho = np.clip(1 - self.dx / (2 * np.maximum(self.vx, 1e-300)), 0, 1 - 1e-9)
+        return (1 + rho) / (1 - rho)
+
+    def qread(self):
+        """Action read from the network's own values: argmax_a sum_j P(j|s,a) m(j)."""
+        return (self.pr * self.m[self.idx]).sum(-1).argmax(-1)
+
 
 def think(net, st, cfg, D, B, C, flagged):
     """Run the network for one agent step until the stopping rule fires or D ticks. st: wave bookkeeping kept with the network.
@@ -200,7 +242,10 @@ def think(net, st, cfg, D, B, C, flagged):
         st['hist'].append(net.m.copy())
         if len(st['hist']) > tau0 + 1: st['hist'].pop(0)
         if prev_dec is not None: flips += int(((net.dec_prev != prev_dec) & ng).sum())
-        if len(st['hist']) >= tau0 + 1:
+        if cfg.get('stop') == 'resid':   # s17 plan v4: remaining movement of each state's average
+            th = cfg['delta'] * net.m * (D / max(D - (used - 1), 1) if C else 1.0)
+            U = (net.resid() > th) & ng
+        elif len(st['hist']) >= tau0 + 1:
             chg = np.abs(st['hist'][-1] - st['hist'][0])
             th = thr * net.m * (D / max(D - (used - 1), 1) if C else 1.0)   # C: eps * D / max(D - t, 1), t = 0..D-1
             U = (chg > th) & ng
@@ -208,7 +253,7 @@ def think(net, st, cfg, D, B, C, flagged):
             U = ng.copy()
         st['origin'][U] = T; st['arrive'][U] = T
         # 'still changing' wave: one hop upstream per tick along the read-out action (Dijkstra-Scholten-like termination)
-        dec = net.cnt.argmax(-1); succ_origin = st['origin'][net.idx[np.arange(NS), dec]].max(-1)
+        dec = net.qread() if cfg.get('read') == 'q' else net.cnt.argmax(-1); succ_origin = st['origin'][net.idx[np.arange(NS), dec]].max(-1)
         newer = succ_origin > st['origin']; st['origin'][newer] = succ_origin[newer]; st['arrive'][newer] = T
         settled = (T - st['arrive']) >= tau0
         look = ng & ((net.occ >= cfg['occ_frac'] * net.occ.max()) if B else True)
@@ -239,6 +284,15 @@ def need_gap(net, qm, idx, pr, g, s, Hr):
         need += d; d = np.bincount(ii.ravel(), weights=(d[:, None] * pp).ravel(), minlength=NS); d[g] = 0.0
     dec = net.cnt.argmax(-1); gap = qm.max(-1) - qm[ar, dec]; gap[g] = 0.0
     return need, gap
+
+
+def need_of(qm, idx, pr, g, s, Hr):
+    """Expected visits within Hr steps from s under the model-greedy policy (same as need in need_gap)."""
+    NS = len(g); ar = np.arange(NS); pol_m = qm.argmax(-1)
+    ii = idx[ar, pol_m]; pp = pr[ar, pol_m]; d = np.zeros(NS); d[s] = 1.0; need = np.zeros(NS)
+    for _ in range(max(Hr, 1)):
+        need += d; d = np.bincount(ii.ravel(), weights=(d[:, None] * pp).ravel(), minlength=NS); d[g] = 0.0
+    return need
 
 
 def gap_qread(net, qm, g):
@@ -292,6 +346,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
     seeds: dict of separate streams: world (change place is fixed by the problem; this drives landing noise and drift), net.
     warm: (net, st, info) from warmup(), deep-copied here; used by agents with A on."""
     import copy
+    if agent.get('cfg'): cfg = dict(cfg, **agent['cfg'])   # s17: per-agent stopping rule / read-out
     rngw = np.random.default_rng(seeds['world']); world = World(room, cfg)
     # split_rng (12-10 review): the gradual change draws from its own stream, so the agent's landings cannot shift it
     rngd = np.random.default_rng(list(seeds['world']) + [9]) if cfg.get('split_rng') else rngw
@@ -324,7 +379,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         return plan_cache[key]
     steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; log = []; reached = False
     psucc = []; loss_know = []; agree = []; psucc0_init = None; first_flag = None; flags_total = 0; flags_before = 0; missed = []
-    pending_cells = set(); new_rock = False
+    pending_cells = set(); new_rock = False; bank = 0
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
@@ -352,11 +407,13 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
                 net.set_table(idx_b, pr_b)
             net.set_start(s)
             if agent['type'] == 'net':
-                info = think(net, st, cfg, agent['D'], agent['B'], agent['C'], flagged); missed.append(info['missed'])
+                D_eff = agent['D'] + (bank if (agent.get('bank') and len(flagged)) else 0)   # s17: saved ticks spent on a flag step
+                info = think(net, st, cfg, D_eff, agent['B'], agent['C'], flagged); missed.append(info['missed'])
+                if agent.get('bank'): bank = max(bank + agent['D'] - info['ticks'], 0)
             else:
                 for _ in range(agent['budget']): net.step()
                 info = dict(ticks=agent['budget'], deadline=False)
-            pol = net.policy()
+            pol = net.qread() if cfg.get('read') == 'q' else net.policy()
             snap = net   # release() deep-copies it; the episode's own network is not advanced by the test
         elif agent['type'] == 'vi_model':
             pol = model_q(idx_b, pr_b).argmax(-1); info = dict(ticks=0, deadline=False)
@@ -381,6 +438,13 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         pending_cells.update(getattr(bel, 'extra_flags', []))   # s17 gauges (empty for the s16 Belief)
         lg = dict(s=int(s), a=a, ticks=info['ticks'], flag=int(len(flagged)), flips=info.get('flips'), slip=bel.surprise[-1], c=c, agree=agree[-1])
         if cfg.get('diag') and agent['type'] == 'net': lg.update(diagnose(net, st, qm, idx_b, pr_b, g, s, H - steps))
+        if cfg.get('s17log'):   # s17 main measure: need-weighted model regret of the action read out at every state, and Bellman residual
+            need = need_of(qm, idx_b, pr_b, g, s, H - steps)
+            arr = np.arange(NS); gap = qm.max(-1) - qm[arr, pol]; gap[g] = 0.0; lg['err'] = float((need * gap).sum())
+            if net is not None:
+                Tm = gamma * (pr_b * net.m[idx_b]).sum(-1).max(-1); br_ = np.abs(Tm - net.m); br_[g] = 0.0
+                lg['bres'] = float((need * br_).sum() / max(need.sum(), 1e-12))
+            lg['dl'] = int(bool(info.get('deadline', False))); lg['bank'] = int(bank)
         if cfg.get('release') and agent['type'] == 'net' and (len(flagged) or (steps < t_change and st['last']['by_rule'])):
             lg['rel'] = release(snap, qm, idx_b, pr_b, g, s, H - steps, cfg); lg['rel_by_rule'] = int(st['last']['by_rule'])
         log.append(lg)
