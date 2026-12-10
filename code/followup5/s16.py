@@ -236,7 +236,10 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
     seeds: dict of separate streams: world (change place is fixed by the problem; this drives landing noise and drift), net.
     warm: (net, st, info) from warmup(), deep-copied here; used by agents with A on."""
     import copy
-    rngw = np.random.default_rng(seeds['world']); world = World(room, cfg); bel = cfg.get('belief_cls', Belief)(room, cfg, P_model)   # s17 swaps the gauges; default unchanged
+    rngw = np.random.default_rng(seeds['world']); world = World(room, cfg)
+    # split_rng (12-10 review): the gradual change draws from its own stream, so the agent's landings cannot shift it
+    rngd = np.random.default_rng(list(seeds['world']) + [9]) if cfg.get('split_rng') else rngw
+    bel = cfg.get('belief_cls', Belief)(room, cfg, P_model)   # s17 swaps the gauges; default unchanged
     g_cells = set(room.cells[k] for k in np.nonzero(g)[0]); gamma = cfg['gamma']; NS = room.NS
     pos = room.cells[s0]
     ch = plan_change(kind, world, pos, g_cells, L, rngw); t_change = ch['step']
@@ -264,14 +267,14 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         if key not in plan_cache: plan_cache.clear(); plan_cache[key] = vi_disc(idx, pr, g, gamma)[1]
         return plan_cache[key]
     steps = 0; ticks = 0; loss_true = []; loss_plan = []; deadline_hits = 0; log = []; reached = False
-    psucc = []; first_flag = None; flags_total = 0; flags_before = 0; missed = []
+    psucc = []; loss_know = []; first_flag = None; flags_total = 0; flags_before = 0; missed = []
     pending_cells = set(); new_rock = False
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
-        if steps >= H: break
+        if steps >= H or steps >= cfg.get('stop_after', 10 ** 9): break
         if steps == t_change: apply_change(ch, world, pos)
-        if kind == 'drift' and ch['applied'] and steps > t_change: drift_step(world, rngw)
+        if kind == 'drift' and ch['applied'] and steps > t_change: drift_step(world, rngd)
         new_rock = bel.see(world, pos) or new_rock
         idx_n, pr_n = tab.build(bel.obs, bel.Pcell()); mid_n = tab.mid
         # flags: rows whose after-action cell had c > 1/2 since the last step, and rows whose destinations changed by a newly seen rock
@@ -308,6 +311,9 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
         it_, pt_ = true_tab(); psucc.append(exact_success(pol, it_, pt_, g, s, H - steps))
         qt = true_q(); loss_true.append(float(qt[s].max() - qt[s, a]))
         qm = model_q(idx_b, pr_b); loss_plan.append(float(qm[s].max() - qm[s, a]))
+        # 12-10 review: at the same state and time, the true-world loss of the action an exact planner on the agent's own model
+        # would take (what not knowing the change costs by itself); loss_true minus this is the extra cost of the network's planning
+        loss_know.append(float(qt[s].max() - qt[s, int(qm[s].argmax())]))
         ticks += info['ticks']; deadline_hits += int(info.get('deadline', False))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed)
@@ -327,6 +333,11 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm=None):
                 deadline_frac=deadline_hits / max(steps, 1), detect=(first_flag - k0) if first_flag is not None else None,
                 recover_change=recover(k0), recover_detect=recover(first_flag), flags=flags_total, flags_false=flags_before,
                 missed=float(np.mean(missed)) if missed else 0.0, psucc=float(np.mean(psucc)) if psucc else None,
+                # 12-10 review: psucc above is a mean over steps (each with its own remaining horizon), not a start value.
+                # psucc0 = probability of reaching the goal within H steps from the start, with the start policy, in the true
+                # world as it is at the start (the planned change not included); ticks_total includes the pre-start warm-up
+                psucc0=psucc[0] if psucc else None, ticks_total=int(ticks + warm_ticks),
+                loss_know=float(np.mean(loss_know)) if loss_know else 0.0,
                 psucc_change=psucc[t_change] if len(psucc) > t_change else None, change=ch, h=bel.h, log=log)
 
 
