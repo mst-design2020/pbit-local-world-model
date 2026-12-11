@@ -1,0 +1,18 @@
+== 16x16  (problems: 6)
+cur_B1C1_D8     n=12 warm median   1094 total   1583 err_before 0.00249  block flag step 0.00146  deadline-cut steps 0.050
+e01_q_B1C1_D8   n=12 warm median   3398 total   4238 err_before 0.00057  block flag step 0.00086  deadline-cut steps 0.110
+res_q_B1C1_D8   n=12 warm median   3784 total   4146 err_before 0.00068  block flag step 0.00266  deadline-cut steps 0.042
+  res_q_B1C1_D8 / cur_B1C1_D8: err before 0.27, ticks 2.62, A better in 0.92 of 12
+  res_q_B1C1_D8 / e01_q_B1C1_D8: err before 1.20, ticks 0.98, A better in 0.50 of 12
+== 24x24  (problems: 6)
+cur_B1C1_D8     n=12 warm median   2587 total   3393 err_before 0.00083  block flag step 0.00210  deadline-cut steps 0.046
+e01_q_B1C1_D8   n=12 warm median   9216 total  13006 err_before 0.00028  block flag step 0.00207  deadline-cut steps 0.098
+res_q_B1C1_D8   n=12 warm median   4638 total   5239 err_before 0.00035  block flag step 0.00247  deadline-cut steps 0.000
+  res_q_B1C1_D8 / cur_B1C1_D8: err before 0.42, ticks 1.54, A better in 0.92 of 12
+  res_q_B1C1_D8 / e01_q_B1C1_D8: err before 1.26, ticks 0.40, A better in 0.33 of 12
+== 32x32  (problems: 6)
+cur_B1C1_D8     n=12 warm median   3371 total   4651 err_before 0.00051  block flag step 0.00270  deadline-cut steps 0.034
+e01_q_B1C1_D8   n=12 warm median  16384 total  24442 err_before 0.00032  block flag step 0.00221  deadline-cut steps 0.126
+res_q_B1C1_D8   n=12 warm median   4740 total   5664 err_before 0.00027  block flag step 0.00451  deadline-cut steps 0.000
+  res_q_B1C1_D8 / cur_B1C1_D8: err before 0.53, ticks 1.22, A better in 0.83 of 12
+  res_q_B1C1_D8 / e01_q_B1C1_D8: err before 0.83, ticks 0.23, A better in 0.42 of 12

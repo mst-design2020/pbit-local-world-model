@@ -1,0 +1,23 @@
+== 16x16
+  eps 0.3     n=18 ticks    1314 err 0.00230 cap-hit 0.00
+  eps 0.1     n=18 ticks    3948 err 0.00062 cap-hit 0.50
+  eps 0.03    n=18 ticks    6408 err 0.00055 cap-hit 1.00
+  delta 0.05    n=18 ticks    3568 err 0.00068 cap-hit 0.06
+  delta 0.025   n=18 ticks    5038 err 0.00059 cap-hit 1.00
+  delta 0.0125  n=18 ticks    5943 err 0.00056 cap-hit 1.00
+  delta 0.05: err / eps-line at the same ticks = 0.00068 / 0.00077 = 0.89
+  delta 0.025: err / eps-line at the same ticks = 0.00059 / 0.00058 = 1.01
+  delta 0.0125: err / eps-line at the same ticks = 0.00056 / 0.00056 = 1.00
+  -> about equal (1 of 3 points at <= 0.9)
+== 24x24
+  eps 0.3     n=18 ticks    2843 err 0.00115 cap-hit 0.00
+  eps 0.1     n=18 ticks   12669 err 0.00024 cap-hit 1.00
+  eps 0.03    n=18 ticks   14529 err 0.00025 cap-hit 1.00
+  delta 0.05    n=18 ticks    4482 err 0.00049 cap-hit 0.00
+  delta 0.025   n=18 ticks    6014 err 0.00032 cap-hit 0.00
+  delta 0.0125  n=18 ticks   10415 err 0.00028 cap-hit 0.72
+  delta 0.05: err / eps-line at the same ticks = 0.00049 / 0.00087 = 0.56
+  delta 0.025: err / eps-line at the same ticks = 0.00032 / 0.00069 = 0.46
+  delta 0.0125: err / eps-line at the same ticks = 0.00028 / 0.00036 = 0.77
+  -> below (3 of 3 points at <= 0.9)
+judgement: fail

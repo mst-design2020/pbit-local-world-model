@@ -3,7 +3,7 @@
 # Start 4 workers in parallel; each claims the next free unit (mkdir is atomic), runs it, marks it done, and stops
 # taking new units after LIMIT seconds (to fit one background task). If everything stopped (e.g. a restart),
 # run "rm -rf $OUT/claim" first when no s16.py is running, then start workers again: finished episodes are skipped.
-OUT=${OUT:-/mnt/project-files/akane-research/sims/e22/s16/results_s16}; LIMIT=${LIMIT:-3000}
+OUT=${OUT:-../../runs/s16}; LIMIT=${LIMIT:-3000}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd "$(dirname "$0")"; mkdir -p "$OUT/done" "$OUT/claim" "$OUT/logs"; t0=$(date +%s)
 for r in 1 2 3 4 5 6; do for q in 1 2 3 4 5 6 7 8 9 10 11 12; do for k in block gust drift none; do

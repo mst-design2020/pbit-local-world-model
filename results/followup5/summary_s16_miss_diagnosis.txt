@@ -1,0 +1,136 @@
+== none
+  net_A1B0C0_D2    pre  n= 154 regret=0.00136  out=  0% unset= 10% set= 90% (wave   0%)  need_out=0.00 rule_stop=0.80 agree=0.94 ticks=7
+  net_A1B0C0_D2    post n= 340 regret=0.00026  out=  0% unset= 28% set= 72% (wave   0%)  need_out=0.00 rule_stop=0.72 agree=0.97 ticks=10
+  net_A1B0C0_D32   pre  n= 154 regret=0.00142  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.92 ticks=20
+  net_A1B0C0_D32   post n= 344 regret=0.00024  out=  0% unset=  2% set= 98% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.96 ticks=9
+  net_A1B0C0_D8    pre  n= 154 regret=0.00145  out=  0% unset=  9% set= 91% (wave   0%)  need_out=0.00 rule_stop=0.90 agree=0.92 ticks=18
+  net_A1B0C0_D8    post n= 344 regret=0.00025  out=  0% unset=  6% set= 94% (wave   0%)  need_out=0.00 rule_stop=0.95 agree=0.96 ticks=10
+  net_A1B0C1_D2    pre  n= 154 regret=0.00133  out=  0% unset=  3% set= 97% (wave   0%)  need_out=0.00 rule_stop=0.94 agree=0.95 ticks=5
+  net_A1B0C1_D2    post n= 332 regret=0.00029  out=  0% unset= 10% set= 90% (wave   0%)  need_out=0.00 rule_stop=0.86 agree=0.97 ticks=7
+  net_A1B0C1_D32   pre  n= 154 regret=0.00140  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.93 ticks=17
+  net_A1B0C1_D32   post n= 340 regret=0.00025  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.96 ticks=8
+  net_A1B0C1_D8    pre  n= 154 regret=0.00136  out=  0% unset=  1% set= 99% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.95 ticks=12
+  net_A1B0C1_D8    post n= 338 regret=0.00027  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.97 ticks=8
+  net_A1B1C0_D2    pre  n= 154 regret=0.00136  out= 12% unset=  8% set= 80% (wave   0%)  need_out=0.19 rule_stop=0.81 agree=0.94 ticks=7
+  net_A1B1C0_D2    post n= 340 regret=0.00026  out= 18% unset= 18% set= 64% (wave   4%)  need_out=0.13 rule_stop=0.73 agree=0.97 ticks=10
+  net_A1B1C0_D32   pre  n= 154 regret=0.00143  out= 11% unset=  0% set= 89% (wave   1%)  need_out=0.19 rule_stop=0.99 agree=0.92 ticks=20
+  net_A1B1C0_D32   post n= 344 regret=0.00025  out= 19% unset=  1% set= 80% (wave   3%)  need_out=0.16 rule_stop=0.99 agree=0.97 ticks=9
+  net_A1B1C0_D8    pre  n= 154 regret=0.00145  out= 10% unset=  8% set= 81% (wave   1%)  need_out=0.18 rule_stop=0.91 agree=0.92 ticks=17
+  net_A1B1C0_D8    post n= 344 regret=0.00025  out= 18% unset=  4% set= 78% (wave   3%)  need_out=0.14 rule_stop=0.96 agree=0.97 ticks=11
+  net_A1B1C1_D2    pre  n= 154 regret=0.00133  out= 12% unset=  2% set= 86% (wave   0%)  need_out=0.19 rule_stop=0.94 agree=0.95 ticks=5
+  net_A1B1C1_D2    post n= 332 regret=0.00030  out= 17% unset=  7% set= 76% (wave   2%)  need_out=0.15 rule_stop=0.87 agree=0.97 ticks=7
+  net_A1B1C1_D32   pre  n= 154 regret=0.00140  out= 11% unset=  0% set= 89% (wave   0%)  need_out=0.19 rule_stop=1.00 agree=0.94 ticks=12
+  net_A1B1C1_D32   post n= 340 regret=0.00025  out= 19% unset=  0% set= 81% (wave   3%)  need_out=0.14 rule_stop=1.00 agree=0.97 ticks=10
+  net_A1B1C1_D8    pre  n= 154 regret=0.00136  out= 11% unset=  1% set= 87% (wave   0%)  need_out=0.18 rule_stop=0.99 agree=0.95 ticks=11
+  net_A1B1C1_D8    post n= 338 regret=0.00027  out= 19% unset=  0% set= 81% (wave   2%)  need_out=0.13 rule_stop=0.99 agree=0.97 ticks=8
+== block
+  net_A1B0C0_D2    pre  n= 154 regret=0.00155  out=  0% unset=  9% set= 91% (wave   0%)  need_out=0.00 rule_stop=0.80 agree=0.86 ticks=7
+  net_A1B0C0_D2    flag n=  45 regret=0.01141  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.67 ticks=32
+  net_A1B0C0_D2    post n= 315 regret=0.00110  out=  0% unset= 92% set=  8% (wave   0%)  need_out=0.00 rule_stop=0.22 agree=0.88 ticks=25
+  net_A1B0C0_D32   pre  n= 154 regret=0.00156  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.86 ticks=21
+  net_A1B0C0_D32   flag n=  47 regret=0.00058  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.94 ticks=512
+  net_A1B0C0_D32   post n= 287 regret=0.00028  out=  0% unset=  4% set= 96% (wave   0%)  need_out=0.00 rule_stop=0.76 agree=0.90 ticks=147
+  net_A1B0C0_D8    pre  n= 154 regret=0.00159  out=  0% unset=  7% set= 93% (wave   0%)  need_out=0.00 rule_stop=0.89 agree=0.86 ticks=18
+  net_A1B0C0_D8    flag n=  44 regret=0.00180  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.89 ticks=128
+  net_A1B0C0_D8    post n= 293 regret=0.00038  out=  0% unset= 45% set= 55% (wave   0%)  need_out=0.00 rule_stop=0.50 agree=0.90 ticks=68
+  net_A1B0C1_D2    pre  n= 154 regret=0.00157  out=  0% unset=  3% set= 97% (wave   0%)  need_out=0.00 rule_stop=0.92 agree=0.86 ticks=5
+  net_A1B0C1_D2    flag n=  46 regret=0.01109  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.70 ticks=32
+  net_A1B0C1_D2    post n= 312 regret=0.00091  out=  0% unset= 89% set= 11% (wave   0%)  need_out=0.00 rule_stop=0.29 agree=0.89 ticks=24
+  net_A1B0C1_D32   pre  n= 154 regret=0.00159  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.86 ticks=15
+  net_A1B0C1_D32   flag n=  45 regret=0.00076  out=  0% unset=  2% set= 98% (wave   0%)  need_out=0.00 rule_stop=0.96 agree=0.96 ticks=357
+  net_A1B0C1_D32   post n= 281 regret=0.00021  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.98 agree=0.89 ticks=113
+  net_A1B0C1_D8    pre  n= 154 regret=0.00159  out=  0% unset=  1% set= 99% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.86 ticks=12
+  net_A1B0C1_D8    flag n=  44 regret=0.00193  out=  0% unset= 84% set= 16% (wave   0%)  need_out=0.00 rule_stop=0.11 agree=0.86 ticks=128
+  net_A1B0C1_D8    post n= 289 regret=0.00039  out=  0% unset=  5% set= 95% (wave   0%)  need_out=0.00 rule_stop=0.82 agree=0.91 ticks=58
+  net_A1B1C0_D2    pre  n= 154 regret=0.00155  out= 13% unset=  6% set= 80% (wave   0%)  need_out=0.18 rule_stop=0.81 agree=0.86 ticks=7
+  net_A1B1C0_D2    flag n=  46 regret=0.01169  out=  3% unset= 97% set=  0% (wave   0%)  need_out=0.14 rule_stop=0.00 agree=0.65 ticks=32
+  net_A1B1C0_D2    post n= 314 regret=0.00121  out= 10% unset= 85% set=  5% (wave   0%)  need_out=0.10 rule_stop=0.22 agree=0.88 ticks=25
+  net_A1B1C0_D32   pre  n= 154 regret=0.00157  out= 13% unset=  0% set= 87% (wave   0%)  need_out=0.18 rule_stop=0.99 agree=0.86 ticks=21
+  net_A1B1C0_D32   flag n=  47 regret=0.00060  out= 21% unset= 73% set=  6% (wave   0%)  need_out=0.08 rule_stop=0.04 agree=0.94 ticks=511
+  net_A1B1C0_D32   post n= 287 regret=0.00024  out= 24% unset=  0% set= 75% (wave   0%)  need_out=0.16 rule_stop=0.97 agree=0.89 ticks=50
+  net_A1B1C0_D8    pre  n= 154 regret=0.00159  out= 13% unset=  4% set= 82% (wave   0%)  need_out=0.17 rule_stop=0.90 agree=0.86 ticks=17
+  net_A1B1C0_D8    flag n=  46 regret=0.00205  out= 13% unset= 87% set=  0% (wave   0%)  need_out=0.06 rule_stop=0.00 agree=0.85 ticks=128
+  net_A1B1C0_D8    post n= 296 regret=0.00031  out= 16% unset= 45% set= 39% (wave   0%)  need_out=0.10 rule_stop=0.54 agree=0.90 ticks=63
+  net_A1B1C1_D2    pre  n= 154 regret=0.00157  out= 14% unset=  2% set= 83% (wave   0%)  need_out=0.18 rule_stop=0.93 agree=0.86 ticks=5
+  net_A1B1C1_D2    flag n=  49 regret=0.01048  out=  7% unset= 93% set=  0% (wave   0%)  need_out=0.14 rule_stop=0.00 agree=0.71 ticks=32
+  net_A1B1C1_D2    post n= 306 regret=0.00109  out= 18% unset= 75% set=  7% (wave   0%)  need_out=0.12 rule_stop=0.30 agree=0.88 ticks=23
+  net_A1B1C1_D32   pre  n= 154 regret=0.00161  out= 13% unset=  0% set= 87% (wave   0%)  need_out=0.18 rule_stop=1.00 agree=0.86 ticks=12
+  net_A1B1C1_D32   flag n=  43 regret=0.00073  out= 21% unset=  0% set= 79% (wave   0%)  need_out=0.07 rule_stop=1.00 agree=0.95 ticks=341
+  net_A1B1C1_D32   post n= 283 regret=0.00024  out= 31% unset=  0% set= 69% (wave   0%)  need_out=0.12 rule_stop=1.00 agree=0.92 ticks=52
+  net_A1B1C1_D8    pre  n= 154 regret=0.00159  out= 14% unset=  1% set= 85% (wave   1%)  need_out=0.18 rule_stop=0.99 agree=0.86 ticks=11
+  net_A1B1C1_D8    flag n=  44 regret=0.00213  out=  8% unset= 68% set= 24% (wave   0%)  need_out=0.07 rule_stop=0.20 agree=0.86 ticks=127
+  net_A1B1C1_D8    post n= 289 regret=0.00040  out= 27% unset=  3% set= 70% (wave   0%)  need_out=0.11 rule_stop=0.87 agree=0.91 ticks=53
+== gust
+  net_A1B0C0_D2    pre  n= 154 regret=0.00147  out=  0% unset= 11% set= 89% (wave   0%)  need_out=0.00 rule_stop=0.80 agree=0.92 ticks=7
+  net_A1B0C0_D2    flag n=  25 regret=0.00139  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.96 ticks=32
+  net_A1B0C0_D2    post n= 359 regret=0.00063  out=  0% unset= 39% set= 61% (wave   0%)  need_out=0.00 rule_stop=0.52 agree=0.96 ticks=17
+  net_A1B0C0_D32   pre  n= 154 regret=0.00149  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.92 ticks=20
+  net_A1B0C0_D32   flag n=  25 regret=0.00062  out=  0% unset= 28% set= 72% (wave   0%)  need_out=0.00 rule_stop=0.84 agree=0.96 ticks=338
+  net_A1B0C0_D32   post n= 359 regret=0.00052  out=  0% unset=  2% set= 98% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.96 ticks=7
+  net_A1B0C0_D8    pre  n= 154 regret=0.00150  out=  0% unset=  5% set= 95% (wave   0%)  need_out=0.00 rule_stop=0.90 agree=0.92 ticks=18
+  net_A1B0C0_D8    flag n=  25 regret=0.00056  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.96 ticks=128
+  net_A1B0C0_D8    post n= 359 regret=0.00053  out=  0% unset=  9% set= 91% (wave   0%)  need_out=0.00 rule_stop=0.91 agree=0.96 ticks=17
+  net_A1B0C1_D2    pre  n= 154 regret=0.00144  out=  0% unset=  4% set= 96% (wave   0%)  need_out=0.00 rule_stop=0.92 agree=0.93 ticks=5
+  net_A1B0C1_D2    flag n=  23 regret=0.00155  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=0.96 ticks=32
+  net_A1B0C1_D2    post n= 354 regret=0.00066  out=  0% unset= 23% set= 77% (wave   0%)  need_out=0.00 rule_stop=0.67 agree=0.95 ticks=15
+  net_A1B0C1_D32   pre  n= 154 regret=0.00147  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.93 ticks=17
+  net_A1B0C1_D32   flag n=  25 regret=0.00070  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.96 ticks=233
+  net_A1B0C1_D32   post n= 360 regret=0.00068  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.96 ticks=10
+  net_A1B0C1_D8    pre  n= 154 regret=0.00148  out=  0% unset=  1% set= 99% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.92 ticks=12
+  net_A1B0C1_D8    flag n=  26 regret=0.00064  out=  0% unset=  3% set= 97% (wave   0%)  need_out=0.00 rule_stop=0.92 agree=0.96 ticks=111
+  net_A1B0C1_D8    post n= 352 regret=0.00059  out=  0% unset=  5% set= 95% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.96 ticks=15
+  net_A1B1C0_D2    pre  n= 154 regret=0.00147  out= 12% unset=  8% set= 80% (wave   0%)  need_out=0.18 rule_stop=0.81 agree=0.92 ticks=7
+  net_A1B1C0_D2    flag n=  25 regret=0.00130  out=  7% unset= 93% set=  0% (wave   0%)  need_out=0.16 rule_stop=0.00 agree=0.96 ticks=32
+  net_A1B1C0_D2    post n= 359 regret=0.00061  out= 17% unset= 34% set= 49% (wave   1%)  need_out=0.16 rule_stop=0.53 agree=0.96 ticks=17
+  net_A1B1C0_D32   pre  n= 154 regret=0.00149  out= 11% unset=  0% set= 89% (wave   0%)  need_out=0.17 rule_stop=0.99 agree=0.92 ticks=20
+  net_A1B1C0_D32   flag n=  25 regret=0.00054  out=  3% unset= 44% set= 53% (wave   0%)  need_out=0.07 rule_stop=0.80 agree=0.96 ticks=346
+  net_A1B1C0_D32   post n= 359 regret=0.00052  out= 23% unset=  2% set= 75% (wave   2%)  need_out=0.20 rule_stop=1.00 agree=0.96 ticks=8
+  net_A1B1C0_D8    pre  n= 154 regret=0.00151  out= 10% unset=  4% set= 86% (wave   0%)  need_out=0.17 rule_stop=0.91 agree=0.92 ticks=17
+  net_A1B1C0_D8    flag n=  25 regret=0.00078  out=  2% unset= 98% set=  0% (wave   0%)  need_out=0.06 rule_stop=0.00 agree=0.96 ticks=128
+  net_A1B1C0_D8    post n= 359 regret=0.00054  out= 22% unset=  9% set= 69% (wave   2%)  need_out=0.17 rule_stop=0.91 agree=0.96 ticks=18
+  net_A1B1C1_D2    pre  n= 154 regret=0.00145  out= 12% unset=  3% set= 85% (wave   0%)  need_out=0.18 rule_stop=0.93 agree=0.93 ticks=5
+  net_A1B1C1_D2    flag n=  25 regret=0.00133  out= 15% unset= 85% set=  0% (wave   0%)  need_out=0.17 rule_stop=0.00 agree=0.96 ticks=32
+  net_A1B1C1_D2    post n= 357 regret=0.00067  out= 16% unset= 25% set= 59% (wave   2%)  need_out=0.16 rule_stop=0.67 agree=0.95 ticks=14
+  net_A1B1C1_D32   pre  n= 154 regret=0.00151  out= 11% unset=  0% set= 89% (wave   0%)  need_out=0.18 rule_stop=1.00 agree=0.92 ticks=13
+  net_A1B1C1_D32   flag n=  25 regret=0.00064  out=  9% unset=  0% set= 91% (wave   0%)  need_out=0.06 rule_stop=1.00 agree=0.96 ticks=228
+  net_A1B1C1_D32   post n= 353 regret=0.00056  out= 20% unset=  0% set= 80% (wave   2%)  need_out=0.18 rule_stop=1.00 agree=0.96 ticks=12
+  net_A1B1C1_D8    pre  n= 154 regret=0.00147  out= 11% unset=  1% set= 88% (wave   0%)  need_out=0.18 rule_stop=0.99 agree=0.92 ticks=10
+  net_A1B1C1_D8    flag n=  25 regret=0.00063  out=  2% unset= 30% set= 69% (wave   0%)  need_out=0.07 rule_stop=0.84 agree=0.96 ticks=111
+  net_A1B1C1_D8    post n= 363 regret=0.00066  out= 15% unset=  0% set= 85% (wave   1%)  need_out=0.17 rule_stop=0.99 agree=0.96 ticks=14
+== drift
+  net_A1B0C0_D2    pre  n= 154 regret=0.00125  out=  0% unset=  9% set= 91% (wave   0%)  need_out=0.00 rule_stop=0.80 agree=0.94 ticks=7
+  net_A1B0C0_D2    flag n=   2 regret=0.00061  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=1.00 ticks=32
+  net_A1B0C0_D2    post n= 330 regret=0.00045  out=  0% unset= 45% set= 55% (wave   0%)  need_out=0.00 rule_stop=0.65 agree=0.92 ticks=13
+  net_A1B0C0_D32   pre  n= 154 regret=0.00127  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.93 ticks=20
+  net_A1B0C0_D32   flag n=   2 regret=0.00004  out=  0% unset= 10% set= 90% (wave   0%)  need_out=0.00 rule_stop=0.50 agree=1.00 ticks=411
+  net_A1B0C0_D32   post n= 328 regret=0.00039  out=  0% unset=  3% set= 97% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.92 ticks=10
+  net_A1B0C0_D8    pre  n= 154 regret=0.00129  out=  0% unset=  5% set= 95% (wave   0%)  need_out=0.00 rule_stop=0.90 agree=0.93 ticks=18
+  net_A1B0C0_D8    flag n=   2 regret=0.00049  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=1.00 ticks=128
+  net_A1B0C0_D8    post n= 328 regret=0.00041  out=  0% unset= 18% set= 82% (wave   0%)  need_out=0.00 rule_stop=0.94 agree=0.93 ticks=13
+  net_A1B0C1_D2    pre  n= 154 regret=0.00123  out=  0% unset=  3% set= 97% (wave   0%)  need_out=0.00 rule_stop=0.93 agree=0.94 ticks=5
+  net_A1B0C1_D2    flag n=   2 regret=0.00061  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.00 rule_stop=0.00 agree=1.00 ticks=32
+  net_A1B0C1_D2    post n= 328 regret=0.00047  out=  0% unset= 24% set= 76% (wave   0%)  need_out=0.00 rule_stop=0.79 agree=0.93 ticks=10
+  net_A1B0C1_D32   pre  n= 154 regret=0.00127  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.94 ticks=17
+  net_A1B0C1_D32   flag n=   2 regret=0.00048  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=1.00 ticks=198
+  net_A1B0C1_D32   post n= 333 regret=0.00043  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=1.00 agree=0.93 ticks=8
+  net_A1B0C1_D8    pre  n= 154 regret=0.00127  out=  0% unset=  1% set= 99% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.93 ticks=12
+  net_A1B0C1_D8    flag n=   2 regret=0.00067  out=  0% unset= 38% set= 62% (wave   0%)  need_out=0.00 rule_stop=0.50 agree=1.00 ticks=111
+  net_A1B0C1_D8    post n= 328 regret=0.00044  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.00 rule_stop=0.99 agree=0.93 ticks=9
+  net_A1B1C0_D2    pre  n= 154 regret=0.00125  out= 13% unset=  8% set= 80% (wave   0%)  need_out=0.17 rule_stop=0.81 agree=0.94 ticks=7
+  net_A1B1C0_D2    flag n=   2 regret=0.00061  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.07 rule_stop=0.00 agree=1.00 ticks=32
+  net_A1B1C0_D2    post n= 330 regret=0.00045  out= 10% unset= 40% set= 50% (wave   2%)  need_out=0.12 rule_stop=0.66 agree=0.92 ticks=12
+  net_A1B1C0_D32   pre  n= 154 regret=0.00128  out= 12% unset=  0% set= 87% (wave   1%)  need_out=0.17 rule_stop=0.99 agree=0.93 ticks=20
+  net_A1B1C0_D32   flag n=   2 regret=0.00004  out= 12% unset=  0% set= 88% (wave   0%)  need_out=0.05 rule_stop=0.50 agree=1.00 ticks=411
+  net_A1B1C0_D32   post n= 328 regret=0.00040  out= 10% unset=  3% set= 87% (wave   2%)  need_out=0.14 rule_stop=0.99 agree=0.92 ticks=9
+  net_A1B1C0_D8    pre  n= 154 regret=0.00129  out= 12% unset=  4% set= 84% (wave   0%)  need_out=0.17 rule_stop=0.91 agree=0.94 ticks=17
+  net_A1B1C0_D8    flag n=   2 regret=0.00049  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.04 rule_stop=0.00 agree=1.00 ticks=128
+  net_A1B1C0_D8    post n= 333 regret=0.00042  out= 10% unset= 17% set= 73% (wave   2%)  need_out=0.13 rule_stop=0.93 agree=0.93 ticks=13
+  net_A1B1C1_D2    pre  n= 154 regret=0.00123  out= 13% unset=  2% set= 84% (wave   0%)  need_out=0.17 rule_stop=0.94 agree=0.94 ticks=5
+  net_A1B1C1_D2    flag n=   2 regret=0.00062  out=  0% unset=100% set=  0% (wave   0%)  need_out=0.07 rule_stop=0.00 agree=1.00 ticks=32
+  net_A1B1C1_D2    post n= 328 regret=0.00047  out=  9% unset= 20% set= 71% (wave   2%)  need_out=0.14 rule_stop=0.82 agree=0.93 ticks=9
+  net_A1B1C1_D32   pre  n= 154 regret=0.00129  out= 12% unset=  0% set= 88% (wave   0%)  need_out=0.18 rule_stop=1.00 agree=0.93 ticks=12
+  net_A1B1C1_D32   flag n=   2 regret=0.00161  out=  0% unset=  0% set=100% (wave   0%)  need_out=0.04 rule_stop=1.00 agree=0.50 ticks=198
+  net_A1B1C1_D32   post n= 328 regret=0.00044  out= 10% unset=  0% set= 90% (wave   2%)  need_out=0.14 rule_stop=1.00 agree=0.93 ticks=11
+  net_A1B1C1_D8    pre  n= 154 regret=0.00127  out= 12% unset=  1% set= 87% (wave   1%)  need_out=0.17 rule_stop=0.99 agree=0.93 ticks=10
+  net_A1B1C1_D8    flag n=   2 regret=0.00067  out=  0% unset= 38% set= 62% (wave   0%)  need_out=0.05 rule_stop=0.50 agree=1.00 ticks=111
+  net_A1B1C1_D8    post n= 328 regret=0.00045  out=  9% unset=  0% set= 91% (wave   2%)  need_out=0.12 rule_stop=0.99 agree=0.93 ticks=10

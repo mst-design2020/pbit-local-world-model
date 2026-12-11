@@ -1,6 +1,6 @@
 #!/bin/bash
 # 12-10: where the planning error sits (diag), network agents with warm start only, maps 1-3, problems 1-4, 2 repeats, 4 kinds.
-OUT=${OUT:-/home/user/s16_diag}
+OUT=${OUT:-../../runs/s16_diag}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 cd "$(dirname "$0")"; mkdir -p "$OUT"
 for r in 1 2 3; do for q in 1 2 3 4; do echo "$r $q"; done; done | xargs -P 4 -n 2 sh -c \

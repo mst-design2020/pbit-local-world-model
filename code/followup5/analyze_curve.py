@@ -12,10 +12,12 @@ def point(size, ag):
                 if os.path.exists(f) and not any(x[0] == (r, q) for x in xs):
                     e = json.load(open(f)); k0 = e['change']['step']
                     xs.append(((r, q), float(np.mean([x['err'] for x in e['log'][:k0]])), e['ticks_total'], e['warm_ticks'] >= CAP[size]))
+    if not xs: return 0, np.nan, np.nan, np.nan
     return len(xs), np.mean([x[1] for x in xs]), np.mean([x[2] for x in xs]), np.mean([x[3] for x in xs])
 ok_all = True
 for size in (16, 24):
     E = [(p,) + point(size, a) for a, p in EPS]; Dl = [(p,) + point(size, a) for a, p in DEL]
+    if min(e[1] for e in E + Dl) == 0: print(f'== {size}x{size}: no data, skipped'); ok_all = False; continue
     print(f'== {size}x{size}')
     for name, pts in (('eps', E), ('delta', Dl)):
         for p, n, err, tt, cap in pts: print(f'  {name} {p:<7} n={n:2d} ticks {tt:7.0f} err {err:.5f} cap-hit {cap:.2f}')

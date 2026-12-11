@@ -1,0 +1,177 @@
+episodes 672
+
+== per agent x kind: mean err before / flag step / +1 / +2 / +3, ticks_total, warm, deadline-cut steps, Bellman residual before
+-- none
+/home/user/pbit-local-world-model/code/followup5/analyze17.py:27: RuntimeWarning: Mean of empty slice
+  m = lambda key: np.nanmean([x[key] for x in R]) if R else np.nan
+clock_q_2              n=  6 pre 0.00064 f0 nan f1 nan f2 nan f3 nan tt    3782 warm   3147 dl 0.000 bres 0.00174 lt 0.0000
+clock_q_8              n=  6 pre 0.00059 f0 nan f1 nan f2 nan f3 nan tt    5729 warm   3147 dl 0.000 bres 0.00164 lt 0.0000
+cur_B0C0_D2            n=  6 pre 0.00155 f0 nan f1 nan f2 nan f3 nan tt    1406 warm   1105 dl 0.437 bres 0.00395 lt 0.0000
+cur_B0C0_D8            n=  6 pre 0.00164 f0 nan f1 nan f2 nan f3 nan tt    1489 warm   1105 dl 0.113 bres 0.00385 lt 0.0000
+cur_B1C1_D2            n=  6 pre 0.00152 f0 nan f1 nan f2 nan f3 nan tt    1284 warm   1105 dl 0.186 bres 0.00399 lt 0.0000
+cur_B1C1_D8            n=  6 pre 0.00155 f0 nan f1 nan f2 nan f3 nan tt    1402 warm   1105 dl 0.008 bres 0.00390 lt 0.0000
+cur_q_B0C0_D2          n=  6 pre 0.00154 f0 nan f1 nan f2 nan f3 nan tt    1406 warm   1105 dl 0.437 bres 0.00396 lt 0.0000
+cur_q_B0C0_D8          n=  6 pre 0.00157 f0 nan f1 nan f2 nan f3 nan tt    1489 warm   1105 dl 0.113 bres 0.00385 lt 0.0000
+cur_q_B1C1_D2          n=  6 pre 0.00165 f0 nan f1 nan f2 nan f3 nan tt    1287 warm   1105 dl 0.170 bres 0.00398 lt 0.0001
+cur_q_B1C1_D8          n=  6 pre 0.00153 f0 nan f1 nan f2 nan f3 nan tt    1402 warm   1105 dl 0.008 bres 0.00390 lt 0.0000
+e01_q_B0C0_D2          n=  6 pre 0.00054 f0 nan f1 nan f2 nan f3 nan tt    3343 warm   3044 dl 0.405 bres 0.00184 lt 0.0000
+e01_q_B0C0_D8          n=  6 pre 0.00045 f0 nan f1 nan f2 nan f3 nan tt    4084 warm   3044 dl 0.357 bres 0.00180 lt 0.0000
+e01_q_B1C1_D2          n=  6 pre 0.00055 f0 nan f1 nan f2 nan f3 nan tt    3289 warm   3044 dl 0.168 bres 0.00184 lt 0.0000
+e01_q_B1C1_D8          n=  6 pre 0.00053 f0 nan f1 nan f2 nan f3 nan tt    3568 warm   3044 dl 0.015 bres 0.00182 lt 0.0000
+res_B0C0_D2            n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3239 warm   3147 dl 0.100 bres 0.00177 lt 0.0000
+res_B0C0_D8            n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3294 warm   3147 dl 0.029 bres 0.00176 lt 0.0000
+res_B1C1_D2            n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3226 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+res_B1C1_D8            n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3234 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+res_q_B0C0_D2          n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3240 warm   3147 dl 0.100 bres 0.00177 lt 0.0000
+res_q_B0C0_D8          n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3295 warm   3147 dl 0.029 bres 0.00176 lt 0.0000
+res_q_B1C1_D2          n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3226 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+res_q_B1C1_D8          n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3234 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+res_qb_B0C0_D2         n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3240 warm   3147 dl 0.100 bres 0.00177 lt 0.0000
+res_qb_B0C0_D8         n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3295 warm   3147 dl 0.029 bres 0.00176 lt 0.0000
+res_qb_B1C1_D2         n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3226 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+res_qb_B1C1_D8         n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3234 warm   3147 dl 0.000 bres 0.00177 lt 0.0000
+vi_model               n=  6 pre 0.00000 f0 nan f1 nan f2 nan f3 nan tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+vi_true                n=  6 pre 0.00015 f0 nan f1 nan f2 nan f3 nan tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+-- block
+clock_q_2              n=  6 pre 0.00054 f0 0.00435 f1 0.00050 f2 0.00077 f3 0.00162 tt    3963 warm   3147 dl 0.000 bres 0.00171 lt 0.0001
+clock_q_8              n=  6 pre 0.00079 f0 0.00242 f1 0.00049 f2 0.00120 f3 0.00078 tt    6518 warm   3147 dl 0.000 bres 0.00168 lt 0.0003
+cur_B0C0_D2            n=  6 pre 0.00143 f0 0.02043 f1 0.00813 f2 0.00463 f3 0.01203 tt    1614 warm   1105 dl 0.651 bres 0.00379 lt 0.0009
+cur_B0C0_D8            n=  6 pre 0.00149 f0 0.00354 f1 0.00072 f2 0.00163 f3 0.00103 tt    2690 warm   1105 dl 0.494 bres 0.00370 lt 0.0001
+cur_B1C1_D2            n=  6 pre 0.00150 f0 0.02377 f1 0.00940 f2 0.00601 f3 0.00519 tt    1550 warm   1105 dl 0.558 bres 0.00382 lt 0.0010
+cur_B1C1_D8            n=  6 pre 0.00144 f0 0.00274 f1 0.00138 f2 0.00183 f3 0.00133 tt    2300 warm   1105 dl 0.156 bres 0.00374 lt 0.0001
+cur_q_B0C0_D2          n=  6 pre 0.00141 f0 0.00389 f1 0.00305 f2 0.00260 f3 0.00511 tt    1593 warm   1105 dl 0.680 bres 0.00379 lt 0.0001
+cur_q_B0C0_D8          n=  6 pre 0.00142 f0 0.00212 f1 0.00095 f2 0.00051 f3 0.00061 tt    2637 warm   1105 dl 0.493 bres 0.00370 lt 0.0000
+cur_q_B1C1_D2          n=  6 pre 0.00155 f0 0.00625 f1 0.00865 f2 0.00182 f3 0.00516 tt    1582 warm   1105 dl 0.577 bres 0.00382 lt 0.0004
+cur_q_B1C1_D8          n=  6 pre 0.00141 f0 0.00191 f1 0.00115 f2 0.00102 f3 0.00135 tt    2277 warm   1105 dl 0.170 bres 0.00374 lt 0.0001
+e01_q_B0C0_D2          n=  6 pre 0.00057 f0 0.00259 f1 0.00545 f2 0.00718 f3 0.00414 tt    3647 warm   3044 dl 0.745 bres 0.00176 lt 0.0004
+e01_q_B0C0_D8          n=  6 pre 0.00050 f0 0.00295 f1 0.00137 f2 0.00174 f3 0.00049 tt    5356 warm   3044 dl 0.716 bres 0.00171 lt 0.0003
+e01_q_B1C1_D2          n=  6 pre 0.00058 f0 0.00205 f1 0.00543 f2 0.00733 f3 0.00400 tt    3594 warm   3044 dl 0.682 bres 0.00176 lt 0.0004
+e01_q_B1C1_D8          n=  6 pre 0.00045 f0 0.00323 f1 0.00081 f2 0.00132 f3 0.00069 tt    4749 warm   3044 dl 0.303 bres 0.00175 lt 0.0004
+res_B0C0_D2            n=  6 pre 0.00062 f0 0.01600 f1 0.00408 f2 0.00598 f3 0.00331 tt    3589 warm   3147 dl 0.571 bres 0.00171 lt 0.0008
+res_B0C0_D8            n=  6 pre 0.00062 f0 0.00630 f1 0.00535 f2 0.00144 f3 0.00056 tt    5031 warm   3147 dl 0.575 bres 0.00170 lt 0.0003
+res_B1C1_D2            n=  6 pre 0.00063 f0 0.01605 f1 0.00442 f2 0.00613 f3 0.00279 tt    3544 warm   3147 dl 0.510 bres 0.00171 lt 0.0009
+res_B1C1_D8            n=  6 pre 0.00063 f0 0.00471 f1 0.00586 f2 0.00717 f3 0.00631 tt    4563 warm   3147 dl 0.057 bres 0.00171 lt 0.0007
+res_q_B0C0_D2          n=  6 pre 0.00050 f0 0.01111 f1 0.00904 f2 0.01180 f3 0.01259 tt    3643 warm   3147 dl 0.594 bres 0.00171 lt 0.0008
+res_q_B0C0_D8          n=  6 pre 0.00050 f0 0.00752 f1 0.00505 f2 0.00144 f3 0.00041 tt    4754 warm   3147 dl 0.527 bres 0.00170 lt 0.0003
+res_q_B1C1_D2          n=  6 pre 0.00050 f0 0.01056 f1 0.00912 f2 0.01234 f3 0.01249 tt    3598 warm   3147 dl 0.535 bres 0.00171 lt 0.0010
+res_q_B1C1_D8          n=  6 pre 0.00050 f0 0.00822 f1 0.00563 f2 0.00078 f3 0.00062 tt    4380 warm   3147 dl 0.051 bres 0.00171 lt 0.0004
+res_qb_B0C0_D2         n=  6 pre 0.00050 f0 0.00285 f1 0.00399 f2 0.00548 f3 0.00298 tt    3953 warm   3147 dl 0.548 bres 0.00171 lt 0.0006
+res_qb_B0C0_D8         n=  6 pre 0.00050 f0 0.01767 f1 0.00267 f2 0.00047 f3 0.00020 tt    6148 warm   3147 dl 0.429 bres 0.00170 lt 0.0006
+res_qb_B1C1_D2         n=  6 pre 0.00050 f0 0.00530 f1 0.00664 f2 0.00361 f3 0.00206 tt    3883 warm   3147 dl 0.466 bres 0.00171 lt 0.0006
+res_qb_B1C1_D8         n=  6 pre 0.00050 f0 0.00574 f1 0.00550 f2 0.00026 f3 0.00031 tt    5644 warm   3147 dl 0.045 bres 0.00171 lt 0.0003
+vi_model               n=  6 pre 0.00000 f0 0.00000 f1 0.00000 f2 0.00000 f3 0.00000 tt       0 warm      0 dl 0.000 bres nan lt 0.0002
+vi_true                n=  6 pre 0.00014 f0 0.01249 f1 0.01128 f2 0.00512 f3 0.00504 tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+-- gust
+clock_q_2              n=  6 pre 0.00051 f0 0.00027 f1 0.00027 f2 0.00028 f3 0.00281 tt    3734 warm   3147 dl 0.000 bres 0.00160 lt 0.0020
+clock_q_8              n=  6 pre 0.00048 f0 0.00026 f1 0.00026 f2 0.00026 f3 0.00279 tt    5302 warm   3147 dl 0.000 bres 0.00155 lt 0.0016
+cur_B0C0_D2            n=  6 pre 0.00173 f0 0.00189 f1 0.00362 f2 0.00350 f3 0.00231 tt    1410 warm   1105 dl 0.416 bres 0.00365 lt 0.0017
+cur_B0C0_D8            n=  6 pre 0.00176 f0 0.00210 f1 0.00149 f2 0.00133 f3 0.00039 tt    1629 warm   1105 dl 0.175 bres 0.00355 lt 0.0017
+cur_B1C1_D2            n=  6 pre 0.00170 f0 0.00231 f1 0.00292 f2 0.00334 f3 0.00250 tt    1322 warm   1105 dl 0.253 bres 0.00368 lt 0.0017
+cur_B1C1_D8            n=  6 pre 0.00170 f0 0.00179 f1 0.00157 f2 0.00180 f3 0.00225 tt    1473 warm   1105 dl 0.015 bres 0.00361 lt 0.0021
+cur_q_B0C0_D2          n=  6 pre 0.00175 f0 0.00352 f1 0.00264 f2 0.00187 f3 0.00224 tt    1410 warm   1105 dl 0.416 bres 0.00365 lt 0.0017
+cur_q_B0C0_D8          n=  6 pre 0.00173 f0 0.00177 f1 0.00147 f2 0.00113 f3 0.00039 tt    1629 warm   1105 dl 0.175 bres 0.00355 lt 0.0017
+cur_q_B1C1_D2          n=  6 pre 0.00178 f0 0.00227 f1 0.00262 f2 0.00166 f3 0.00232 tt    1320 warm   1105 dl 0.266 bres 0.00368 lt 0.0017
+cur_q_B1C1_D8          n=  6 pre 0.00170 f0 0.00210 f1 0.00164 f2 0.00189 f3 0.00225 tt    1479 warm   1105 dl 0.015 bres 0.00361 lt 0.0021
+e01_q_B0C0_D2          n=  6 pre 0.00052 f0 0.00035 f1 0.00025 f2 0.00027 f3 0.00288 tt    3361 warm   3044 dl 0.532 bres 0.00165 lt 0.0016
+e01_q_B0C0_D8          n=  6 pre 0.00040 f0 0.00061 f1 0.00002 f2 0.00002 f3 0.00001 tt    4172 warm   3044 dl 0.484 bres 0.00160 lt 0.0016
+e01_q_B1C1_D2          n=  6 pre 0.00052 f0 0.00035 f1 0.00025 f2 0.00027 f3 0.00288 tt    3329 warm   3044 dl 0.376 bres 0.00165 lt 0.0016
+e01_q_B1C1_D8          n=  6 pre 0.00045 f0 0.00061 f1 0.00002 f2 0.00002 f3 0.00001 tt    3704 warm   3044 dl 0.023 bres 0.00163 lt 0.0016
+res_B0C0_D2            n=  6 pre 0.00054 f0 0.00027 f1 0.00027 f2 0.00028 f3 0.00281 tt    3228 warm   3147 dl 0.078 bres 0.00162 lt 0.0020
+res_B0C0_D8            n=  6 pre 0.00053 f0 0.00027 f1 0.00027 f2 0.00028 f3 0.00281 tt    3245 warm   3147 dl 0.019 bres 0.00161 lt 0.0020
+res_B1C1_D2            n=  6 pre 0.00054 f0 0.00028 f1 0.00027 f2 0.00028 f3 0.00281 tt    3207 warm   3147 dl 0.000 bres 0.00162 lt 0.0020
+res_B1C1_D8            n=  6 pre 0.00054 f0 0.00028 f1 0.00027 f2 0.00028 f3 0.00281 tt    3215 warm   3147 dl 0.000 bres 0.00162 lt 0.0020
+res_q_B0C0_D2          n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3228 warm   3147 dl 0.078 bres 0.00162 lt 0.0020
+res_q_B0C0_D8          n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3245 warm   3147 dl 0.019 bres 0.00161 lt 0.0020
+res_q_B1C1_D2          n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3207 warm   3147 dl 0.000 bres 0.00162 lt 0.0025
+res_q_B1C1_D8          n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3215 warm   3147 dl 0.000 bres 0.00162 lt 0.0020
+res_qb_B0C0_D2         n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3229 warm   3147 dl 0.059 bres 0.00162 lt 0.0020
+res_qb_B0C0_D8         n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3245 warm   3147 dl 0.019 bres 0.00161 lt 0.0020
+res_qb_B1C1_D2         n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3214 warm   3147 dl 0.000 bres 0.00162 lt 0.0020
+res_qb_B1C1_D8         n=  6 pre 0.00050 f0 0.00024 f1 0.00025 f2 0.00026 f3 0.00279 tt    3216 warm   3147 dl 0.000 bres 0.00162 lt 0.0020
+vi_model               n=  6 pre 0.00000 f0 0.00000 f1 0.00000 f2 0.00000 f3 0.00000 tt       0 warm      0 dl 0.000 bres nan lt 0.0015
+vi_true                n=  6 pre 0.00012 f0 0.00115 f1 0.00112 f2 0.00123 f3 0.00142 tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+-- drift
+clock_q_2              n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3803 warm   3147 dl 0.000 bres 0.00177 lt 0.0001
+clock_q_8              n=  6 pre 0.00063 f0 nan f1 nan f2 nan f3 nan tt    5686 warm   3147 dl 0.000 bres 0.00168 lt 0.0001
+cur_B0C0_D2            n=  6 pre 0.00151 f0 nan f1 nan f2 nan f3 nan tt    1398 warm   1105 dl 0.369 bres 0.00403 lt 0.0002
+cur_B0C0_D8            n=  6 pre 0.00156 f0 nan f1 nan f2 nan f3 nan tt    1497 warm   1105 dl 0.100 bres 0.00393 lt 0.0002
+cur_B1C1_D2            n=  6 pre 0.00149 f0 nan f1 nan f2 nan f3 nan tt    1318 warm   1105 dl 0.159 bres 0.00406 lt 0.0002
+cur_B1C1_D8            n=  6 pre 0.00154 f0 nan f1 nan f2 nan f3 nan tt    1407 warm   1105 dl 0.008 bres 0.00398 lt 0.0002
+cur_q_B0C0_D2          n=  6 pre 0.00152 f0 nan f1 nan f2 nan f3 nan tt    1399 warm   1105 dl 0.356 bres 0.00403 lt 0.0002
+cur_q_B0C0_D8          n=  6 pre 0.00151 f0 nan f1 nan f2 nan f3 nan tt    1497 warm   1105 dl 0.100 bres 0.00393 lt 0.0002
+cur_q_B1C1_D2          n=  6 pre 0.00154 f0 nan f1 nan f2 nan f3 nan tt    1318 warm   1105 dl 0.159 bres 0.00406 lt 0.0002
+cur_q_B1C1_D8          n=  6 pre 0.00149 f0 nan f1 nan f2 nan f3 nan tt    1407 warm   1105 dl 0.008 bres 0.00398 lt 0.0002
+e01_q_B0C0_D2          n=  6 pre 0.00057 f0 nan f1 nan f2 nan f3 nan tt    3400 warm   3044 dl 0.456 bres 0.00187 lt 0.0001
+e01_q_B0C0_D8          n=  6 pre 0.00046 f0 nan f1 nan f2 nan f3 nan tt    4160 warm   3044 dl 0.389 bres 0.00183 lt 0.0001
+e01_q_B1C1_D2          n=  6 pre 0.00059 f0 nan f1 nan f2 nan f3 nan tt    3298 warm   3044 dl 0.184 bres 0.00187 lt 0.0001
+e01_q_B1C1_D8          n=  6 pre 0.00053 f0 nan f1 nan f2 nan f3 nan tt    3557 warm   3044 dl 0.007 bres 0.00185 lt 0.0001
+res_B0C0_D2            n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3255 warm   3147 dl 0.132 bres 0.00179 lt 0.0001
+res_B0C0_D8            n=  6 pre 0.00061 f0 nan f1 nan f2 nan f3 nan tt    3375 warm   3147 dl 0.054 bres 0.00178 lt 0.0001
+res_B1C1_D2            n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3236 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+res_B1C1_D8            n=  6 pre 0.00062 f0 nan f1 nan f2 nan f3 nan tt    3243 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+res_q_B0C0_D2          n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3255 warm   3147 dl 0.132 bres 0.00179 lt 0.0001
+res_q_B0C0_D8          n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3375 warm   3147 dl 0.054 bres 0.00178 lt 0.0001
+res_q_B1C1_D2          n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3237 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+res_q_B1C1_D8          n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3243 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+res_qb_B0C0_D2         n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3255 warm   3147 dl 0.132 bres 0.00179 lt 0.0001
+res_qb_B0C0_D8         n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3375 warm   3147 dl 0.054 bres 0.00178 lt 0.0001
+res_qb_B1C1_D2         n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3237 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+res_qb_B1C1_D8         n=  6 pre 0.00060 f0 nan f1 nan f2 nan f3 nan tt    3243 warm   3147 dl 0.000 bres 0.00179 lt 0.0001
+vi_model               n=  6 pre 0.00000 f0 nan f1 nan f2 nan f3 nan tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+vi_true                n=  6 pre 0.00014 f0 nan f1 nan f2 nan f3 nan tt       0 warm      0 dl 0.000 bres nan lt 0.0000
+
+median err before the change, rule 1 (cur, counts), all kinds/settings: 0.000951  -> 1/10 = 0.000095
+
+== paired ratios (mean of A / mean of B), same problem and repeat; n, ratio, median difference
+-- B1C1_D2
+stop  3/1 before none:6 0.40  block:6 0.42  gust:6 0.32  drift:6 0.41
+stop  4/2 before none:6 0.38  block:6 0.32  gust:6 0.28  drift:6 0.39
+read  2/1 flag   none:-  block:6 0.26  gust:3 0.98  drift:-
+read  4/3 flag   none:-  block:6 0.66  gust:2 0.86  drift:-
+both  4/1 before none:6 0.41  block:6 0.33  gust:6 0.29  drift:6 0.40
+bank  5/4 flag   none:-  block:6 0.50  gust:2 1.00  drift:-
+bank  5/4 +1     none:-  block:6 0.73  gust:2 1.00  drift:-
+bank  5/4 +2     none:-  block:6 0.29  gust:2 1.00  drift:-
+bank  5/4 +3     none:-  block:5 0.16  gust:2 1.00  drift:-
+ticks 3/6        none:6 0.98  block:6 0.99  gust:6 0.96  drift:6 0.98
+ticks 5/4        none:6 1.00  block:6 1.08  gust:6 1.00  drift:6 1.00
+ticks 4/1        none:6 2.51  block:6 2.32  gust:6 2.43  drift:6 2.46
+-- B1C1_D8
+stop  3/1 before none:6 0.39  block:6 0.44  gust:6 0.32  drift:6 0.40
+stop  4/2 before none:6 0.41  block:6 0.35  gust:6 0.29  drift:6 0.40
+read  2/1 flag   none:-  block:6 0.70  gust:3 1.17  drift:-
+read  4/3 flag   none:-  block:6 1.75  gust:2 0.86  drift:-
+both  4/1 before none:6 0.40  block:6 0.35  gust:6 0.29  drift:6 0.39
+bank  5/4 flag   none:-  block:6 0.70  gust:2 1.00  drift:-
+bank  5/4 +1     none:-  block:6 0.98  gust:2 1.00  drift:-
+bank  5/4 +2     none:-  block:6 0.33  gust:2 1.00  drift:-
+bank  5/4 +3     none:-  block:5 0.50  gust:2 1.00  drift:-
+ticks 3/6        none:6 0.91  block:6 0.96  gust:6 0.87  drift:6 0.91
+ticks 5/4        none:6 1.00  block:6 1.29  gust:6 1.00  drift:6 1.00
+ticks 4/1        none:6 2.31  block:6 1.90  gust:6 2.18  drift:6 2.31
+-- B0C0_D2
+stop  3/1 before none:6 0.39  block:6 0.44  gust:6 0.31  drift:6 0.41
+stop  4/2 before none:6 0.41  block:6 0.35  gust:6 0.28  drift:6 0.39
+read  2/1 flag   none:-  block:6 0.19  gust:3 1.86  drift:-
+read  4/3 flag   none:-  block:6 0.69  gust:2 0.91  drift:-
+both  4/1 before none:6 0.40  block:6 0.35  gust:6 0.29  drift:6 0.40
+bank  5/4 flag   none:-  block:6 0.26  gust:2 1.00  drift:-
+bank  5/4 +1     none:-  block:6 0.44  gust:2 1.00  drift:-
+bank  5/4 +2     none:-  block:6 0.46  gust:2 1.00  drift:-
+bank  5/4 +3     none:-  block:5 0.24  gust:2 1.00  drift:-
+ticks 3/6        none:6 0.97  block:6 0.98  gust:6 0.96  drift:6 0.96
+ticks 5/4        none:6 1.00  block:6 1.09  gust:6 1.00  drift:6 1.00
+ticks 4/1        none:6 2.30  block:6 2.26  gust:6 2.29  drift:6 2.33
+-- B0C0_D8
+stop  3/1 before none:6 0.37  block:6 0.42  gust:6 0.30  drift:6 0.39
+stop  4/2 before none:6 0.40  block:6 0.35  gust:6 0.29  drift:6 0.40
+read  2/1 flag   none:-  block:6 0.60  gust:3 0.84  drift:-
+read  4/3 flag   none:-  block:6 1.19  gust:2 0.91  drift:-
+both  4/1 before none:6 0.38  block:6 0.34  gust:6 0.28  drift:6 0.38
+bank  5/4 flag   none:-  block:6 2.35  gust:2 1.00  drift:-
+bank  5/4 +1     none:-  block:6 0.53  gust:2 1.00  drift:-
+bank  5/4 +2     none:-  block:6 0.32  gust:2 1.00  drift:-
+bank  5/4 +3     none:-  block:5 0.50  gust:2 1.00  drift:-
+ticks 3/6        none:6 0.81  block:6 0.94  gust:6 0.78  drift:6 0.81
+ticks 5/4        none:6 1.00  block:6 1.29  gust:6 1.00  drift:6 1.00
+ticks 4/1        none:6 2.21  block:6 1.77  gust:6 1.99  drift:6 2.25

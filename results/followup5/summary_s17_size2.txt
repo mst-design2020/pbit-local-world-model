@@ -1,0 +1,27 @@
+== 16x16  problems 18
+cur_B1C1_D8       n=36 warm median   1175 (cap hit 0.00) total   1727 err_before 0.00256 block flag 0.00221 cut 0.077
+e01_q_B1C1_D8     n=36 warm median   3656 (cap hit 0.50) total   4362 err_before 0.00067 block flag 0.00198 cut 0.129
+e01fix_q_B1C1_D8  n=36 warm median   3656 (cap hit 0.50) total   4362 err_before 0.00067 block flag 0.00198 cut 0.129
+res_q_B1C1_D8     n=36 warm median   3498 (cap hit 0.06) total   4036 err_before 0.00079 block flag 0.00298 cut 0.025
+res_qb_B1C1_D8    n=36 warm median   3498 (cap hit 0.06) total   4378 err_before 0.00079 block flag 0.00065 cut 0.014
+== 24x24  problems 18
+cur_B1C1_D8       n=36 warm median   2420 (cap hit 0.00) total   3280 err_before 0.00122 block flag 0.00164 cut 0.042
+e01_q_B1C1_D8     n=36 warm median   9216 (cap hit 1.00) total  13083 err_before 0.00024 block flag 0.00207 cut 0.087
+e01fix_q_B1C1_D8  n=36 warm median   5512 (cap hit 0.28) total   7370 err_before 0.00032 block flag 0.00295 cut 0.062
+res_q_B1C1_D8     n=36 warm median   4481 (cap hit 0.00) total   5103 err_before 0.00044 block flag 0.00280 cut 0.000
+res_qb_B1C1_D8    n=36 warm median   4481 (cap hit 0.00) total   5879 err_before 0.00044 block flag 0.00032 cut 0.000
+== 32x32  problems 18
+cur_B1C1_D8       n=36 warm median   3393 (cap hit 0.00) total   4375 err_before 0.00079 block flag 0.00268 cut 0.018
+e01_q_B1C1_D8     n=36 warm median  16384 (cap hit 1.00) total  24186 err_before 0.00033 block flag 0.00401 cut 0.086
+e01fix_q_B1C1_D8  n=36 warm median   5344 (cap hit 0.11) total   8525 err_before 0.00047 block flag 0.00230 cut 0.029
+res_q_B1C1_D8     n=36 warm median   4632 (cap hit 0.00) total   5364 err_before 0.00045 block flag 0.00436 cut 0.000
+res_qb_B1C1_D8    n=36 warm median   4632 (cap hit 0.00) total   5699 err_before 0.00044 block flag 0.00162 cut 0.000
+
+== judgement lines (plan_size2.md)
+1 warm-up res_q 32 / 16 = 4632 / 3498 = 1.32 (line <= 2)
+2 24 res_q / e01_q_B1C1_D8: err 1.78 (<=1.25, n=33, res better in 0.24), ticks 0.39 (<=1.0)
+2 24 res_q / e01fix_q_B1C1_D8: err 1.35 (<=1.25, n=34, res better in 0.41), ticks 0.69 (<=1.0)
+2 32 res_q / e01_q_B1C1_D8: err 1.34 (<=1.25, n=33, res better in 0.36), ticks 0.22 (<=1.0)
+2 32 res_q / e01fix_q_B1C1_D8: err 0.94 (<=1.25, n=36, res better in 0.58), ticks 0.63 (<=1.0)
+3 32 res_q stops by itself (warm < cap): 1.00 (>=0.9); cut steps 0.000 (<=0.05)
+4 32 block flag step res_qb / cur: 0.00081 / 0.00268 = 0.30 (<=1, n=8)
