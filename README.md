@@ -606,12 +606,12 @@ The step limit is $H=\lceil1.5L'\rceil+2$, with $L'$ the shortest path after the
 **The agent's model.**
 - Rocks are updated from the view.
 - Wind is a per-cell belief over levels, starting from the true map. The task is therefore adaptation to changes from a known initial map, not learning the map. It is updated from where the agent was carried, using a filter with a change probability.
-  - The posterior probability that the cell changed is $c=hL_u/(hL_u+(1-h)L_b)$, where $L_b$ and $L_u$ are the likelihoods of the observed landing under the current belief and under a uniform prior.
-  - The new belief is the $c$-weighted mixture of the two posteriors.
+  - The posterior probability that the cell changed is $q=hL_u/(hL_u+(1-h)L_b)$, where $L_b$ and $L_u$ are the likelihoods of the observed landing under the current belief and under a uniform prior.
+  - The new belief is the $q$-weighted mixture of the two posteriors.
   - This is the form of the Bayes Factor Surprise of [Liakoni et al. 2021](https://arxiv.org/abs/1907.02936) (Neural Computation 33(2)); we did not derive it independently.
-  - The change rate $h$ is one number shared by all cells: $h=(\sum c+1)/(N_{\text{obs}}+|S|+2)$, where the sum and $N_{\text{obs}}$ run over all landings observed so far. Counting each cell of the given map as one unchanged observation gives $h_0=1/(|S|+2)$.
+  - The change rate $h$ is one number shared by all cells: $h=(\sum q+1)/(N_{\text{obs}}+|S|+2)$, where the sum and $N_{\text{obs}}$ run over all landings observed so far. Counting each cell of the given map as one unchanged observation gives $h_0=1/(|S|+2)$.
 - Table rows whose belief changed are replaced every step.
-- A state's averaging is reset (its averaging length goes back to $\tau_0=20$) only when $c>1/2$ at that cell or a new rock is seen. In the rest of this section this is called a reset event.
+- A state's averaging is reset (its averaging length goes back to $\tau_0=20$) only when $q>1/2$ at that cell or a new rock is seen. In the rest of this section this is called a reset event.
 
 **One agent step.**
 1. Observe, then update the tables.
@@ -838,7 +838,7 @@ Read-out: counts $\arg\max_a \mathrm{cnt}(s,a)$ (Follow-up 3), or values $\arg\m
 
 Carry-over: savings start at 0 after the warm-up. A step with a reset event may run up to $D+$savings. After each step, savings $\leftarrow\max(\text{savings}+D-\text{used},0)$.
 
-Change filter (`Belief.feel`): $c=\dfrac{hL_u}{hL_u+(1-h)L_b}$, $b'\propto(1-c)\,b\,\ell/L_b+c\,u\,\ell/L_u$, $h=(\sum c+1)/(N_{\text{obs}}+|S|+2)$. Here $\ell$ is the likelihood of the landing cell for each wind level, $u$ is uniform, and $L_b=b\cdot\ell$, $L_u=u\cdot\ell$.
+Change filter (`Belief.feel`): $q=\dfrac{hL_u}{hL_u+(1-h)L_b}$, $b'\propto(1-q)\,b\,\ell/L_b+q\,u\,\ell/L_u$, $h=(\sum q+1)/(N_{\text{obs}}+|S|+2)$. Here $\ell$ is the likelihood of the landing cell for each wind level, $u$ is uniform, and $L_b=b\cdot\ell$, $L_u=u\cdot\ell$.
 
 Error measure: $\sum_s \nu(s)\,[\max_aQ_M(s,a)-Q_M(s,\pi(s))]$, where $Q_M$ is exact on the agent's tables and $\nu$ is the expected visits of the greedy $Q_M$ policy from the current state over the remaining steps.
 
@@ -877,7 +877,7 @@ As far as we searched, we did not find this combination: a stochastic binary net
 - Deadlines and budgets: $D=2n,8n,32n$ and fixed budgets $1n$–$32n$ (stepped to draw curves).
 - Warm-up cap: 4,096 at 16×16, scaled by area.
 - Kept from Follow-ups 3–4: $\varepsilon=0.3$, $\tau_0=20$, the visit threshold. $\delta=0.05$ was set on static maps in Follow-up 4 and kept fixed here.
-- Reset line $c>1/2$: the more probable of "changed" and "not changed".
+- Reset line $q>1/2$: the more probable of "changed" and "not changed".
 - Thresholds used only for judging results, never inside the network:
   - Experiment 1: 0.5, 0.002, 5 points, 5 of 6;
   - Experiment 2: 0.5, 3 of 4, 5%, and the floor (1/10 of the median error of rule 1);
