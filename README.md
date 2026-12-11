@@ -17,7 +17,7 @@ English | [日本語](README_ja.md)
 - **MLPs do as well.** An MLP chain with about the same number of parameters (7,308 vs 7,602) and an MLP over all 81 joint outcomes also solved every problem. Only a single MLP with independent outputs dropped a few (997/1,000 at 32×32). By the criterion fixed before the runs, the p-bit chain is **comparable**.
 - **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each output variable has only 3 values. Settings where sampling might matter (stochastic transitions, too many outcomes to enumerate) were tried in Follow-up 1, where the p-bit model underperformed MLPs.
 - **Follow-up 3 (2026-12-08):** in a Windy-Gridworld-style environment with up to about 250 successor states per step, a network of p-bit-inspired stochastic binary units also performs action selection, sets a per-state temperature from its own estimated uncertainty (adaptive annealing), and stops by itself under a stopping rule. Its success rates were broadly comparable to value iteration on the same learned transition table: all 9 held-out map-size combinations were within ±3 percentage points; in the development maps 8 of 9 were no more than 3 points below (one was 3.3 below, and two were more than 3 above, which we do not read as better). The pre-set main criterion was not met, because in some 16×16 maps the network stopped by itself in fewer than 90% of problems. The median number of synchronous update steps before stopping did not grow from 16×16 to 32×32, but the work per step grows with the map. Everything is simulated on a CPU, where it is slower than value iteration; no speed or energy advantage is shown ([Follow-up 3](#follow-up-3-action-selection-inside-the-p-bit-network-with-per-state-adaptive-annealing-and-a-self-stopping-rule-2026-12-07-to-12-08)).
-- **Latest (Follow-up 5, 2026-12-09 to 12-11):** the network kept running while an agent moved through 16×16 wind mazes that change partway, warm-started at every step with a per-step deadline. Most remaining errors were at states the Follow-up 4 test had already declared settled, while their long running averages were still drifting. A per-state rule that stops when the estimated remaining drift plus noise is at most $\delta=5\%$ of the value (with $\delta$ fixed before these experiments) cut that error to about 1/3 at about 2.5 times the updates. It was about equal to a tighter $\varepsilon=0.1$ at the same cost, always stopped by itself from 16×16 to 32×32, and on error–cost curves was better than $\varepsilon$ at 24×24 and equal at 16×16. Several pre-set criteria were not met; no standard planner was compared ([Follow-up 5](#follow-up-5-planning-while-acting-in-a-maze-that-changes-and-a-stopping-rule-based-on-the-estimated-remaining-drift-2026-12-09-to-12-11)).
+- **Latest (Follow-up 5, 2026-12-09 to 12-11):** the network kept running while an agent moved through 16×16 wind mazes that change partway, warm-started at every step with a per-step deadline. Most remaining errors were at states the Follow-up 4 test had already declared settled, while their long running averages were still drifting. A per-state rule that stops when the estimated remaining drift plus noise is at most $\delta=5\%$ of the value (with $\delta$ fixed before these experiments) cut that error to about 1/3 at about 2–2.8 times the updates. Against a tighter $\varepsilon=0.1$ it used fewer updates with slightly more error, its warm-up stopped by itself in every problem at 24×24 and 32×32 (17 of 18 at 16×16), and on error–cost curves was better than $\varepsilon$ at 24×24 and equal at 16×16. Several pre-set criteria were not met; no standard planner was compared ([Follow-up 5](#follow-up-5-planning-while-acting-in-a-maze-that-changes-and-a-stopping-rule-based-on-the-estimated-remaining-drift-2026-12-09-to-12-11)).
 - **Follow-up 4 (2026-12-09):** we compared the Follow-up 3 stopping rule with fixed step budgets and standard convergence tests (value change, split R-hat, patience, a collapsing bound) on the same network and the same trajectories, with success computed exactly. The pre-set criteria for the Follow-up 3 rule were not met: about one fifth of problems never stopped, for causes we identified. A per-state version of a windowed value-change test (each state compares its own change with its own value; one shared "any state still changing" signal) stopped in 99–100% of problems on held-out maps, lost about 0.3 percentage points of success on average and needed no retuning across sizes, while a fixed budget tuned on 16×16 stopped too early in 42% of held-out 32×32 problems. It is about equal to the usual windowed test, not better. A rule that stops at a requested accuracy $\delta$ met $\delta=0.05$ in 96–100% of stopped problems but often hit the step cap; $\delta=0.1$ was too loose at 32×32 ([Follow-up 4](#follow-up-4-when-should-the-network-stop-its-own-stopping-rule-compared-with-fixed-budgets-and-standard-convergence-tests-2026-12-09)).
 
 **Try it in 5 minutes** (CPU only, NumPy only):
@@ -580,13 +580,13 @@ Code `code/followup4/` (`s12.py` the network stepped one tick at a time and all 
 ## Follow-up 5: planning while acting in a maze that changes, and a stopping rule based on the estimated remaining drift (2026-12-09 to 12-11)
 
 **Main result.** The network of Follow-ups 3–4 was kept running while the agent moved (one network run per agent step, warm-started from the previous step, with a per-step deadline), in 16×16 wind mazes that change partway through an episode.
-- **Warm start.** It cut the network updates spent while moving to about 1/5–1/10 of restarting from scratch. With the pre-start warm-up included, the total was about twice that of restarting from scratch at the same deadline, and the action regret was 1/2–1/7 of it.
+- **Warm start.** In the first stage, the median ratio of updates spent while moving (warm start / restart from scratch) was 0.02–0.67, depending on the kind of change, the settings and the deadline. With the pre-start warm-up included, the total was about twice that of restarting from scratch at the same deadline, and the action regret was 1/2–1/7 of it.
 - **Pre-registered criteria.** The two criteria evaluated in the first stage were not met: the goal-rate line, and "the best setting differs by kind of change".
 - **Diagnosis.** Most remaining errors before the change were at states the per-state stopping test had already declared settled. Their running averages were still drifting slowly.
 - **New stopping rule.** A new per-state rule stops when the estimated remaining drift plus noise of each running average is at most $\delta=5\%$ of its value.
-  - On three maps not used while designing the rule (maps 4–6) it cut the error before the change to about 1/3 of the old rule, at about 2.5 times the update steps.
-  - The error was about equal to the old rule with a tighter $\varepsilon=0.1$ at the same cost.
-  - Across 16×16 to 32×32 it always stopped by itself, and its warm-up grew only 1.32× from 16×16 to 32×32.
+  - On three maps not used while designing the rule (maps 4–6) it cut the error before the change to about 1/3 of the old rule, at about 2–2.8 times the update steps (warm-up included). The error is measured on the agent's own model; the true-world regret was about the same for all rules.
+  - Against the old rule with a tighter $\varepsilon=0.1$ it used 0.69–0.97 times the updates, and its error was slightly higher (1.04–1.33 times per map).
+  - Its warm-up stopped by itself before the cap in all 18 problems at 24×24 and at 32×32 (with 0 of 18 failures, a one-sided 95% upper bound of 15% on the failure rate), and in 17 of 18 at 16×16 in Experiment 4. The warm-up grew only 1.32× from 16×16 to 32×32 on these maps.
   - On an error–cost curve with three values of each knob, it was below the $\varepsilon$ curve at 24×24 (0.46–0.77× the error at equal cost) and on it at 16×16. The pre-registered criterion required both sizes, so it is not met.
 - **Other parts.** Reading the action from the values, and spending saved updates on steps where the model changed, reduced errors right after a blocked passage.
 - **Scope.** Everything is a CPU simulation on three maps per experiment. No speed or energy advantage is claimed, and no standard planner (LRTDP, prioritized sweeping) was run.
@@ -603,11 +603,11 @@ The step limit is $H=\lceil1.5L'\rceil+2$, with $L'$ the shortest path after the
 
 **The agent's model.**
 - Rocks are updated from the view.
-- Wind is a per-cell belief over levels, starting from the true map. It is updated from where the agent was carried, using a filter with a change probability.
+- Wind is a per-cell belief over levels, starting from the true map. The task is therefore adaptation to changes from a known initial map, not learning the map. It is updated from where the agent was carried, using a filter with a change probability.
   - The posterior probability that the cell changed is $c=hL_u/(hL_u+(1-h)L_b)$, where $L_b$ and $L_u$ are the likelihoods of the observed landing under the current belief and under a uniform prior.
   - The new belief is the $c$-weighted mixture of the two posteriors.
   - This is the form of the Bayes Factor Surprise of [Liakoni et al. 2021](https://arxiv.org/abs/1907.02936) (Neural Computation 33(2)); we did not derive it independently.
-  - The change rate $h$ is the running mean of $c$. It starts as if each cell of the given map had been seen once unchanged, so $h\approx1/|S|$ at the start.
+  - The change rate $h$ is one number shared by all cells: $h=(\sum c+1)/(N_{\text{obs}}+|S|+2)$, where the sum and $N_{\text{obs}}$ run over all landings observed so far. Counting each cell of the given map as one unchanged observation gives $h_0=1/(|S|+2)$.
 - Table rows whose belief changed are replaced every step.
 - A state's averaging is reset (its averaging length goes back to $\tau_0=20$) only when $c>1/2$ at that cell or a new rock is seen. In the rest of this section this is called a reset event.
 
@@ -616,13 +616,13 @@ The step limit is $H=\lceil1.5L'\rceil+2$, with $L'$ the shortest path after the
 2. Run the network one update at a time until its stopping rule fires or the deadline $D$ (at least 1 update).
 3. Take the greedy action in the true world.
 
-Before the first step, a warm-up runs the network until its stopping rule fires (cap 4,096). The warm-up is shared by all warm-started agents of a problem.
+Before the first step, a warm-up runs the network over all states and without urgency until its stopping rule fires (cap 4,096). The warm-up is shared by all warm-started agents of a problem.
 
-**Stopping rule of the network (Follow-up 5, first part).** Each state applies the per-state settling test of Follow-up 4 ($\varepsilon=0.3$, window $\tau_0$). A state that fails it sends a "still changing" signal upstream along the read-out action, one hop per update, the same speed as the values themselves. A state counts as settled $\tau_0$ updates after the last signal reached it. This is the idea of termination detection in diffusing computations ([Dijkstra & Scholten 1980](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD06xx/EWD687a.html)). The network stops when every checked state is settled.
+**Stopping rule of the network (Follow-up 5, first part).** Each state applies the per-state settling test of Follow-up 4 ($\varepsilon=0.3$, window $\tau_0$). A state that fails it sends a "still changing" time stamp upstream along the read-out action, one hop per update, the same speed as the values themselves. A state counts as settled $\tau_0$ updates after the newest stamp reached it. This is inspired by termination detection in diffusing computations ([Dijkstra & Scholten 1980](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD06xx/EWD687a.html)) but is not that algorithm, and a settled network is not a proof that every value has converged. The network stops when every checked state is settled.
 
 **Three settings, all 8 combinations.**
 - **A (warm start):** keep the whole network state between steps (otherwise start from scratch every step).
-- **B (check only visited states):** check only states visited by the forward rollouts from the current position, using the Follow-up 3 visit-frequency threshold.
+- **B (check only visited states):** check only states whose visit count in the forward rollouts from the current position is at least 0.05 of the largest count (the Follow-up 3 threshold).
 - **C (urgency):** at the $t$-th update of a step, multiply the threshold by $D/\max(D-t,1)$.
 
 Each combination was run with $D=2n, 8n, 32n$.
@@ -695,7 +695,17 @@ The plan (`plans/PLAN_S17_stop.md`, Japanese) went through three review rounds b
 - The lag factor $G_m/(G_m-G_s)$ is followed the same way. It is about 3 while $n$ grows and 2 at a fixed length; with a fixed factor of 2 the rule captured only 2/3 of the lag.
 - The noise is inflated by $(1+\rho)/(1-\rho)$, with the lag-1 correlation $\rho$ of each state's own input measured by that state. Inside the network the noise was 1.2–1.7 times the independent-input value; the estimate read 1.44–1.54.
 
-A state is settled when the estimated remaining drift plus noise is at most $\delta\,m$, with $\delta=0.05$ as fixed on static maps in Follow-up 4. The "still changing" signal, the checked set and the urgency stay as before. This quantity is an estimate of the remaining movement, not a bound on the error: on synthetic series the actual error was within it about 77% of the time.
+A state is settled when the estimated remaining drift plus noise is at most $\delta\,m$, with $\delta=0.05$ as fixed on static maps in Follow-up 4. The "still changing" signal, the checked set and the urgency stay as before.
+
+This quantity is an estimate of the remaining movement under a locally linear trend, not a bound on the error. Calibration on synthetic series uses exactly the network's code path (`code/followup5/s17_calib.py`, 4,000 series of 4,000 updates per condition, $K=16$, input mean 0.2–0.45; `results/followup5/summary_s17_calib_v2.txt`). "Within" means $|m-p_t|\le e$, where $p_t$ is the present input mean.
+- **Independent input:** within 77–83% of the time; the predicted noise of $m$ matched the measured one within 5%.
+- **Correlated input** ($\rho=0.5$): $\hat\rho$ read 0.48–0.50, within 77–82% (67–70% without the inflation). The inflated noise of the difference $m_s-m$ was 1.0–1.4 times the measured one (largest while $n$ grows; 1.1–1.2 times at $\rho=0.9$): the difference of two averages passes less of the slow, correlated part, so there the rule subtracts somewhat too much noise from the drift term.
+- **Strongly correlated input** ($\rho=0.9$): the noise was under-predicted by about 30% (within 60–63%), but only 0–3% of states settled.
+- **Anti-correlated input:** $\hat\rho$ is clipped at 0, so the noise is over-predicted (within 85–90%).
+- **Linear drift and a drift that reverses:** within only 37–44% during the drift, but the share of states settled while more than $\delta$ away was 0–8% after the first 300 updates. Right after a reversal it rose to 16%, and at update 300 of a reversing series it was 27%.
+- **A step in the input:** 20 updates after the step, 94–95% of states were wrongly settled. The jump test of the averages resets them within about 40–100 updates; inside the network the "still changing" signal and reset events also cover this case.
+
+The first version of this calibration (before the review) checked an earlier form without the correlation factor and with a variance floor; that is why the earlier text gave a single 77%.
 
 **Variants.**
 1. Old rule ($\varepsilon=0.3$), action from counts.
@@ -707,7 +717,7 @@ A state is settled when the estimated remaining drift plus noise is at most $\de
 7. Fixed $2n$ and $8n$ updates per step.
 8. Model VI and true VI.
 
-All variants were run with B and C both on and both off, and $D=2n, 8n$. Each variant's warm-up used its own rule and is counted.
+All variants were run with B and C both on and both off, and $D=2n, 8n$. Each variant's warm-up used its own stopping rule and is counted. Variants that differ only in the read-out share one warm-up (run with the count read-out), so a read-out comparison starts from the same network state and differs only after the start.
 
 **Main measure.** The need-weighted model regret of the read-out action over all states (weights: expected visits of the exact model policy from the current state over the remaining steps). It is split into before the change, the reset step, and the 3 steps after. The other measures are the update steps including the warm-up, the Bellman residual, and the share of steps cut by the deadline.
 
@@ -716,13 +726,15 @@ All variants were run with B and C both on and both off, and $D=2n, 8n$. Each va
 | criterion (written before the run) | result | |
 |---|---|---|
 | error before the change, 3/1 and 4/2, ≤ 0.5 in ≥ 3 of 4 kinds | 0.34–0.38 in all kinds and settings | met |
-| updates (with warm-up), 3 vs 6 ($\varepsilon=0.1$), fewer in ≥ 3 of 4 kinds | 0.69–0.97 times | met; the error was about equal to 6 (per map 1.04, 1.33, 1.16 times) |
+| updates (with warm-up), 3 vs 6 ($\varepsilon=0.1$), fewer in ≥ 3 of 4 kinds | 0.69–0.97 times | met; the error was slightly higher than 6 (per map 1.04, 1.33, 1.16 times) |
 | read-out at the block reset step, 2/1 and 4/3, lower | 0.64–0.80 and 0.68–0.88 | met |
 | carry-over at the block reset step, 5/4, lower | 0.16–0.22 | met |
 | carry-over, steps +1 to +3, not worse | 0.31–0.92 | met |
 | carry-over, total updates, 5 ≤ 4 | 1.05–1.17 times | not met |
 | steps cut by the deadline ≤ 5% (3, 4, 5) | $D=8n$: 0–3.5%; $D=2n$ on block: 35–46% | partly not met |
 
+- The ratios are means over the 72 (problem, repeat) pairs of each kind (36 problems on 3 maps), paired by problem; the per-map values move in the same direction (the new rule had less error than the old one in 87%, 100% and 95% of problems on maps 4, 5 and 6). No map-level intervals are given, and 3 maps cannot show the spread between maps.
+- "Steps cut by the deadline" counts only steps that reached $D$. With urgency (C) on, some steps stop because the relaxed threshold is met; these were not logged separately.
 - Most of the gain came from a longer warm-up: a median of 1,245 updates with the old rule and 3,471 with the new one. After the start, with no change, the network used about 1–4 updates per step.
 - The Bellman residual roughly halved (0.0037 → 0.0017), the same as $\varepsilon=0.1$.
 - On block, rule 5 with $D=8n$ had an error of 0.00062 at the reset step with 5,120 updates per episode. A fixed $8n$ per step had 0.0020 with 6,328.
@@ -737,15 +749,16 @@ The warm-up cap was scaled with the area: 4,096, 9,216 and 16,384. A first check
 | 1. warm-up median at 32×32 ≤ 2 × 16×16 | 4,632 / 3,498 = 1.32 | met |
 | 2. vs $\varepsilon=0.1$ and vs $\varepsilon=0.1$ fixed, at 24 and at 32: error ≤ 1.25× and updates ≤ 1.0× | 24: 1.78/0.39 and 1.35/0.69; 32: 1.34/0.22 and 0.94/0.63 | 1 of 4, not met |
 | 3. at 32×32, stops by itself in ≥ 90% and deadline cuts ≤ 5% | 100%, 0% | met |
-| 4. at 32×32 block, reset-step error with carry-over ≤ old rule | 0.00081 / 0.00268 = 0.30 (8 problems) | met |
+| 4. at 32×32 block, reset-step error with carry-over ≤ old rule | 0.00081 / 0.00268 = 0.30 (the 8 of 18 problems in which both agents reached a reset step) | met |
 
 - $\varepsilon=0.1$ never stopped before the cap at 24×24 and 32×32.
 - $\varepsilon=0.1$ fixed hit the cap in 28% of problems at 24×24 and 11% at 32×32. At 16×16 it already hit the cap in half of the problems.
-- The new rule used 22–69% of their updates and stopped in every problem. Its error was usually higher than theirs.
+- The new rule used 22–69% of their updates and its warm-up stopped in every problem (18 per size). Its error was usually higher than theirs.
+- The maps at 24×24 and 32×32 come from the same generator with the same seeds 4–6 (the layouts differ with size), the seeds whose 16×16 maps were used in Experiment 2. This is a test across sizes within one map family, not a separate replication.
 
 ### Experiment 4: error–cost curves (16×16 and 24×24, maps 4–6, 6 problems, no change)
 
-To compare the rules without picking one value of each knob, both knobs were stepped: $\varepsilon=0.3, 0.1, 0.03$ and $\delta=5\%, 2.5\%, 1.25\%$. Criterion, written before the run (`plans/plan_curve.md`): at each size, the $\varepsilon$ points are joined linearly in log cost. The $\delta$ curve is "below" if at least 2 of its 3 points have at most 0.9 times the $\varepsilon$ curve's error at the same cost. The criterion is met if this holds at both sizes.
+To compare the rules without picking one value of each knob, both knobs were stepped: $\varepsilon=0.3, 0.1, 0.03$ and $\delta=5\%, 2.5\%, 1.25\%$. Criterion, written before the run (`plans/plan_curve.md`): at each size, the $\varepsilon$ points are joined linearly in log cost. The $\delta$ curve is "below" if at least 2 of its 3 points have at most 0.9 times the $\varepsilon$ curve's error at the same cost. "About equal" is 0.9–1.1 and "above" is more than 1.1 at 2 or more points. The criterion is met if "below" holds at both sizes.
 
 | | 16×16 updates / error (share at cap) | 24×24 |
 |---|---|---|
@@ -756,7 +769,7 @@ To compare the rules without picking one value of each knob, both knobs were ste
 | $\delta=2.5\%$ | 5,038 / 0.00059 (1.00) | 6,014 / 0.00032 (0) |
 | $\delta=1.25\%$ | 5,943 / 0.00056 (1.00) | 10,415 / 0.00028 (0.72) |
 
-- At 24×24 the $\delta$ curve was below at all three points (0.46, 0.56, 0.77 times). $\varepsilon$ gave either an early stop (0.3) or a run to the cap (0.1 and below), with no measured point in between; the $\varepsilon$ curve there is a straight line between 2,843 and 12,669.
+- At 24×24 the $\delta$ curve was below at all three points (0.56, 0.46 and 0.77 times for $\delta$ = 5%, 2.5% and 1.25%). $\varepsilon$ gave either an early stop (0.3) or a run to the cap (0.1 and below), with no measured point in between; the $\varepsilon$ curve there is a straight line between 2,843 and 12,669.
 - At 16×16 the curves overlapped (0.89, 1.01, 1.00). Most settings hit the 4,096 cap and the error levelled off near 0.00055.
 - **The criterion was not met**, since it required both sizes.
 
@@ -764,7 +777,7 @@ To compare the rules without picking one value of each knob, both knobs were ste
 
 - **Warm start.** A stochastic network that keeps running between agent steps spent few updates where nothing changed and more where its model changed: 3.6–9 times as many updates on steps with a reset event. With the warm-up counted it was not cheaper than restarting on short episodes. Its regret was lower.
 - **Where the old rule stops too early.** The per-state test of Follow-up 4 declared states settled while their long running averages were still drifting. A test of the remaining drift estimated from two averages of different lengths fixed most of this, at more updates.
-- **No tuning across sizes.** The new rule's only knob, $\delta$, was set on static 16×16 maps before these experiments and was not changed. With it the rule stopped by itself at every size tested, and its cost grew little with size. In these runs, a hand-chosen $\varepsilon$ either stopped too early or did not stop at the larger sizes.
+- **No tuning across sizes.** The new rule's only knob, $\delta$, was set on static 16×16 maps before these experiments and was not changed. With it the warm-up stopped by itself in every problem at 24×24 and 32×32 and in 17 of 18 at 16×16, and its cost grew little with size. In these runs, a hand-chosen $\varepsilon$ either stopped too early or did not stop at the larger sizes.
 - **Not better than $\varepsilon$ at equal cost overall.** At 16×16, where $\varepsilon$ had been chosen, the two curves were equal. At 24×24 the new rule was better at equal cost. The pre-registered curve criterion and the size-test criterion 2 were not met.
 - **The other parts.** Reading the action from the values and carrying unused updates over to reset steps helped right after a blocked passage. The carry-over raised the total updates (1.05–1.17 times). With $D=2n$, 35–46% of block steps were still cut by the deadline.
 - **What we do not claim.**
@@ -808,7 +821,10 @@ e(s)=\frac{G_m}{G_m-G_s}\max\!\Big(|m_s-m|-\sqrt{\tfrac{2}{\pi}}\sqrt{r\,(W_m+W_
 \text{settled}\iff e(s)\le\delta\,m(s)
 $$
 
-- The two running means in $\hat\rho$ use coefficient $a$.
+- Order within one update: $W$, $C$ and $G$ are updated with the coefficients of this update, then the averages, then the jump test, then the two running means in $\hat\rho$ (coefficient $a$, around the updated $m$). $\hat\rho$ is clipped to $[0,1-10^{-9}]$.
+- Start: $W_m=W_s=C=W_f=\sigma^2$ (the variance of one sample), $G_m=G_s=G_f=0$, $\overline{(x-m)^2}=\sigma^2$, $\overline{(x_t-x_{t-1})^2}=2\sigma^2$.
+- Jump (Follow-ups 3–4): $|m_f-m|>\sqrt{2\log(\max(n,2)|S|)}\;\mathrm{se}_f$ with $\mathrm{se}_f=\sqrt{(m_f(1-m_f)+1/(K\tau_0))/(K\tau_0)}$; then $m=m_s=m_f$ and $n=\tau_0$. A reset event sets $n=\tau_0$ without changing $m$. The two running means in $\hat\rho$ are not reset (the correlation is taken as a property of the network dynamics; not tested).
+- Assumptions, in three layers: (1) $\sigma_t^2=m(1-m)/K$ is an estimate of the input variance under independent replicas; (2) given that, the recursions are exact for temporally independent input; (3) the factor $r$ is the long-average variance factor of a stationary AR(1) input, applied to the time-varying filters as an approximation.
 - On a jump ($m=m_s=m_f$, $n=\tau_0$), $W_m=W_s=C=W_f$ and $G_m=G_s=G_f$, where $W_f$ and $G_f$ are followed with coefficient $f$.
 - The second term subtracts the expected absolute difference due to noise alone. $r$ is the variance factor of a long average of an AR(1) input.
 
@@ -842,9 +858,12 @@ Error measure: $\sum_s \nu(s)\,[\max_aQ_M(s,a)-Q_M(s,\pi(s))]$, where $Q_M$ is e
 - Interleaving planning and acting: anytime planning (Dean & Boddy 1988), Lin et al. 2015, Gu et al. 2021 on when to commit to an action, RTDP (Barto et al. 1995), [LRTDP](https://aaai.org/papers/icaps-03-002-labeled-rtdp-improving-the-convergence-of-real-time-dynamic-programming/) (Bonet & Geffner 2003, which also labels states as solved), [BRTDP](https://dev.icml.cc/Conferences/2005/proceedings/papers/072_BoundedRTDP_McMahanEtAl.pdf) (McMahan et al. 2005), RTAA*, D* Lite (Koenig & Likhachev 2002).
 - Planning when the world changes: Pettet et al. 2024 ([arXiv:2401.01841](https://arxiv.org/abs/2401.01841)); NS-Gym ([arXiv:2501.09646](https://arxiv.org/abs/2501.09646)).
 - Stopping rules for noisy iterations:
+  - sign changes of successive increments as a stationarity signal (Kesten 1958, Annals of Mathematical Statistics 29(1)); a stationarity condition for SGD (Yaida 2019, ICLR);
   - stationarity tests for stochastic approximation (Pflug 1990; [Chee & Toulis 2018](https://proceedings.mlr.press/v84/chee18a.html));
   - MCMC convergence diagnostics (Geweke 1992; split R-hat, Vehtari et al. 2021);
   - stopping asynchronous iterations (Savari & Bertsekas 1996; Bertsekas & Tsitsiklis 1989).
+- Sequential change detection, as alternatives to the change filter: CUSUM (Page 1954); Bayesian online change-point detection (Adams & MacKay 2007, [arXiv:0710.3742](https://arxiv.org/abs/0710.3742)).
+- LRTDP labels a state solved when its Bellman residual, and that of the states its greedy policy can reach, is below a threshold. Our settled flag instead estimates the remaining movement of a noisy running average and passes a time stamp along the read-out action; it gives no guarantee.
 - Value of computation: Russell & Wefald 1991.
 - An Ising machine used for control at a fixed number of sweeps: Ising-MPPI ([arXiv:2512.15533](https://arxiv.org/abs/2512.15533)).
 - Brain-inspired ideas that guided the design but are not claimed as models: Mattar & Daw 2018 (replay priority), Keramati et al. 2016, Redish 2016, Cisek and colleagues on urgency (Thura & Cisek 2014), Yu & Dayan 2005.
@@ -878,7 +897,9 @@ python analyze16.py <dir>          # Experiment 1 criteria
 python s17_calib.py; python s17_branch.py        # synthetic calibration and the branch test
 ```
 
-Colab (no Google Drive needed): COLAB_LINK (`colab/followup5_colab.ipynb`, built by `colab/build_nb_followup5.py`).
+Tested with Python 3.13 and NumPy 2.5. Seeds are built from (size, map, problem, repeat, purpose, kind) in `s16.py`; the world and each network use separate random streams. In Experiments 2–4 the drift of the wind also has its own stream (`split_rng`); in Experiment 1 it shared the stream of the landings. The plans were kept as dated working notes during the work and are added to the repository with this follow-up, so their dates are not independently time-stamped by git (except `PLAN_S16.md`, committed earlier).
+
+Colab (no Google Drive needed): [https://colab.research.google.com/drive/1a2OEHanmKJkQkK5wxZKHaH5h7gTnfQ9t](https://colab.research.google.com/drive/1a2OEHanmKJkQkK5wxZKHaH5h7gTnfQ9t) (`colab/followup5_colab.ipynb`, built by `colab/build_nb_followup5.py`).
 
 **Files.**
 - Code `code/followup5/`:
