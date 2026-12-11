@@ -34,8 +34,10 @@ CFG = dict(s16.CFG); CFG.update(track=True, delta=0.05, split_rng=True, s17log=T
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--rooms', default='1'); ap.add_argument('--size', type=int, default=16)
     ap.add_argument('--nq', type=int, default=2); ap.add_argument('--qfrom', type=int, default=1); ap.add_argument('--reps', type=int, default=2)
-    ap.add_argument('--out', default='/tmp/s17'); ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default='')
+    ap.add_argument('--out', default='/tmp/s17'); ap.add_argument('--agents', default=''); ap.add_argument('--kinds', default=''); ap.add_argument('--set', default='')
     a = ap.parse_args(); cfg = dict(CFG); cfg.update(s11.SIZE[a.size]); cfg['reps'] = a.reps
+    cfg['max_warm'] = int(cfg['max_warm'] * (cfg['n'] / 16) ** 2)   # size test (12-11): warm-up cap grows with the area (s10: ticks needed grow with the area)
+    if a.set: cfg.update(json.loads(a.set))
     cfg['gamma'] = 1 - 1 / (2 * cfg['n']); cfg['K'] = int(cfg['n'] * cfg['Kper'])
     net_nn = s9.train_nn(cfg, np.random.default_rng(0))
     Lv = len(cfg['levels']); P_model = softmax(net_nn.logits(np.eye(Lv))); P_model[P_model < cfg['p_floor']] = 0; P_model /= P_model.sum(-1, keepdims=True)
