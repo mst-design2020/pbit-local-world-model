@@ -231,7 +231,8 @@ def think(net, st, cfg, D, B, C, flagged):
     """Run the network for one agent step until the stopping rule fires or D ticks. st: wave bookkeeping kept with the network.
     flagged: states whose rows changed in a way the agent believes (c > 1/2, or a newly seen rock): their averaging is reset."""
     tau0 = cfg['tau0']; gamma = cfg['gamma']; g = net.g; ng = ~g; NS = net.NS
-    thr = cfg['eps'] * (1 - gamma) / (2 * gamma)
+    gt = cfg.get('thr_gamma', gamma)   # s17 size test: e01fix keeps the threshold of the size it was tuned on
+    thr = cfg['eps'] * (1 - gt) / (2 * gt)
     if len(flagged):
         net.n[flagged] = float(tau0)
         st['origin'][flagged] = st['T'] + 1; st['arrive'][flagged] = st['T'] + 1

@@ -15,8 +15,9 @@ from s9 import WindRoom, softmax
 
 RULES = dict(cur=dict(stop='eps', eps=0.3, read='cnt'), cur_q=dict(stop='eps', eps=0.3, read='q'),
              res=dict(stop='resid', read='cnt'), res_q=dict(stop='resid', read='q'), res_qb=dict(stop='resid', read='q'),
-             e01_q=dict(stop='eps', eps=0.1, read='q'))
-WARM_KEY = dict(cur='eps0.3', cur_q='eps0.3', res='resid', res_q='resid', res_qb='resid', e01_q='eps0.1')
+             e01_q=dict(stop='eps', eps=0.1, read='q'),
+             e01fix_q=dict(stop='eps', eps=0.1, read='q', thr_gamma=1 - 1 / 32))   # threshold kept at its 16x16 value
+WARM_KEY = dict(cur='eps0.3', cur_q='eps0.3', res='resid', res_q='resid', res_qb='resid', e01_q='eps0.1', e01fix_q='eps0.1fix')
 
 
 def agents(cfg):
@@ -59,7 +60,7 @@ if __name__ == '__main__':
                         if ag.get('A'):
                             wk = ag['warm']
                             if wk not in warms:
-                                wc = dict(cfg, **RULES[{'eps0.3': 'cur', 'eps0.1': 'e01_q', 'resid': 'res'}[wk]])
+                                wc = dict(cfg, **RULES[{'eps0.3': 'cur', 'eps0.1': 'e01_q', 'eps0.1fix': 'e01fix_q', 'resid': 'res'}[wk]])
                                 idx0, pr0 = tab.build(room.obs, s16.Belief(room, cfg, P_model).Pcell()); t0 = time.time()
                                 warms[wk] = s16.warmup(idx0, pr0, g, wc, [a.size, r, qi, rep, 3], s0)
                                 print(json.dumps(dict(r=r, q=qi, rep=rep, warm=wk, ticks=warms[wk][2]['ticks'], deadline=warms[wk][2]['deadline'], sec=round(time.time() - t0, 1))), flush=True)
