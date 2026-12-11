@@ -717,7 +717,7 @@ The first version of this calibration (before the review) checked an earlier for
 7. Fixed $2n$ and $8n$ updates per step.
 8. Model VI and true VI.
 
-All variants were run with B and C both on and both off, and $D=2n, 8n$. Each variant's warm-up used its own stopping rule and is counted. Variants that differ only in the read-out share one warm-up (run with the count read-out), so a read-out comparison starts from the same network state and differs only after the start.
+All variants were run with B and C both on and both off, and $D=2n, 8n$. Each variant's warm-up used its own stopping rule and is counted. Variants that differ only in the read-out share one warm-up (run with the count read-out), so a read-out comparison starts from the same network state and differs only after the start. It measures the effect of the read-out after a common warm-up, not of using the value read-out during the warm-up as well.
 
 **Main measure.** The need-weighted model regret of the read-out action over all states (weights: expected visits of the exact model policy from the current state over the remaining steps). It is split into before the change, the reset step, and the 3 steps after. The other measures are the update steps including the warm-up, the Bellman residual, and the share of steps cut by the deadline.
 
