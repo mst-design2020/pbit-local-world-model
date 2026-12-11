@@ -584,16 +584,18 @@ Code `code/followup4/` (`s12.py` the network stepped one tick at a time and all 
 - **Pre-registered criteria.** The two criteria evaluated in the first stage were not met: the goal-rate line, and "the best setting differs by kind of change".
 - **Diagnosis.** Most remaining errors before the change were at states the per-state stopping test had already declared settled. Their running averages were still drifting slowly.
 - **New stopping rule.** A new per-state rule stops when the estimated remaining drift plus noise of each running average is at most $\delta=5\%$ of its value.
-  - On three maps not used while designing the rule (maps 4–6) it cut the error before the change to about 1/3 of the old rule, at about 2–2.8 times the update steps (warm-up included). The error is measured on the agent's own model; the true-world regret was about the same for all rules.
+  - On three maps not used while designing the rule (maps 4–6) it cut the error before the change to about 1/3 (0.34–0.38) of the old rule, at about 2–2.8 times the update steps (warm-up included). The error is measured on the agent's own model; the true-world regret was about the same for all rules.
   - Against the old rule with a tighter $\varepsilon=0.1$ it used 0.69–0.97 times the updates, and its error was slightly higher (1.04–1.33 times per map).
-  - Its warm-up stopped by itself before the cap in all 18 problems at 24×24 and at 32×32 (with 0 of 18 failures, a one-sided 95% upper bound of 15% on the failure rate), and in 17 of 18 at 16×16 in Experiment 4. The warm-up grew only 1.32× from 16×16 to 32×32 on these maps.
+  - Its warm-up stopped by itself before the cap in all 18 problems at 24×24 and at 32×32 (with 0 of 18 failures, a one-sided 95% upper bound of 15% on the failure rate if the problems are independent; this ignores clustering by map), and in 17 of 18 at 16×16 in Experiment 4. The warm-up grew only 1.32× from 16×16 to 32×32 on these maps.
   - On an error–cost curve with three values of each knob, it was below the $\varepsilon$ curve at 24×24 (0.46–0.77× the error at equal cost) and on it at 16×16. The pre-registered criterion required both sizes, so it is not met.
 - **Other parts.** Reading the action from the values, and spending saved updates on steps where the model changed, reduced errors right after a blocked passage.
 - **Scope.** Everything is a CPU simulation on three maps per experiment. No speed or energy advantage is claimed, and no standard planner (LRTDP, prioritized sweeping) was run.
 
 ### Setting
 
-**Environment.** The Windy Gridworld-style maps of Follow-ups 3–4 at 16×16 ($\gamma=1-1/(2n)$, $K=n$ replicas, the same network update and the same learned wind model). A problem is a start and a goal whose first shortest path $P_0$ (4-neighbour, wind ignored) has length $L\ge n$. The world changes at step $\lceil L/3\rceil$, at the cell $c$ two thirds along $P_0$; the same place and time for every agent. Four kinds of change:
+In this section $n$ is the side length of the map (16, 24 or 32); a state's averaging length is written $n_t$.
+
+**Environment.** The Windy Gridworld-style maps of Follow-ups 3–4 at 16×16 ($\gamma=1-1/(2n)$, $K=n$ replicas, the same network update and the same learned wind model). A problem is a start and a goal whose first shortest path $P_0$ (4-neighbour, wind ignored) has length $L\ge n$. The world changes at agent step $\lceil L/3\rceil$. The place is the cell $c$ two thirds along $P_0$ (index $\mathrm{round}(2L/3)$ from the start). Place and time are the same for every agent. Four kinds of change:
 - **block:** a 3×3 block of rock centred at $c$. It is visible once it enters the agent's 5×5 view.
 - **gust:** a band 3 cells wide through $c$, across $P_0$ and from wall to wall, set to the strongest wind level. It is not visible.
 - **drift:** from the change on, $k=\max(1,\mathrm{round}(|S|/2n))$ random cells per step move one wind level up or down. It is not visible.
@@ -687,23 +689,23 @@ On block, the network with warm start and $D=8n$ had regret 0.0003 with 1,135 up
 ### Experiment 2: stopping on the estimated remaining drift (16×16, maps 4–6)
 
 The plan (`plans/PLAN_S17_stop.md`, Japanese) went through three review rounds by ChatGPT and Gemini before the run. Two claims of the reviewers were withdrawn after we asked back, and both are kept in the plan's review notes:
-- that $\sigma/\sqrt{6n}$ is the wrong steady-state noise of the difference of the two averages (it is right at a fixed averaging length);
+- that $\sigma/\sqrt{6n_t}$ is the wrong steady-state noise of the difference of the two averages (it is right at a fixed averaging length);
 - a citation of IDBD as a stopping rule (it is a step-size adaptation method).
 
-**Rule.** Each state keeps two leaky averages of the same input: $m$ with coefficient $1/n$ and $m_s$ with $1/\max(n/2,1)$. For an input that still drifts linearly, $m_s$ leads and the lag of $m$ is $(m_s-m)\,G_m/(G_m-G_s)$; this is the trend estimate of double exponential smoothing (Brown 1959; Holt 1957). We added three corrections:
-- The variances of $m$, $m_s$ and their difference are followed through the coefficients actually used. A fixed-length formula was 1.5–3.8 times too small while $n$ grows.
-- The lag factor $G_m/(G_m-G_s)$ is followed the same way. It is about 3 while $n$ grows and 2 at a fixed length; with a fixed factor of 2 the rule captured only 2/3 of the lag.
-- The noise is inflated by $(1+\rho)/(1-\rho)$, with the lag-1 correlation $\rho$ of each state's own input measured by that state. Inside the network the noise was 1.2–1.7 times the independent-input value; the estimate read 1.44–1.54.
+**Rule.** Each state keeps two leaky averages of the same input: $m$ with coefficient $1/n_t$ and $m_s$ with $1/\max(n_t/2,1)$. For an input that still drifts linearly, $m_s$ leads and the lag of $m$ is $(m_s-m)\,G_m/(G_m-G_s)$; this is the trend estimate of double exponential smoothing (Brown 1959; Holt 1957). We added three corrections:
+- The variances of $m$, $m_s$ and their difference are followed through the coefficients actually used. A fixed-length formula was 1.5–3.8 times too small while $n_t$ grows.
+- The lag factor $G_m/(G_m-G_s)$ is followed the same way. It is about 3 while $n_t$ grows and 2 at a fixed length; with a fixed factor of 2 the rule captured only 2/3 of the lag.
+- The noise is inflated by $(1+\rho)/(1-\rho)$, with a lag-1 correlation proxy $\hat\rho$ that each state reads from its own input (not the conventional sample autocorrelation; checked only by the calibration below). Inside the network the noise was 1.2–1.7 times the independent-input value; the estimate read 1.44–1.54.
 
 A state is settled when the estimated remaining drift plus noise is at most $\delta\,m$, with $\delta=0.05$ as fixed on static maps in Follow-up 4. The "still changing" signal, the checked set and the urgency stay as before.
 
 This quantity is an estimate of the remaining movement under a locally linear trend, not a bound on the error. Calibration on synthetic series uses exactly the network's code path (`code/followup5/s17_calib.py`, 4,000 series of 4,000 updates per condition, $K=16$, input mean 0.2–0.45; `results/followup5/summary_s17_calib_v2.txt`). "Within" means $|m-p_t|\le e$, where $p_t$ is the present input mean.
 - **Independent input:** within 77–83% of the time; the predicted noise of $m$ matched the measured one within 5%.
-- **Correlated input** ($\rho=0.5$): $\hat\rho$ read 0.48–0.50, within 77–82% (67–70% without the inflation). The inflated noise of the difference $m_s-m$ was 1.0–1.4 times the measured one (largest while $n$ grows; 1.1–1.2 times at $\rho=0.9$): the difference of two averages passes less of the slow, correlated part, so there the rule subtracts somewhat too much noise from the drift term.
-- **Strongly correlated input** ($\rho=0.9$): the noise was under-predicted by about 30% (within 60–63%), but only 0–3% of states settled.
+- **Correlated input** ($\rho=0.5$): $\hat\rho$ read 0.48–0.50, within 77–82% (67–70% without the inflation). The inflated noise SD of the difference $m_s-m$ was 0.9–1.5 times the measured one (1.4–1.5 in the first 300 updates; at $\rho=0.9$, 1.1–1.2 after 300 updates and 1.7 at update 100): the difference of two averages passes less of the slow, correlated part, so there the rule subtracts somewhat too much noise from the drift term.
+- **Strongly correlated input** ($\rho=0.9$): the noise SD of $m$ itself was under-predicted by about 30% (within 60–63%), but only 0–3% of states settled.
 - **Anti-correlated input:** $\hat\rho$ is clipped at 0, so the noise is over-predicted (within 85–90%).
-- **Linear drift and a drift that reverses:** within only 37–44% during the drift, but the share of states settled while more than $\delta$ away was 0–8% after the first 300 updates. Right after a reversal it rose to 16%, and at update 300 of a reversing series it was 27%.
-- **A step in the input:** 20 updates after the step, 94–95% of states were wrongly settled. The jump test of the averages resets them within about 40–100 updates; inside the network the "still changing" signal and reset events also cover this case.
+- **Linear drift and a drift that reverses:** within only 37–44% during the drift, but the share of series that were settled ($e\le\delta m$) while $|m-p_t|>\delta p_t$ was 0–8% at each check point after update 300 (the denominator is all series at that point, settled or not). Right after a reversal it rose to 16%, and at update 300 of a reversing series it was 27%.
+- **A step in the input:** 20 updates after the step, 94–95% of states were wrongly settled. The jump test of the averages resets them only after about 40–100 updates, so wrong stops in that interval remain a failure mode. Inside the network the "still changing" signal and reset events can help, but only once the change is detected (block 90%, gust about 50%, drift rarely; Experiment 1).
 
 The first version of this calibration (before the review) checked an earlier form without the correlation factor and with a variance floor; that is why the earlier text gave a single 77%.
 
@@ -775,7 +777,7 @@ To compare the rules without picking one value of each knob, both knobs were ste
 
 ### What this shows and what it does not
 
-- **Warm start.** A stochastic network that keeps running between agent steps spent few updates where nothing changed and more where its model changed: 3.6–9 times as many updates on steps with a reset event. With the warm-up counted it was not cheaper than restarting on short episodes. Its regret was lower.
+- **Warm start.** A stochastic network that keeps running between agent steps spent few updates where nothing changed and more where its model changed: 3.6–9 times as many updates per step on steps with a reset event as on other steps (block 128 vs 36, gust 111 vs 12; maps 1–3). With the warm-up counted it was not cheaper than restarting on short episodes. Its regret was lower.
 - **Where the old rule stops too early.** The per-state test of Follow-up 4 declared states settled while their long running averages were still drifting. A test of the remaining drift estimated from two averages of different lengths fixed most of this, at more updates.
 - **No tuning across sizes.** The new rule's only knob, $\delta$, was set on static 16×16 maps before these experiments and was not changed. With it the warm-up stopped by itself in every problem at 24×24 and 32×32 and in 17 of 18 at 16×16, and its cost grew little with size. In these runs, a hand-chosen $\varepsilon$ either stopped too early or did not stop at the larger sizes.
 - **Not better than $\varepsilon$ at equal cost overall.** At 16×16, where $\varepsilon$ had been chosen, the two curves were equal. At 24×24 the new rule was better at equal cost. The pre-registered curve criterion and the size-test criterion 2 were not met.
@@ -794,22 +796,22 @@ Code: `episode`, `think`, `Belief` and `MoveNet` in `code/followup5/s16.py`; var
 | symbol | meaning |
 |---|---|
 | $x_t(s)$ | replica average of the binary units at update $t$ (the input of the averages) |
-| $m,\ m_s,\ m_f$ | leaky averages of $x$ with coefficients $a=1/n$, $b=1/\max(n/2,1)$, $f=1/\tau_0$ |
-| $n$ | averaging length of the state: +1 per update up to 2,000, back to $\tau_0$ on a jump or a reset event |
-| $\sigma_t^2$ | $m(1-m)/K$, the per-update variance of $x$ under independent replicas |
-| $W_m, W_s, C$ | variances of $m$, $m_s$ and their covariance from noise alone |
-| $G_m, G_s$ | lag of $m$, $m_s$ per unit of linear drift per update |
-| $\rho$ | lag-1 autocorrelation of $x$, measured by the state |
+| $m,\ m_s,\ m_f$ | leaky averages of $x$ with coefficients $a=1/n_t$, $b=1/\max(n_t/2,1)$, $f=1/\tau_0$ |
+| $n_t$ | averaging length of the state: +1 per update up to 2,000, back to $\tau_0$ on a jump or a reset event |
+| $\sigma_t^2$ | $m(1-m)/K$ with $m$ before this update, the per-update variance of $x$ under independent replicas |
+| $W_m, W_s, C, W_f$ | variances of $m$, $m_s$, $m_f$ and the covariance of $m$, $m_s$ from noise alone |
+| $G_m, G_s, G_f$ | lag of $m$, $m_s$, $m_f$ per unit of linear drift per update |
+| $\hat\rho$ | lag-1 correlation proxy of $x$, read by the state from its input increments and the residual around $m$ |
 | $\delta$ | requested relative accuracy (0.05) |
 
 Remaining drift (`MoveNet.resid`):
 
 $$
-W_m\leftarrow(1-a)^2W_m+a^2\sigma_t^2,\quad W_s\leftarrow(1-b)^2W_s+b^2\sigma_t^2,\quad C\leftarrow(1-a)(1-b)C+ab\,\sigma_t^2
+W_m\leftarrow(1-a)^2W_m+a^2\sigma_t^2,\quad W_s\leftarrow(1-b)^2W_s+b^2\sigma_t^2,\quad C\leftarrow(1-a)(1-b)C+ab\,\sigma_t^2,\quad W_f\leftarrow(1-f)^2W_f+f^2\sigma_t^2
 $$
 
 $$
-G_m\leftarrow(1-a)(G_m+1),\qquad G_s\leftarrow(1-b)(G_s+1)
+G_m\leftarrow(1-a)(G_m+1),\qquad G_s\leftarrow(1-b)(G_s+1),\qquad G_f\leftarrow(1-f)(G_f+1)
 $$
 
 $$
@@ -822,11 +824,11 @@ e(s)=\frac{G_m}{G_m-G_s}\max\!\Big(|m_s-m|-\sqrt{\tfrac{2}{\pi}}\sqrt{r\,(W_m+W_
 $$
 
 - Order within one update: $W$, $C$ and $G$ are updated with the coefficients of this update, then the averages, then the jump test, then the two running means in $\hat\rho$ (coefficient $a$, around the updated $m$). $\hat\rho$ is clipped to $[0,1-10^{-9}]$.
-- Start: $W_m=W_s=C=W_f=\sigma^2$ (the variance of one sample), $G_m=G_s=G_f=0$, $\overline{(x-m)^2}=\sigma^2$, $\overline{(x_t-x_{t-1})^2}=2\sigma^2$.
-- Jump (Follow-ups 3–4): $|m_f-m|>\sqrt{2\log(\max(n,2)|S|)}\;\mathrm{se}_f$ with $\mathrm{se}_f=\sqrt{(m_f(1-m_f)+1/(K\tau_0))/(K\tau_0)}$; then $m=m_s=m_f$ and $n=\tau_0$. A reset event sets $n=\tau_0$ without changing $m$. The two running means in $\hat\rho$ are not reset (the correlation is taken as a property of the network dynamics; not tested).
+- Start: $W_m=W_s=C=W_f=\sigma^2$ (the variance of one sample), $G_m=G_s=G_f=0$, $\overline{(x-m)^2}=\sigma^2$, $\overline{(x_t-x_{t-1})^2}=2\sigma^2$. There is no $x_{t-1}$ at the first update, so the two running means in $\hat\rho$ start changing from the second update.
+- Jump (Follow-ups 3–4): $|m_f-m|>\sqrt{2\log(\max(n_t,2)|S|)}\;\mathrm{se}_f$ with $\mathrm{se}_f=\sqrt{(m_f(1-m_f)+1/(K\tau_0))/(K\tau_0)}$; then $m=m_s=m_f$ and $n_t=\tau_0$. A reset event sets $n_t=\tau_0$ without changing $m$. The two running means in $\hat\rho$ are not reset (the correlation is taken as a property of the network dynamics; not tested).
 - Assumptions, in three layers: (1) $\sigma_t^2=m(1-m)/K$ is an estimate of the input variance under independent replicas; (2) given that, the recursions are exact for temporally independent input; (3) the factor $r$ is the long-average variance factor of a stationary AR(1) input, applied to the time-varying filters as an approximation.
-- On a jump ($m=m_s=m_f$, $n=\tau_0$), $W_m=W_s=C=W_f$ and $G_m=G_s=G_f$, where $W_f$ and $G_f$ are followed with coefficient $f$.
-- The second term subtracts the expected absolute difference due to noise alone. $r$ is the variance factor of a long average of an AR(1) input.
+- On a jump ($m=m_s=m_f$, $n_t=\tau_0$), $W_m=W_s=C=W_f$ and $G_m=G_s=G_f$, where $W_f$ and $G_f$ are followed with coefficient $f$.
+- The second term subtracts the expected absolute difference due to noise alone, using the Gaussian approximation $E|Z|\approx\sqrt{2/\pi}\,\mathrm{SD}(Z)$. This is an approximation for the difference of the two averages, not an identity for the network input. $r$ is the variance factor of a long average of an AR(1) input.
 
 Old per-state test (Follow-up 4): $|m_t(s)-m_{t-\tau_0}(s)|\le\varepsilon\frac{1-\gamma}{2\gamma}m_t(s)$. "$\varepsilon=0.1$ fixed" uses $\gamma=1-1/32$ in this threshold at every size.
 
