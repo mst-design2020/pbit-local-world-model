@@ -286,7 +286,7 @@ def setup(size, extra=None):
     return cfg, P_model
 
 
-def run_map(size, r, out, cfg, P_model, agent_filter=None):
+def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
     room = WindRoom(r, cfg)
     P_true = np.stack([room.drift_prob(sg) for sg in cfg['levels']])
     width = int(max((P_model > 0).sum(-1).max(), (P_true > 1e-15).sum(-1).max())); tab = Tables(room, width)
@@ -295,7 +295,7 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None):
     json.dump({k: [(p[0], int(p[1].sum()), p[2], p[3]) for p in v] for k, v in probs.items()} | dict(tries=tries), open(os.path.join(d, 'problems.json'), 'w'))
     AG = agents(cfg, size)
     if agent_filter: AG = [a for a in AG if agent_filter(a['name'])]
-    for kind in KINDS:
+    for kind in (kinds or KINDS):
         for qi, (s0, g, L, gain) in enumerate(probs[kind]):
             warm = None
             for ag in AG:
@@ -317,8 +317,9 @@ if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument('--size', type=int, default=16); ap.add_argument('--maps', default='1')
     ap.add_argument('--out', default='/tmp/s18'); ap.add_argument('--set', default=''); ap.add_argument('--agents', default='')
+    ap.add_argument('--kinds', default='')
     a = ap.parse_args()
     for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ.setdefault(k, '1')
     cfg, P_model = setup(a.size, json.loads(a.set) if a.set else None)
     flt = (lambda nm: any(nm.startswith(p) for p in a.agents.split(','))) if a.agents else None
-    for r in [int(x) for x in a.maps.split(',')]: run_map(a.size, r, a.out, cfg, P_model, flt)
+    for r in [int(x) for x in a.maps.split(',')]: run_map(a.size, r, a.out, cfg, P_model, flt, a.kinds.split(',') if a.kinds else None)
