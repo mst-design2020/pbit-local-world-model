@@ -36,24 +36,78 @@ def rates(w, B, u_min, active):
     return u
 
 
+import s12
+_net_step_full = s12.Net.step
+
+def _net_step(self):
+    """s12.Net.step, computing only the states on this tick's mask (self._S, goal states included) and the states the
+    forward rollouts stand on. Random numbers are drawn with the full shapes, so the streams stay as in the full step.
+    With every state on the mask it is the same computation as s12.Net.step."""
+    S = getattr(self, '_S', None)
+    if S is None: return _net_step_full(self)
+    from s9 import NA
+    c = self.cfg; idx, pr, g, rng, K, NS = self.idx, self.pr, self.g, self.rng, self.K, self.NS
+    gamma = c['gamma']; tau0 = c['tau0']; m, n = self.m, self.n
+    R = np.union1d(S, self.walk)                                   # rows whose action is needed this tick
+    Q = (pr[R] * m[idx[R]]).sum(-1)
+    se = np.sqrt((Q * (1 - Q) + 1.0 / (K * n[R][:, None])) / (K * n[R][:, None])).mean(-1, keepdims=True)
+    se_b = np.zeros(NS); se_b[R] = se[:, 0]
+    T = c['c'] * se
+    z = (Q - Q.max(-1, keepdims=True)) / T; p_a = np.exp(z); p_a /= p_a.sum(-1, keepdims=True)
+    uu = rng.random((NS, 1)); a = np.zeros(NS, int); a[R] = np.minimum((uu[R] > p_a.cumsum(-1)).sum(-1), NA - 1)
+    aS = a[S]; ii = idx[S, aS]; pp = self.pr32[S, aS]
+    p = gamma * np.einsum('sj,ksj->ks', pp, self.w.astype(np.float32)[:, ii])
+    draw = rng.random((K, NS)); self.w[:, S] = draw[:, S] < p; self.w[:, g] = True
+    x = self.w.mean(0); self.x = x
+    xs = x[S]; nS = n[S]
+    m[S] += (xs - m[S]) / nS; self.mf[S] += (xs - self.mf[S]) / tau0; m[g] = 1; self.mf[g] = 1
+    self.ms[S] += (xs - self.ms[S]) / np.maximum(nS / 2, 1.0); self.ms[g] = 1
+    mfS = self.mf[S]; sem_f = np.sqrt((mfS * (1 - mfS) + 1.0 / (K * tau0)) / (K * tau0))
+    zz = np.sqrt(2 * np.log(np.maximum(nS, 2.0) * NS)) + c['z']
+    jump = np.abs(mfS - m[S]) > zz * sem_f
+    nS = np.where(jump, float(tau0), np.minimum(nS + 1, c['n_max'])); n[S] = nS; self.n = n
+    Sj = S[jump]; m[Sj] = self.mf[Sj]; self.ms[Sj] = self.mf[Sj]
+    Wl = np.minimum(nS, c['W'])[:, None]
+    self.cnt[S] *= (1 - 1.0 / Wl); self.cnt[S, aS] += 1
+    self.t += 1; t = self.t
+    walk = self.walk; aw = a[walk]; u2 = rng.random(K)
+    j = np.minimum((u2[:, None] > self.cdf[walk, aw]).sum(-1), self.cdf.shape[-1] - 1)
+    walk = idx[walk, aw, j]
+    endt = g[walk] | (rng.random(K) > gamma)
+    self.trips += int(endt.sum()); self.succ += int(g[walk].sum())
+    walk = np.where(endt, self.s0, walk)
+    hit = np.bincount(walk, minlength=NS) / K
+    self.occ += (hit - self.occ) / min(t + 1, c['occ_tau'])
+    dec = self.cnt.argmax(-1)
+    if self.dec_prev is not None and t > 1:
+        ch = (dec != self.dec_prev) & ~g
+        if ch.any():
+            Ci = np.nonzero(ch)[0]; Qn = (pr[Ci] * m[idx[Ci]]).sum(-1)
+            gain = Qn[np.arange(len(Ci)), dec[Ci]] - Qn[np.arange(len(Ci)), self.dec_prev[Ci]]
+            sb = se_b[Ci]
+            meaningful = (np.abs(gain) > sb) & (self.occ[Ci] >= c['occ_frac'] * self.occ.max())
+            if meaningful.any():
+                self.last = t; self.trips = 0; self.succ = 0; walk[:] = self.s0
+    self.walk = walk; self.dec_prev = dec
+
+s16.Net.step = _net_step   # s16.MoveNet.step calls Net.step(self); with no mask set (self._S None) it is the original
+
+
 class MaskNet(MoveNet):
     """The follow-up 5 network; a state whose mask is off on a tick keeps every per-state quantity of that tick."""
     KEEP_S = ('m', 'mf', 'ms', 'n', 'Wm', 'Ws', 'Cms', 'Wf', 'Gm', 'Gs', 'Gf', 'vx', 'dx')
 
     def step_mask(self, mask):
-        if mask is None or mask.all(): MoveNet.step(self); return
+        if mask is None or mask.all(): self._S = None; MoveNet.step(self); return
         keep = ~mask
         if not hasattr(self, 'Wm') and self.cfg.get('track'): self.track_reset()
         old = {k: getattr(self, k)[keep].copy() for k in self.KEEP_S if hasattr(self, k)}
-        w_old = self.w[:, keep].copy(); cnt_old = self.cnt[keep].copy()
         xp_old = self.xprev[keep].copy() if getattr(self, 'xprev', None) is not None else None
-        dp_old = self.dec_prev[keep].copy() if self.dec_prev is not None else None
-        MoveNet.step(self)
+        self._S = np.nonzero(mask)[0]
+        try: MoveNet.step(self)
+        finally: self._S = None
         for k, v in old.items(): getattr(self, k)[keep] = v
-        self.w[:, keep] = w_old; self.cnt[keep] = cnt_old
-        self.x = self.w.mean(0)
         if xp_old is not None: self.xprev[keep] = xp_old
-        if dp_old is not None: self.dec_prev[keep] = dp_old
 
 
 # ---------------- prioritized sweeping (software reference) ----------------
