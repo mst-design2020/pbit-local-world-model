@@ -6,10 +6,10 @@ def md(s): return {"cell_type": "markdown", "metadata": {}, "source": s}
 def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
 files = [(os.path.join(C, f), f) for f in ['e22_core.py', 'local_rbm.py', 'big.py']] + \
         [(os.path.join(FU, f), f) for f in ['anydir.py', 'pt.py', 'evalpt.py', 'tama.py']]
-cells = [md("""# 迷路の続き：同じp-bitの網で前向きにも逆向きにも答える／一緒に滑る玉
+cells = [md("""# 迷路の続き：同じp-bitのネットワークで前向きにも逆向きにも答える／一緒に滑る玉
 
 **中身**（クラウドで流したものと同じコード）
-1. 1段目：滑らない迷路で、1つの網が前向き（次）・逆向き（元の速さ・手）に答えられるか（anydir.py、部屋1〜3）
+1. 1段目：滑らない迷路で、1つのネットワークが前向き（次）・逆向き（元の速さ・手）に答えられるか（anydir.py、部屋1〜3）
 2. 2段目：押しが25%効かない迷路（slip=0.25）。答える時に温度の入れ替えを使った測り直し（evalpt.py）
 3. 玉3個が一緒に滑る世界（tama.py、部屋1〜3、学びの揺らし60回）
 

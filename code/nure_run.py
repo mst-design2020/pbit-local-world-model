@@ -31,7 +31,7 @@ def run_room(seed, out_dir, cfg=CFG, methods=METHODS, log=print):
     tabs = {'rbm': rbm.cond_table(cfg['table_sweeps'], cfg['table_burn']), 'mlp': mlp.cond_table()}
     tb = np.zeros((NS, NA, NS)); tb[np.arange(NS)[:, None], np.arange(NA)[None], Tt] = 1; tabs['true'] = tb
     res['fwd_acc'] = {k: float((tabs[k][St, At].argmax(-1) == S2t).mean()) for k in ('rbm', 'mlp')}
-    log(f"部屋{seed}: 予想の当たり p-bitの網 {res['fwd_acc']['rbm']:.3f} / NN {res['fwd_acc']['mlp']:.3f}")
+    log(f"部屋{seed}: 予想の当たり p-bitのネットワーク {res['fwd_acc']['rbm']:.3f} / NN {res['fwd_acc']['mlp']:.3f}")
     pairs = make_pairs(room, Tt, np.random.default_rng(seed * 1000 + 7), cfg['n_pairs'])
     for m in methods:
         if m in res['methods']:

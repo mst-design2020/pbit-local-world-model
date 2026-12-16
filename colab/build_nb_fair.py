@@ -5,11 +5,11 @@ def rd(p): return open(os.path.join(C, p)).read()
 def md(s): return {"cell_type": "markdown", "metadata": {}, "source": s}
 def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
 files = ['e22_core.py', 'local_rbm.py', 'big.py', 'chain.py', 'fair_run.py']
-cells = [md("""# p-bitの網のつながり：公平な比べ（査読を受けた追加の試験）
+cells = [md("""# p-bitのネットワークのつながり：公平な比べ（査読を受けた追加の試験）
 
 **何をするか**：8×8の部屋4つ×2万歩で学び、学び直さずに初めての 8×8・16×16・32×32 の部屋で迷路を解く。次を同じデータ・同じ問題で比べる。
-- p-bitの網のつながり（K=0：揺らし続けた極限の平均で学ぶ）
-- 普通のAI（1つの網で4組を同時に）
+- p-bitのネットワークのつながり（K=0：揺らし続けた極限の平均で学ぶ）
+- 普通のAI（1つのネットワークで4組を同時に）
 - 普通のAIのつながり（1組ずつ。順番はp-bitと同じやり方で自分で選ぶ）
 - 普通のAIで81通りを一度に選ぶ形
 - 計画の比べ相手：覚えた表の一番ありそうな行き先だけを使う最短経路探し（BFS）

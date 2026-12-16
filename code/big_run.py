@@ -1,4 +1,4 @@
-# 大きくしても使えるか：8×8で学んだ網（共有の部分だけ）を、学び直さずに n×n の部屋で使う。
+# 大きくしても使えるか：8×8で学んだネットワーク（共有の部分だけ）を、学び直さずに n×n の部屋で使う。
 import sys, os, json, time, numpy as np
 from e22_core import sample_groups, softmax, sig, NA
 from local_rbm import LocRBM, YG, NY

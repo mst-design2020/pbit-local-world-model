@@ -1,5 +1,5 @@
-# 大きさを変えられる部屋：8×8で学んだ網を、学び直さずに16×16・32×32で使う。
-# 部屋の決まり（滑って壁で止まる）は e22_core.Room と同じ。網に渡すのは周り3×3・速さ・手だけ（位置は渡さない）。
+# 大きさを変えられる部屋：8×8で学んだネットワークを、学び直さずに16×16・32×32で使う。
+# 部屋の決まり（滑って壁で止まる）は e22_core.Room と同じ。ネットワークに渡すのは周り3×3・速さ・手だけ（位置は渡さない）。
 import numpy as np
 from collections import deque
 from e22_core import sample_groups, softmax, sig, DV, NA, NV

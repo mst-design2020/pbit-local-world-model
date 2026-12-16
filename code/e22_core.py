@@ -1,5 +1,5 @@
-# E22: p-bitのまね（ボルツマンの網）で玉の動きを学び・予想し・計画する
-# 網には物理の式を書かない。世界（Room.step）は網の外の「本物」。
+# E22: p-bitのまね（ボルツマンのネットワーク）で玉の動きを学び・予想し・計画する
+# ネットワークには物理の式を書かない。世界（Room.step）はネットワークの外の「本物」。
 import numpy as np
 from collections import deque
 
@@ -74,7 +74,7 @@ def enc_state(pos, vx, vy):
 
 
 def true_table(room):
-    """本物の次の状態（採点・上限用。網には渡さない）"""
+    """本物の次の状態（採点・上限用。ネットワークには渡さない）"""
     T = np.zeros((NS, NA), int)
     for s in range(NS):
         p, vx, vy = sdec(s)
@@ -200,7 +200,7 @@ class MLP:
 
 def plan_cem(table, s0, goal_pos, T, rng, n_cand=200, iters=6, n_elite=20, alpha=0.7):
     """候補をたくさん試して良いものに寄せる（V-JEPA 2と同じ探し方）。
-    点数＝網の予想で、どこかの手でゴールのマスにいる確からしさの一番高い値。"""
+    点数＝ネットワークの予想で、どこかの手でゴールのマスにいる確からしさの一番高い値。"""
     goal_mask = np.zeros(NS); goal_mask[[sid(goal_pos, vx, vy) for vx in (-1, 0, 1) for vy in (-1, 0, 1)]] = 1
     P = np.full((T, NA), 1 / NA)
     for _ in range(iters):
@@ -308,7 +308,7 @@ def train_multi(self, S, A, S2, epochs, lr=0.3, batch=100, k=5, wd=1e-4, log=Non
 
 
 def _gibbs_free(rbm, v, free_groups, rng, sweeps, beta=1.0):
-    """見える側 v のうち free_groups だけを揺らし、残りは押さえたまま（同じ網、押さえる所を変える）"""
+    """見える側 v のうち free_groups だけを揺らし、残りは押さえたまま（同じネットワーク、押さえる所を変える）"""
     c = SD + NA
     B = getattr(rbm, 'B', np.zeros((c, SD)))
     for _ in range(sweeps):
@@ -328,7 +328,7 @@ def _dec_states(X):
 
 
 def plan_bidir(rbm, s0, goal_pos, depth, rng, n_roll=64, sweeps=15):
-    """逆にも回す：同じ網を
+    """逆にも回す：同じネットワークを
     ・前向き（今と手を押さえて、次を揺らす）で、今の状態からでたらめな手で先を予想
     ・後ろ向き（次を押さえて、今と手を揺らす）で、ゴールから『どこから来られるか』をさかのぼる
     両方の道すじが同じ状態で出会ったら、その道の最初の手に票を入れる。最初の手の多数決。"""
@@ -347,7 +347,7 @@ def plan_bidir(rbm, s0, goal_pos, depth, rng, n_roll=64, sweeps=15):
         cur = v[:, c:]
         for s, a0 in zip(_dec_states(cur), first):
             fseen.setdefault(s, {}).setdefault(a0, d)
-    # 後ろ向き：最後の位置だけゴールに押さえ、ほかは網に任せて始める
+    # 後ろ向き：最後の位置だけゴールに押さえ、ほかはネットワークに任せて始める
     v = np.zeros((n_roll, rbm.V))
     v = sample_groups(np.zeros((n_roll, rbm.V)) + rbm.bv, g, rng)
     v[:, c:c + NP] = 0; v[:, c + goal_pos] = 1
@@ -364,7 +364,7 @@ def plan_bidir(rbm, s0, goal_pos, depth, rng, n_roll=64, sweeps=15):
         if s in bseen:
             for a0, d in firsts.items():
                 votes[a0] = min(votes[a0], d + bseen[s])
-    # 出会った道の最短のもの（同点は網の票の数で決める）
+    # 出会った道の最短のもの（同点はネットワークの票の数で決める）
     if np.isfinite(votes).any():
         best = np.flatnonzero(votes == votes.min())
         a = int(rng.choice(best)); doubt = 1 - 1 / len(best)
@@ -374,7 +374,7 @@ def plan_bidir(rbm, s0, goal_pos, depth, rng, n_roll=64, sweeps=15):
 
 
 def scent_map(rbm, goal_pos, depth, rng, n_roll=256, sweeps=15):
-    """ゴールの『におい』：同じ網を後ろ向きに回して（次を押さえ、今と手を揺らす）、
+    """ゴールの『におい』：同じネットワークを後ろ向きに回して（次を押さえ、今と手を揺らす）、
     ゴールから何歩さかのぼって出てきた状態かを記録する。小さいほどゴールに近い。"""
     c = SD + NA; g = rbm.groups
     v = sample_groups(np.zeros((n_roll, rbm.V)) + rbm.bv, g, rng)
@@ -417,7 +417,7 @@ def make_scent_planner(rbm, goal_pos, depth, rng, n_roll=256, sweeps=15, k_pred=
 
 
 def make_flow_planner(table, goal_pos, n_iter=20, fade=0.9, rng=None):
-    """しみ込み版：網の予想の表（今と手を押さえて次を揺らして数えたもの）をパイプとして、
+    """しみ込み版：ネットワークの予想の表（今と手を押さえて次を揺らして数えたもの）をパイプとして、
     ゴールから『着ける確からしさ』を繰り返し広げる（水がしみ込むように）。
     水は1歩進むごとに少し薄まる（fade）。だから近い所ほど濃い。毎手、濃さが一番高くなる手を選ぶ。"""
     goal = np.array([sdec(s)[0] == goal_pos for s in range(NS)], float)

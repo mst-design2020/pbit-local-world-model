@@ -1,4 +1,4 @@
-# 大きな部屋の本番を「順番に答える網のつながり」で。部屋・問題は big_run.py と同じ（普通のAIの結果はそちらを使う）。
+# 大きな部屋の本番を「順番に答えるネットワークのつながり」で。部屋・問題は big_run.py と同じ（普通のAIの結果はそちらを使う）。
 import sys, os, json, time, numpy as np
 from e22_core import NA
 from big import BigRoom, run_wet

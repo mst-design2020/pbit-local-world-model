@@ -1,4 +1,4 @@
-# 新系列3（仮）本番：周りで覚えるp-bitの網（共有＋場所、Adam、揺らした側は有限回の時間平均で数える）
+# 新系列3（仮）本番：周りで覚えるp-bitのネットワーク（共有＋場所、Adam、揺らした側は有限回の時間平均で数える）
 # 部屋1〜5 × 普通／滑らない床15% × 100問。設定は開発用の部屋0で決めたもの、変えない。
 import sys, os, json, time, numpy as np
 from e22_core import *; from local_rbm import *; from nure_plan import make_wet_planner; import nure_run as R
@@ -20,7 +20,7 @@ def adam_loop(params, grad_fn, X, Yd, epochs, lr):
                 M[k] = .9 * M[k] + .1 * g[k]; V[k] = .999 * V[k] + .001 * g[k] ** 2
                 params[k] += lr * (M[k] / (1 - .9 ** t)) / (np.sqrt(V[k] / (1 - .999 ** t)) + 1e-8)
 
-# p-bitの網：押さえた時（データ）−揺らした時（K回の時間平均）の差で直す
+# p-bitのネットワーク：押さえた時（データ）−揺らした時（K回の時間平均）の差で直す
 m = LocRBM(C.shape[1], CFG['H'], rng); P_ = dict(Wc=m.Wc, Wy=m.Wy, B=m.B, by=m.by, bh=m.bh)
 def g_rbm(c, y0):
     mm = len(c); K = CFG['tavg']; hc = c @ m.Wc + m.bh; yb = c @ m.B + m.by; ph0 = sig(hc + y0 @ m.Wy); y = y0.copy()

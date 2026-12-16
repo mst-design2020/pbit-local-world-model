@@ -1,9 +1,9 @@
-# 続き（s5）：一緒に滑る玉が何個もある世界。1つのp-bitの網が、どこを押さえても残りを「一緒に」答えられるか。
+# 続き（s5）：一緒に滑る玉が何個もある世界。1つのp-bitのネットワークが、どこを押さえても残りを「一緒に」答えられるか。
 # 世界（問いの定義、数は手で決めたもの）：8×8の部屋に玉 NB 個、同じ手が全部にかかる。玉どうしはぶつからない。
 #   1歩ごとに見えない「床の具合」：DAY の割合で「よく滑る」。よく滑る時は押しが SLICK の割合で効かず、普段は CALM。
 #   押しが効かない玉は、手 0（押さない）と同じ動きをする。
-# 網に渡すもの：各玉の周り3×3（いつも押さえる）と、組（各玉の速さx・y、手、各玉のずれx・y・次の速さx・y）。
-# 網には「玉が3個」「床の具合」などの作りは書かない（組を並べただけ）。
+# ネットワークに渡すもの：各玉の周り3×3（いつも押さえる）と、組（各玉の速さx・y、手、各玉のずれx・y・次の速さx・y）。
+# ネットワークには「玉が3個」「床の具合」などの作りは書かない（組を並べただけ）。
 import sys, os, json, time, itertools, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from e22_core import softmax, sig, NA
@@ -70,7 +70,7 @@ def encode(room, X, G):
 
 
 class AnyNet:
-    """周りを押さえ、組の0/1と隠れ h（0/1）を揺らすボルツマンの網（組どうしの横の結合つき）。どの組でも押さえられる。"""
+    """周りを押さえ、組の0/1と隠れ h（0/1）を揺らすボルツマンのネットワーク（組どうしの横の結合つき）。どの組でも押さえられる。"""
     def __init__(s, G, nw, H, rng, neg='data', mf_train=20):
         s.G, s.rng, s.H, s.neg, s.mf_train = G, rng, H, neg, mf_train; s.OFF = np.concatenate([[0], np.cumsum(G)]); s.NG = len(G); nv = int(s.OFF[-1])
         s.P = dict(Ww=rng.normal(0, .01, (nw, H)), Wv=rng.normal(0, .01, (nv, H)), B=np.zeros((nw, nv)),
@@ -181,7 +181,7 @@ class AnyNet:
 
 class MaskMLP:
     """1つの普通のAI：周り＋押さえた組（揺らす所は0）＋押さえた印 → 各組の割合。
-    同じ網を2通りに使う：組ごとの割合の積（product）と、1組ずつ聞いて押さえていく形（chain、順番を問わないNADEの使い方）。"""
+    同じネットワークを2通りに使う：組ごとの割合の積（product）と、1組ずつ聞いて押さえていく形（chain、順番を問わないNADEの使い方）。"""
     def __init__(s, G, nw, H, rng):
         s.G = G; s.OFF = np.concatenate([[0], np.cumsum(G)]); s.NG = len(G); nv = int(s.OFF[-1]); nin = nw + nv + s.NG
         s.P = dict(W1=rng.normal(0, np.sqrt(2 / nin), (nin, H)), b1=np.zeros(H), W2=rng.normal(0, np.sqrt(1 / H), (H, nv)), b2=np.zeros(nv))
@@ -246,7 +246,7 @@ def main(seed, out, cfg):
     for _ in range(cfg['n_rooms']):
         room = BigRoom(8, rng); w = World(room, cfg, rng); W_, V_ = encode(room, w.rollout(cfg['steps_per_room']), G); Ws.append(W_); Vs.append(V_)
     W = np.concatenate(Ws); V = np.concatenate(Vs); sec = {}
-    if cfg['load']:   # 学び直さず、前に学んだ網を読み込んで答え方だけ変えて測る
+    if cfg['load']:   # 学び直さず、前に学んだネットワークを読み込んで答え方だけ変えて測る
         net = AnyNet(G, W.shape[1], cfg['H'], rng); d = np.load(f"{cfg['load']}/pbit_seed{seed}.npz"); net.P = {k: d[k] for k in d}
         mm = MaskMLP(G, W.shape[1], cfg['mlp_hidden'], rng); d = np.load(f"{cfg['load']}/mlp_seed{seed}.npz"); mm.P = {k: d[k] for k in d}
         return evaluate_all(seed, out, cfg, net, mm, G, {})
@@ -257,7 +257,7 @@ def main(seed, out, cfg):
             b = perm[i:i + 100]
             if cfg['neg'] == 'pl': net.step(net.grad_pl(W[b], V[b]), cfg['lr'])
             else: net.step(net.grad(W[b], V[b], random_mask(rng, len(b), NG, cfg['p_clamp']), cfg['K']), cfg['lr'])
-        log(f'  p-bitの網 {e + 1}/{cfg["epochs"]}')
+        log(f'  p-bitのネットワーク {e + 1}/{cfg["epochs"]}')
     sec['pbit'] = time.time() - t0
     t0 = time.time(); mm = MaskMLP(G, W.shape[1], cfg['mlp_hidden'], rng)
     for e in range(cfg['mlp_epochs']):
