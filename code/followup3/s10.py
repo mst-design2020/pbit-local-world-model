@@ -1,5 +1,5 @@
-# s10（12-07 夜）：手もp-bitにして、網ごと落ち着かせて道を探す（外の計算機は最後に読むだけ）。
-# 網：状態ごとに「濡れ」のp-bitが写しK個（0/1）、「手」のp-bitの組が1つ（5つのうち1つが1、温度Tのボルツマン）。
+# s10（12-07 夜）：手もp-bitにして、ネットワークごと落ち着かせて道を探す（外の計算機は最後に読むだけ）。
+# ネットワーク：状態ごとに「濡れ」のp-bitが写しK個（0/1）、「手」のp-bitの組が1つ（5つのうち1つが1、温度Tのボルツマン）。
 #  濡れ：p = γ × Σ_行き先 確からしさ[s, 今の手, j] × 写しの0/1[行き先]   … 足し合わせは本物なら電流が合わさるだけ
 #  手  ：手ごとの入力 Q(s,a) = Σ_行き先 確からしさ[s,a,j] × m[行き先]，m＝濡れの揺らぎの平均（漏れのある積分＝中間の値）
 #        手の組は exp(Q/T) の割合で1つ選ぶ。温度 T をだんだん下げる（焼きなまし）。
@@ -63,7 +63,7 @@ def vi_deadline(idx, pr, g, H):
 def eval_room(seed, net, cfg, n_q, n_rep):
     room = WindRoom(seed, cfg); T = build_tables(room, net, cfg)
     nidx, npr, nnd = T['nn']; tidx, tpr, tnd = T['true']
-    rng = np.random.default_rng(seed + 7); srng = np.random.default_rng(seed + 99)   # 問いの選び方と網の揺らぎは別の乱数
+    rng = np.random.default_rng(seed + 7); srng = np.random.default_rng(seed + 99)   # 問いの選び方とネットワークの揺らぎは別の乱数
     res = {m: [] for m in ('true_dl', 'vi_dl', 'vi_disc', 'settle')}; info = dict(vi_it=[], est_err=[], agree=[], NS=room.NS,
             mean_distinct=float(nnd.mean()))
     nq = 0; tries = 0; p2, nkeep = keep_table(nidx, npr, nnd, cfg['keep'])

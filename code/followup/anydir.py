@@ -1,13 +1,13 @@
-# 続き 1段目：同じp-bitの網で、前向きにも逆向きにも答えられるか（滑らない迷路の下見）
-# 網は「周り3×3（いつも見えている）」を条件に、残りの7つの組（今の速さx・y、手、ずれx・y、次の速さx・y）を
+# 続き 1段目：同じp-bitのネットワークで、前向きにも逆向きにも答えられるか（滑らない迷路の下見）
+# ネットワークは「周り3×3（いつも見えている）」を条件に、残りの7つの組（今の速さx・y、手、ずれx・y、次の速さx・y）を
 # まとめて覚える。どの組を押さえ、どの組を揺らすかは学ぶたびに乱数で変える（Goodfellow ほか 2013 の
-# multi-prediction の考え方を、p-bitの網の「押さえた時−揺らした時」の学びに当てたもの）。
+# multi-prediction の考え方を、p-bitのネットワークの「押さえた時−揺らした時」の学びに当てたもの）。
 # 問いの3種（問いの定義）：
 #   前：今の速さ・手 を押さえ → ずれ・次の速さ（81通り）
 #   手：今の速さ・ずれ・次の速さ を押さえ → どの手だったか（5通り）
 #   元：手・ずれ・次の速さ を押さえ → 元の速さ（9通り）
 # 比べる相手：
-#   mlp_each : 問いごとに別々に学んだ普通のAI（問い3つに網3つ）
+#   mlp_each : 問いごとに別々に学んだ普通のAI（問い3つにネットワーク3つ）
 #   mlp_mask : 1つの普通のAIに、押さえた所の印を入力して、同じ乱数の押さえ方で学ばせたもの（組ごとの割合しか出せない）
 # 正解：別に作った多数の部屋の本物の動きを数えた割合（同じ作り方の部屋・同じでたらめな手）。
 import sys, os, json, time, itertools, numpy as np
@@ -57,7 +57,7 @@ def key_of(W, V, clamp):
 
 
 class AnyRBM:
-    """条件（周り9）を押さえ、組の0/1と隠れ h（0/1）を揺らすボルツマンの網。どの組でも押さえて残りを揺らせる。"""
+    """条件（周り9）を押さえ、組の0/1と隠れ h（0/1）を揺らすボルツマンのネットワーク。どの組でも押さえて残りを揺らせる。"""
     def __init__(s, H, rng, init='data', lateral=False, start='random', slip=0.0):
         s.rng, s.H, s.init, s.start = rng, H, init, start
         s.P = dict(Ww=rng.normal(0, .01, (9, H)), Wv=rng.normal(0, .01, (NVIS, H)), B=np.zeros((9, NVIS)),
@@ -165,7 +165,7 @@ def train_rbm(W, V, cfg, rng, log):
         for i in range(0, len(W), 100):
             b = perm[i:i + 100]; free = random_free(rng)
             net.step(net.grad(W[b], V[b], free, cfg['K']), cfg['lr'])
-        log(f'  p-bitの網 {e + 1}/{cfg["epochs"]}')
+        log(f'  p-bitのネットワーク {e + 1}/{cfg["epochs"]}')
     return net
 
 
