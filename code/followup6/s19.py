@@ -30,12 +30,20 @@ class AdaptNet(MaskNet):
             mask = None; k = int(ng.sum())
         else:
             if not hasattr(self, 'Wm'): self.track_reset()
-            st = self._st; th = self._delta * self.m
-            ratio = self.resid() / np.maximum(th, 1e-12)
-            occ_max = max(self.occ.max(), 1e-12); rel = np.minimum(1.0, self.occ / (self.cfg['occ_frac'] * occ_max))
-            look = rel >= 1.0
-            waved = (st['T'] - st['arrive']) < self.cfg['tau0']
-            u = np.where(look & ((ratio >= 1.0) | waved), 1.0, np.minimum(1.0, ratio) * rel)
+            if self._mode == 'uni':   # U_match: the same rate for every state (A1's realised mean rate on the same problem)
+                u = np.full(self.NS, self._rate)
+            else:
+                st = self._st; th = self._delta * self.m
+                ratio = self.resid() / np.maximum(th, 1e-12)
+                occ_max = max(self.occ.max(), 1e-12); rel = np.minimum(1.0, self.occ / (self.cfg['occ_frac'] * occ_max))
+                look = rel >= 1.0
+                waved = (st['T'] - st['arrive']) < self.cfg['tau0']
+                fr = np.minimum(1.0, ratio) if self._use_r else 1.0
+                fo = rel if self._use_occ else 1.0
+                u = np.where(look & ((ratio >= 1.0) | waved), 1.0, fr * fo)
+                # v2 (review): a state's own time scale is a floor, so a state that is not updated still gets looked at
+                # about once per averaging length n_s (no fixed number; n_s is the network's own averaging length)
+                u = np.maximum(u, 1.0 / np.maximum(self.n, 1.0))
             mask = self._rng.random(self.NS) < u; mask[self.g] = True; k = int((mask & ng).sum())
         self._upd += k
         if self._chg is not None and self._chg.any():
@@ -67,10 +75,14 @@ def agents(cfg):
     n = cfg['n']; out = []
     for d in cfg['deltas']:
         t = f'd{d:g}'
-        out.append(dict(name=f'S17_{t}', type='net', mode=None, delta=d, cont=False))
-        out.append(dict(name=f'A1_{t}', type='net', mode='a1', delta=d, cont=False))
-        out.append(dict(name=f'A2_{t}', type='net', mode='a1', delta=d, cont=True))
+        out.append(dict(name=f'S17_{t}', type='net', mode=None, delta=d))
+        out.append(dict(name=f'A1_{t}', type='net', mode='a1', delta=d))
+        out.append(dict(name=f'Um_{t}', type='net', mode='uni', delta=d, match=f'A1_{t}'))
         out.append(dict(name=f'PS_{t}', type='ps', delta=d))
+    d = cfg['deltas'][1]; t = f'd{d:g}'   # decompositions and A2F (exploratory) at the middle delta
+    out.append(dict(name=f'A1r_{t}', type='net', mode='a1', delta=d, use_occ=False))
+    out.append(dict(name=f'A1o_{t}', type='net', mode='a1', delta=d, use_r=False))
+    out.append(dict(name=f'A2F_{t}', type='net', mode='a1', delta=d, cont=True))
     for k in cfg['fixed_mult']:
         out.append(dict(name=f'F_{k}n', type='fixed', D=k * n, delta=cfg['deltas'][0]))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
@@ -89,6 +101,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
         net._mode = agent.get('mode'); net._st = st; net._delta = acfg['delta']; net._upd = 0
         net._rng = np.random.default_rng(seeds['mask']); net._chg = None; net._rc = [0.0, 0.0, 0]
+        net._use_r = agent.get('use_r', True); net._use_occ = agent.get('use_occ', True); net._rate = agent.get('rate', 1.0)
     if agent['type'] == 'ps': ps = PSRel(idx_b, pr_b, g, gamma, vi_disc(idx_b, pr_b, g, gamma)[0])
     tq = {}
     def true_tabq():
@@ -102,7 +115,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         if key not in mq: mq.clear(); mq[key] = vi_disc(idx, pr, g, gamma)[1]
         return mq[key]
     steps = 0; reached = False; loss = []; psucc = []; ticks = 0; ticks_post = 0; upd_post = 0; backups = 0; bank = 0
-    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []
+    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
@@ -120,12 +133,15 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         idx_b, pr_b = idx_n, pr_n
         if agent['type'] in ('net', 'fixed'):
             net.set_table(idx_b, pr_b); net.set_start(s); u0 = net._upd
-            if agent.get('cont'):
-                h = bel.h; qcell = np.full((room.n, room.n), h)
+            if agent.get('cont'):   # A2F (v2): forget by the observed change probability only; unobserved cells are not forgotten
+                qcell = np.zeros((room.n, room.n))
                 for cell, c in felt.items(): qcell[cell] = c
                 q = qcell[tab.cx[mid_n], tab.cy[mid_n]].max(-1); q[g] = 0.0
                 net.n = tau0 + (net.n - tau0) * (1.0 - q)
-                org = np.nonzero((q > h) & ng)[0]
+                org = np.zeros(NS, bool)
+                if pending:
+                    pc = np.zeros(NS, bool); pc[list(pending)] = True; org = pc[mid_n].any(-1) & ng   # wave origins: as the S17 flag
+                org = np.nonzero(org)[0]
                 st['origin'][org] = st['T'] + 1; st['arrive'][org] = st['T'] + 1
                 flagged = np.nonzero(rock_rows)[0]; is_flag = len(org) > 0 or len(flagged) > 0
             else:
@@ -147,7 +163,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             pol = net.qread()
         elif agent['type'] == 'ps':
             ps.set_table(idx_b, pr_b, rows_changed); b = ps.run_rel(agent['delta'], int(Dcap * ng.sum()))
-            backups += b; pol = ps.policy()
+            backups += b; psops += ps.ops; pol = ps.policy()
             if steps >= t_change: upd_post += b
         elif agent['type'] == 'vi_model':
             pol = model_q(idx_b, pr_b).argmax(-1)
@@ -155,11 +171,16 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             pol = true_tabq()[2].argmax(-1)
         pending = set(); new_rock = False; felt = {}
         a = int(pol[s]); it_, pt_, qt = true_tabq()
-        if cfg.get('diag19') and net is not None:   # pre-test P2: need-weighted model regret of the read-out at every state, and |m - V_model|
+        if net is not None or agent['type'] == 'ps':   # v2 (review): measures beside the on-trajectory regret
             qm = model_q(idx_b, pr_b); need = s16.need_of(qm, idx_b, pr_b, g, s, H - steps); ar = np.arange(NS)
-            gap = qm.max(-1) - qm[ar, pol]; gap[g] = 0.0; diag_err.append(float((need * gap).sum()))
-            diag_dv.append(float((need * np.abs(net.m - qm.max(-1) * ng - g)).sum() / max(need.sum(), 1e-12)))
-        psucc.append(exact_success(pol, it_, pt_, g, s, H - steps))
+            gap = qm.max(-1) - qm[ar, pol]; gap[g] = 0.0; diag_err.append(float((need * gap).sum()))   # need-weighted model regret
+            agree.append(int(pol[s] == qm[s].argmax()))
+            if net is not None:
+                V = qm.max(-1) * ng + g; dv = np.abs(net.m - V)
+                diag_dv.append(float((need * dv).sum() / max(need.sum(), 1e-12)))
+                th = acfg['delta'] * net.m; look = ng & (net.occ >= cfg['occ_frac'] * max(net.occ.max(), 1e-12))
+                settled = (net.resid() <= th) & look; wrong = dv > acfg['delta'] * V
+                fs_num += int((settled & wrong).sum()); fs_den += int(wrong[look].sum())
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed); felt[tuple(mid)] = max(c, felt.get(tuple(mid), 0.0))
@@ -170,7 +191,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 n_post=len(loss), psucc0=psucc[0] if psucc else None, ticks=int(ticks), ticks_post=int(ticks_post),
                 updates=int(net._upd) if net is not None else int(backups), updates_post=int(upd_post), backups=int(backups),
                 deadline=deadline, flags=flags, rate_changed=rc[0] / rc[2] if rc[2] else None, rate_other=rc[1] / rc[2] if rc[2] else None,
-                diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None, change=ch)
+                diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None,
+                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch)
 
 
 CFG = dict(s18.CFG); CFG.update(deltas=[0.05, 0.025, 0.0125], fixed_mult=[1, 2, 4, 8], nq_main=4, nq_side=2, max_warm=4096)
@@ -197,6 +219,9 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
                     for dl in cfg['deltas']:
                         wc = dict(cfg); wc.update(stop='resid', read='q', delta=dl)
                         warm[dl] = warmup(idx0, pr0, g, wc, [size, r, qi, KINDS.index(kind), 3], s0); wt[dl] = warm[dl][2]['ticks']
+                if ag.get('match'):   # U_match: A1's realised mean update rate on this problem
+                    ea = json.load(open(os.path.join(d, kind, f'q{qi}_{ag["match"]}.json')))
+                    ag = dict(ag, rate=ea['updates'] / max(ea['ticks'] * int((~g).sum()), 1))
                 t0 = time.time()
                 seeds = dict(world=[size, r, qi, KINDS.index(kind), 1], mask=[size, r, qi, KINDS.index(kind), 4])
                 e = episode(room, g, s0, L, kind, ag, cfg, P_model, tab, seeds, warm)
