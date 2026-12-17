@@ -213,6 +213,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     if agent['type'] == 'net': net = copy.deepcopy(warm[0]); net.__class__ = MaskNet
     if agent['type'] == 'ps': ps = PSweep(idx_b, pr_b, g, gamma, vi_disc(idx_b, pr_b, g, gamma)[0])
     ccell = np.zeros((room.n, room.n))                  # last posterior change probability felt at each cell
+    tfelt = np.zeros((room.n, room.n))                  # step at which each cell was last felt (0 = never, counted from the start)
     changed_states = None
     tq = {}
     def true_tabq():
@@ -249,13 +250,20 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         if agent['type'] == 'net':
             net.set_table(idx_b, pr_b); net.set_start(s)
             if len(flagged): net.n[flagged] = float(tau0)
-            cst = ccell[tab.cx[mid_n], tab.cy[mid_n]].max(-1)   # per state: largest change probability over its after-action cells
+            if agent.get('prio') in ('cs', 'csocc'):
+                # change probability carried forward in time: a cell felt with c at step t has changed since with
+                # 1 - (1 - c)(1 - h)^(now - t), h = the belief's running change rate; never-felt cells start at c = 0, t = 0
+                cfw = 1.0 - (1.0 - ccell) * (1.0 - bel.h) ** (steps - tfelt)
+                cst = cfw[tab.cx[mid_n], tab.cy[mid_n]].max(-1)
+            else:
+                cst = ccell[tab.cx[mid_n], tab.cy[mid_n]].max(-1)   # per state: largest change probability over its after-action cells
             for _ in range(D):
                 pr_ = agent.get('prio')
                 if agent['B'] >= 1.0: mask = None; u = None
                 else:
                     if pr_ is None: w = np.zeros(NS)
-                    elif pr_ == 'c': w = cst.copy()
+                    elif pr_ in ('c', 'cs'): w = cst.copy()
+                    elif pr_ == 'csocc': w = cst * net.occ
                     elif pr_ == 'cocc': w = cst * net.occ
                     elif pr_ == 'rocc': w = net.resid() * net.occ
                     elif pr_ == 'crocc': w = cst * net.resid() * net.occ
@@ -281,7 +289,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         psucc.append(exact_success(pol, it_, pt_, g, s, H - steps))
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
         landed, mid = world.land(pos, a, rngw)
-        c = bel.feel(mid, landed); ccell[mid] = c
+        c = bel.feel(mid, landed); ccell[mid] = c; tfelt[mid] = steps + 1
         if c > 0.5: pending.add(int(room.sid[mid]))
         pos = landed; steps += 1
     return dict(reached=reached, steps=steps, H=H, t_change=t_change, loss_post=float(np.mean(loss)) if loss else None,
@@ -320,7 +328,7 @@ def agents(cfg, size):
     for B in cfg['budgets']:
         tag = f'B{B:g}'
         out.append(dict(name=f'U_{tag}', type='net', prio=None, B=B, u_min=0.0))
-        for p in (['c', 'cocc', 'rocc', 'crocc'] if size in cfg['explore_sizes'] else ['cocc', 'rocc']):
+        for p in (cfg['prios'] if cfg.get('prios') else ['c', 'cocc', 'rocc', 'crocc'] if size in cfg['explore_sizes'] else ['cocc', 'rocc']):
             out.append(dict(name=f'{p}_{tag}_f', type='net', prio=p, B=B, u_min=B / 2))
             if size in cfg['floor0_sizes']: out.append(dict(name=f'{p}_{tag}_f0', type='net', prio=p, B=B, u_min=0.0))
         out.append(dict(name=f'PS_{tag}', type='ps', B=B))
