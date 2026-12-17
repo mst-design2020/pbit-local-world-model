@@ -1,0 +1,12 @@
+gust_detour 0.125 c 0.92[0.71,1.22] rate_chg 0.204 | cocc 0.70[0.48,0.92] rate_chg 0.222 | cs 0.96[0.92,1.00] rate_chg 0.138 | csocc 0.89[0.61,1.23] rate_chg 0.274 | rocc 0.62[0.49,0.81] rate_chg 0.205
+gust_detour 0.25 c 1.00[0.94,1.05] rate_chg 0.330 | cocc 1.00[0.94,1.04] rate_chg 0.340 | cs 1.04[0.98,1.14] rate_chg 0.275 | csocc 0.89[0.69,1.07] rate_chg 0.491 | rocc 0.67[0.43,0.96] rate_chg 0.390
+gust_detour 0.5 c 0.99[0.88,1.05] rate_chg 0.537 | cocc 0.99[0.88,1.05] rate_chg 0.537 | cs 0.92[0.74,1.05] rate_chg 0.522 | csocc 0.90[0.67,1.18] rate_chg 0.802 | rocc 0.68[0.55,0.89] rate_chg 0.710
+block 0.125 c 0.81[0.57,1.28] rate_chg 0.160 | cocc 0.84[0.57,1.22] rate_chg 0.193 | cs 0.92[0.82,1.00] rate_chg 0.125 | csocc 0.42[0.31,0.63] rate_chg 0.213 | rocc 0.48[0.37,0.65] rate_chg 0.222
+block 0.25 c 1.30[0.77,2.43] rate_chg 0.322 | cocc 1.33[0.82,2.48] rate_chg 0.329 | cs 0.94[0.83,1.00] rate_chg 0.248 | csocc 0.66[0.28,1.46] rate_chg 0.407 | rocc 0.92[0.44,1.62] rate_chg 0.420
+block 0.5 c 0.56[0.48,0.76] rate_chg 0.548 | cocc 0.56[0.48,0.74] rate_chg 0.548 | cs 0.79[0.61,1.03] rate_chg 0.496 | csocc 0.43[0.29,0.72] rate_chg 0.772 | rocc 0.50[0.35,0.79] rate_chg 0.756
+mild 0.125 c 2.53[0.96,7.21] rate_chg 0.132 | cocc 2.50[1.25,7.03] rate_chg 0.160 | cs 0.92[0.62,1.00] rate_chg 0.125 | csocc 0.89[0.62,1.09] rate_chg 0.177 | rocc 1.06[0.82,1.89] rate_chg 0.169
+mild 0.25 c 1.20[0.58,4.82] rate_chg 0.288 | cocc 1.71[0.81,6.54] rate_chg 0.312 | cs 0.66[0.30,1.33] rate_chg 0.251 | csocc 0.70[0.32,1.59] rate_chg 0.364 | rocc 0.64[0.15,1.56] rate_chg 0.338
+mild 0.5 c 0.83[0.34,1.15] rate_chg 0.520 | cocc 0.83[0.34,1.16] rate_chg 0.520 | cs 1.03[0.98,1.25] rate_chg 0.500 | csocc 0.72[0.27,1.05] rate_chg 0.675 | rocc 0.67[0.32,0.93] rate_chg 0.636
+none 0.125 c 2.52[0.78,5.71] rate_chg nan | cocc 5.20[2.31,9.12] rate_chg nan | cs 1.00[1.00,1.00] rate_chg nan | csocc 1.29[0.74,2.11] rate_chg nan | rocc 1.41[1.03,1.80] rate_chg nan
+none 0.25 c 1.65[0.82,2.91] rate_chg nan | cocc 1.60[0.59,3.16] rate_chg nan | cs 1.39[1.00,2.14] rate_chg nan | csocc 0.93[0.57,1.37] rate_chg nan | rocc 0.99[0.74,1.36] rate_chg nan
+none 0.5 c 2.20[0.98,5.34] rate_chg nan | cocc 2.20[1.01,5.24] rate_chg nan | cs 1.11[1.00,1.33] rate_chg nan | csocc 1.70[0.78,3.77] rate_chg nan | rocc 1.21[0.71,1.99] rate_chg nan
