@@ -96,6 +96,11 @@ def agents(cfg):
     out.append(dict(name='EL', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True))
     out.append(dict(name='ELv', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, emp_var=True))
     out.append(dict(name='ELb', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True))
+    out.append(dict(name='ELg', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, greedy=True, dconv=True))
+    out.append(dict(name='ELe', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True))
+    out.append(dict(name='ELbd', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dread=True))
+    out.append(dict(name='ELed', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True))
+    out.append(dict(name='ELc', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dconv=True))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
 
@@ -129,7 +134,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
@@ -149,7 +154,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         if key not in mq: mq.clear(); mq[key] = vi_disc(idx, pr, g, gamma)[1]
         return mq[key]
     steps = 0; reached = False; loss = []; psucc = []; ticks = 0; ticks_post = 0; upd_post = 0; backups = 0; bank = 0
-    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0; probes = []
+    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0; probes = []; seq = []; used = 0
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
@@ -194,7 +199,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 used = agent['D']
             ticks += used
             if steps >= t_change: ticks_post += used; upd_post += net._upd - u0
-            pol = net.qread()
+            pol = net._polD if (acfg.get('dread') and getattr(net, '_polD', None) is not None) else net.qread()
         elif agent['type'] == 'ps':
             ps.set_table(idx_b, pr_b, rows_changed); b = ps.run_rel(agent['delta'], int(Dcap * ng.sum()))
             backups += b; psops += ps.ops; pol = ps.policy()
@@ -218,6 +223,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 if cfg.get('probe') and agent['type'] == 'net' and (steps == 0 or steps == t_change or (steps > t_change and is_flag)):
                     probes.append(probe_settled(net, V, settled & wrong, settled & ~wrong, look, acfg['delta'], cfg['probe'], steps, t_change))
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
+        seq.append(dict(step=steps, s=int(s), a=a, best=int(qt[s].argmax()), reg=float(qt[s].max() - qt[s, a]), mbest=int(qm[s].argmax()) if (net is not None or agent['type'] == 'ps') else None, mreg=float(qm[s].max() - qm[s, a]) if (net is not None or agent['type'] == 'ps') else None, ticks=int(used) if net is not None and agent['type'] == 'net' else None))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed); felt[tuple(mid)] = max(c, felt.get(tuple(mid), 0.0))
         if c > 0.5: pending.add(int(room.sid[mid]))
@@ -228,7 +234,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 updates=int(net._upd) if net is not None else int(backups), updates_post=int(upd_post), backups=int(backups),
                 deadline=deadline, flags=flags, rate_changed=rc[0] / rc[2] if rc[2] else None, rate_other=rc[1] / rc[2] if rc[2] else None,
                 diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None,
-                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes)
+                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes, seq=seq)
 
 
 CFG = dict(s18.CFG); CFG.update(deltas=[0.05, 0.025, 0.0125], fixed_mult=[1, 2, 4, 8], nq_main=4, nq_side=2, max_warm=4096)

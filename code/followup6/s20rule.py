@@ -2,6 +2,8 @@
 # think() is s16.think unchanged unless cfg['stop'] == 'err'.
 import numpy as np
 import s16
+from math import erf as _erf1
+_erf = np.vectorize(_erf1)
 
 
 def think(net, st, cfg, D, B, C, flagged):
@@ -26,9 +28,15 @@ def think(net, st, cfg, D, B, C, flagged):
             else:
                 b = net.mf - net.m
             b[g] = 0.0
-            Dl = b + gamma * (net.pr[ar, dec] * st.get('D', np.zeros(NS))[net.idx[ar, dec]]).sum(-1); Dl[g] = 0.0; st['D'] = Dl
+            D0 = st.get('D', np.zeros(NS))
+            if cfg.get('greedy', False):   # Delta of the corrected values themselves: Delta = T(m + Delta) - m (re-optimises downstream)
+                Dl = gamma * (net.pr * (net.m + D0)[net.idx]).sum(-1).max(-1) - net.m
+            else:
+                Dl = b + gamma * (net.pr[ar, dec] * D0[net.idx[ar, dec]]).sum(-1)
+            Dl[g] = 0.0; st['D'] = Dl; st['dD'] = np.abs(Dl - D0)
             Q = (net.pr * net.m[net.idx]).sum(-1); Q2 = (net.pr * (net.m + Dl)[net.idx]).sum(-1)
             a2 = Q2.argmax(-1); gain = Q2[ar, a2] - Q2[ar, dec]
+            net._polD = a2   # action read from the corrected values m + Delta (used when cfg['dread'])
             if cfg.get('signed_var', False):   # noise of Delta propagated the same way (variance, squared weights), read from Wf
                 P2 = net.pr ** 2; Vd = st.get('Vd', np.zeros(NS))
                 if cfg.get('bread', False):   # noise of the read residual: from the noise of m itself (and its neighbours through P)
@@ -42,17 +50,46 @@ def think(net, st, cfg, D, B, C, flagged):
             else:
                 nz = np.sqrt(np.maximum(net.Wf, 0))
             st['etot'] = np.where(gain > nz, np.inf, 0.0)
+            if cfg.get('ei_stop', False):   # review fix (inversion): expected loss of the current choice under its own uncertainty
+                # (expected improvement of the best other action over the chosen one, X ~ N(gap, nz^2)), weighted by the rollout occupancy;
+                # stop when this need-weighted expected loss has stopped moving: its change over tau0 ticks is within the change a random walk
+                # with the measured tick-to-tick spread would make (no threshold of its own)
+                Qo = Q2.copy(); Qo[ar, dec] = -np.inf; c2 = Qo.argmax(-1); gp = Q2[ar, c2] - Q2[ar, dec]
+                sg = np.sqrt(VQ[ar, c2] + VQ[ar, dec]) if cfg.get('signed_var', False) else nz
+                sg = np.maximum(sg, 1e-12); zz = gp / sg
+                ei = gp * 0.5 * (1.0 + _erf(zz / np.sqrt(2.0))) + sg * np.exp(-0.5 * zz * zz) / np.sqrt(2.0 * np.pi)
+                w = np.where(ng, net.occ, 0.0); w = w / max(w.sum(), 1e-300); Lx = float((w * ei).sum())
+                hist = st.setdefault('Lh', []); hist.append(Lx)
+                if len(hist) > tau0 + 1: del hist[0]
+                done = False
+                if used > tau0:
+                    dd = np.diff(hist); sdd = float(dd.std()) if len(dd) > 1 else 0.0
+                    done = abs(hist[-1] - hist[0]) <= sdd * np.sqrt(tau0)
+                st['Lx'] = Lx
+                if cfg.get('debug') == 2 and (done or used >= D):
+                    s0 = net.s0; print('DBG3 T', st['T'], 's', s0, 'used', used, 'dec', int(dec[s0]), 'c2', int(c2[s0]), 'gp %.5f sg %.5f ei %.2e w %.3f L %.2e' % (gp[s0], sg[s0], ei[s0], w[s0], Lx), flush=True)
+                if done or used >= D:
+                    st['Lh'] = []
+                    look = ng & (net.occ > 0); st['last'] = dict(look=look, settled=np.ones(NS, bool), by_rule=bool(done))
+                    return dict(ticks=used, deadline=not done, flips=flips, missed=0.0)
+                continue
             if cfg.get('need_stop', False):   # stop on the expected loss along where the agent will go, weighted by the rollout occupancy
                 w = np.where(ng, net.occ, 0.0); w = w / max(w.sum(), 1e-300)
                 sw = (a2 != dec) & ng; Lx = float((w * np.where(sw, gain, 0.0)).sum())
                 sdL = float(np.sqrt((w ** 2 * np.where(sw, nz ** 2, 0.0)).sum()))
-                calm = Lx <= sdL; st['calm'] = st.get('calm', 0) + 1 if calm else 0
+                calm = Lx <= sdL
+                if cfg.get('dconv', False):   # and the correction itself has stopped moving where the agent goes (per-tick change below m's own noise)
+                    nzm = np.sqrt(net.Wm * (net.infl() if cfg.get('corr', True) else 1.0)); calm = calm and bool((st['dD'] <= nzm)[w > 0].all())
+                st['calm'] = st.get('calm', 0) + 1 if calm else 0
                 st['Lx'] = Lx; st['sdL'] = sdL
                 if len(flagged) and used == 1: st['calm'] = 0
                 done = st['calm'] >= tau0
                 if done or used >= D:
                     look = ng & (net.occ > 0); st['last'] = dict(look=look, settled=np.ones(NS, bool), by_rule=bool(done))
-                    if cfg.get('debug'):
+                    if cfg.get('debug') == 2:
+                        s0 = net.s0; print('DBG2 T', st['T'], 's', s0, 'used', used, 'dec', int(dec[s0]), 'a2', int(a2[s0]), 'Q', np.round(Q[s0], 5), 'Q2', np.round(Q2[s0], 5),
+                              'nz %.5f w %.3f L %.2e sdL %.2e Vd %.2e Wm %.2e n %.0f' % (nz[s0], w[s0], Lx, sdL, st['Vd'][s0], net.Wm[s0], net.n[s0]), flush=True)
+                    elif cfg.get('debug'):
                         Qm = (net.pr * net.m[net.idx]).sum(-1); Tm = gamma * Qm.max(-1); Tm[g] = 1.0; bt = (Tm - net.m)[ng]; bb = b[ng]
                         print('DBG ticks', used, 'L %.2e sdL %.2e' % (Lx, sdL), 'corr(b,Tm-m) %.2f' % float(np.corrcoef(bb, bt)[0, 1]),
                               'sd b %.3f sd Tm-m %.3f mean b %.4f mean Tm-m %.4f' % (bb.std(), bt.std(), bb.mean(), bt.mean()), 'gamma %.4f' % gamma, flush=True)
