@@ -260,7 +260,7 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
         nq = cfg['nq_main'] if kind == 'block' else cfg['nq_side']
         for qi, (s0, g, L, gain) in enumerate(probs[kind][:nq]):
           warm = None; wt = {}
-          for rep in range(cfg.get('s20_reps', 1)):   # s20 v2: repeated runs of the same problem (rep 0 = the s19 seeds and file names)
+          for rep in range(cfg.get('s20_reps', 1) if kind == 'block' else cfg.get('s20_reps_side', 1)):   # s20 v2: repeated runs of the same problem (rep 0 = the s19 seeds and file names)
             for ag in AG:
                 pf = os.path.join(d, kind, f'q{qi}_{ag["name"]}.json' if rep == 0 else f'q{qi}_{ag["name"]}_r{rep}.json')
                 if os.path.exists(pf): continue
