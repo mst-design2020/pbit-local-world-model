@@ -56,15 +56,18 @@ def think(net, st, cfg, D, B, C, flagged):
                 # (expected improvement of the best other action over the chosen one, X ~ N(gap, nz^2)), weighted by the rollout occupancy;
                 # stop when this need-weighted expected loss has stopped moving: its change over tau0 ticks is within the change a random walk
                 # with the measured tick-to-tick spread would make (no threshold of its own)
-                Qo = Q2.copy(); Qo[ar, dec] = -np.inf; c2 = Qo.argmax(-1); gp = Q2[ar, c2] - Q2[ar, dec]
-                sg = np.sqrt(VQ[ar, c2] + VQ[ar, dec]) if cfg.get('signed_var', False) else nz
+                # v2.1 (review): the loss is measured for the action actually taken (a2 = argmax of m+Delta when cfg['dread'], else dec)
+                ref = a2 if cfg.get('dread', False) else dec
+                Qo = Q2.copy(); Qo[ar, ref] = -np.inf; c2 = Qo.argmax(-1); gp = Q2[ar, c2] - Q2[ar, ref]
+                sg = np.sqrt(VQ[ar, c2] + VQ[ar, ref]) if cfg.get('signed_var', False) else nz
                 sg = np.maximum(sg, 1e-12); zz = gp / sg
                 ei = gp * 0.5 * (1.0 + _erf(zz / np.sqrt(2.0))) + sg * np.exp(-0.5 * zz * zz) / np.sqrt(2.0 * np.pi)
                 w = np.where(ng, net.occ, 0.0); w = w / max(w.sum(), 1e-300); Lx = float((w * ei).sum())
                 # window: tau0, or (cfg 'ei_path') the mean rollout length from the current state, 1/occ(s0) -- a correction needs about
                 # that many ticks (one hop per tick) to cross the path the agent will take
-                win = tau0
-                if cfg.get('ei_path', False): win = max(tau0, int(np.ceil(1.0 / max(net.occ[net.s0], 1e-12))))
+                # the window follows the network's current rollout length (fixing it at the start of the call was tried in v2.1 and
+                # is wrong here: right after the agent moves, occ(s0) still holds the old average, so 1/occ(s0) is far too large)
+                win = max(tau0, int(np.ceil(1.0 / max(net.occ[net.s0], 1e-12)))) if cfg.get('ei_path', False) else tau0
                 hist = st.setdefault('Lh', []); hist.append(Lx)
                 if len(hist) > win + 1: del hist[:len(hist) - win - 1]
                 done = False
@@ -75,6 +78,8 @@ def think(net, st, cfg, D, B, C, flagged):
                 if cfg.get('debug') == 2 and (done or used >= D):
                     s0 = net.s0; print('DBG3 T', st['T'], 's', s0, 'used', used, 'dec', int(dec[s0]), 'c2', int(c2[s0]), 'gp %.5f sg %.5f ei %.2e w %.3f L %.2e' % (gp[s0], sg[s0], ei[s0], w[s0], Lx), flush=True)
                 if done or used >= D:
+                    s0 = net.s0; net._dbg = dict(gp=float(gp[s0]), sg=float(sg[s0]), c2=int(c2[s0]), ref=int(ref[s0]), win=int(win), L=Lx,
+                                                 rl=float(1.0 / max(net.occ[s0], 1e-12)))
                     st['Lh'] = []
                     look = ng & (net.occ > 0); st['last'] = dict(look=look, settled=np.ones(NS, bool), by_rule=bool(done))
                     return dict(ticks=used, deadline=not done, flips=flips, missed=0.0)

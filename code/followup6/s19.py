@@ -50,7 +50,7 @@ class AdaptNet(MaskNet):
         if self._chg is not None and self._chg.any():
             mk = np.ones(self.NS, bool) if mask is None else mask
             self._rc[0] += mk[self._chg].mean(); self._rc[1] += mk[ng & ~self._chg].mean(); self._rc[2] += 1
-        self.step_mask(mask)
+        _t = time.process_time(); self.step_mask(mask); self._tstep = getattr(self, '_tstep', 0.0) + time.process_time() - _t   # v2: CPU of the p-bit sampling itself
 
 
 class PSRel(PSweep):
@@ -141,7 +141,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
-        net._mode = agent.get('mode'); net._st = st; net._delta = acfg['delta']; net._upd = 0
+        net._mode = agent.get('mode'); net._st = st; net._delta = acfg['delta']; net._upd = 0; net._tstep = 0.0
         net._rng = np.random.default_rng(seeds['mask']); net._chg = None
         if 'net' in seeds: net.rng = np.random.default_rng(seeds['net'])   # s20 v2 repeats: fresh sampling noise after the shared warm-up
         net._rc = [0.0, 0.0, 0]
@@ -159,7 +159,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         if key not in mq: mq.clear(); mq[key] = vi_disc(idx, pr, g, gamma)[1]
         return mq[key]
     steps = 0; reached = False; loss = []; psucc = []; ticks = 0; ticks_post = 0; upd_post = 0; backups = 0; bank = 0
-    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0; probes = []; seq = []; used = 0
+    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0; probes = []; seq = []; used = 0; cpu_think = 0.0
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
@@ -196,7 +196,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             flags += int(is_flag)
             if agent['type'] == 'net':
                 D_eff = Dcap + (bank if is_flag else 0)
-                info = think(net, st, acfg, D_eff, 1, 1, flagged); used = info['ticks']; deadline += int(info['deadline'])
+                net._dbg = None; _t = time.process_time(); info = think(net, st, acfg, D_eff, 1, 1, flagged); cpu_think += time.process_time() - _t; used = info['ticks']; deadline += int(info['deadline'])
                 bank = max(bank + Dcap - used, 0)
             else:
                 if len(flagged): net.n[flagged] = float(tau0)
@@ -228,7 +228,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 if cfg.get('probe') and agent['type'] == 'net' and (steps == 0 or steps == t_change or (steps > t_change and is_flag)):
                     probes.append(probe_settled(net, V, settled & wrong, settled & ~wrong, look, acfg['delta'], cfg['probe'], steps, t_change))
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
-        seq.append(dict(step=steps, s=int(s), a=a, best=int(qt[s].argmax()), reg=float(qt[s].max() - qt[s, a]), mbest=int(qm[s].argmax()) if (net is not None or agent['type'] == 'ps') else None, mreg=float(qm[s].max() - qm[s, a]) if (net is not None or agent['type'] == 'ps') else None, ticks=int(used) if net is not None and agent['type'] == 'net' else None))
+        seq.append(dict(step=steps, s=int(s), a=a, best=int(qt[s].argmax()), reg=float(qt[s].max() - qt[s, a]), mbest=int(qm[s].argmax()) if (net is not None or agent['type'] == 'ps') else None, mreg=float(qm[s].max() - qm[s, a]) if (net is not None or agent['type'] == 'ps') else None, ticks=int(used) if net is not None and agent['type'] == 'net' else None,
+                        **(dict(net._dbg, mgap=float(qm[s, net._dbg['c2']] - qm[s, net._dbg['ref']])) if net is not None and getattr(net, '_dbg', None) else {})))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed); felt[tuple(mid)] = max(c, felt.get(tuple(mid), 0.0))
         if c > 0.5: pending.add(int(room.sid[mid]))
@@ -239,7 +240,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 updates=int(net._upd) if net is not None else int(backups), updates_post=int(upd_post), backups=int(backups),
                 deadline=deadline, flags=flags, rate_changed=rc[0] / rc[2] if rc[2] else None, rate_other=rc[1] / rc[2] if rc[2] else None,
                 diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None,
-                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes, seq=seq)
+                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes, seq=seq,
+                cpu_think=cpu_think, cpu_step=float(getattr(net, '_tstep', 0.0)) if net is not None else 0.0)
 
 
 CFG = dict(s18.CFG); CFG.update(deltas=[0.05, 0.025, 0.0125], fixed_mult=[1, 2, 4, 8], nq_main=4, nq_side=2, max_warm=4096)
@@ -258,7 +260,7 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
         nq = cfg['nq_main'] if kind == 'block' else cfg['nq_side']
         for qi, (s0, g, L, gain) in enumerate(probs[kind][:nq]):
           warm = None; wt = {}
-          for rep in range(cfg.get('reps', 1)):   # s20 v2: repeated runs of the same problem (rep 0 = the s19 seeds and file names)
+          for rep in range(cfg.get('s20_reps', 1)):   # s20 v2: repeated runs of the same problem (rep 0 = the s19 seeds and file names)
             for ag in AG:
                 pf = os.path.join(d, kind, f'q{qi}_{ag["name"]}.json' if rep == 0 else f'q{qi}_{ag["name"]}_r{rep}.json')
                 if os.path.exists(pf): continue
@@ -288,5 +290,6 @@ if __name__ == '__main__':
     a = ap.parse_args()
     for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ.setdefault(k, '1')
     cfg, P_model = setup(a.size, json.loads(a.set) if a.set else None); cfg.update({k: v for k, v in CFG.items() if k not in cfg})
-    flt = (lambda nm: any(nm.startswith(p) for p in a.agents.split(','))) if a.agents else None
+    _names = {x['name'] for x in agents(cfg)}   # an exact agent name matches only itself; anything else is a prefix (s19 usage)
+    flt = (lambda nm: any((nm == p) if p in _names else nm.startswith(p) for p in a.agents.split(','))) if a.agents else None
     for r in [int(x) for x in a.maps.split(',')]: run_map(a.size, r, a.out, cfg, P_model, flt, a.kinds.split(',') if a.kinds else None)
