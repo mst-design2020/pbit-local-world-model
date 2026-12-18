@@ -103,6 +103,8 @@ def agents(cfg):
     out.append(dict(name='ELp', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, ei_path=True))
     out.append(dict(name='ELp0', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, ei_path=True, nodelta=True))
     out.append(dict(name='ELpm', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, ei_path=True))
+    # s21 (12-19): the simplest form -- expected-loss stop, window tau0, nothing propagated, action read from m
+    out.append(dict(name='ELs', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, nodelta=True))
     out.append(dict(name='ELc', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dconv=True))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
