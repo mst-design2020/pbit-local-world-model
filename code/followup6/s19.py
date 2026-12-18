@@ -14,7 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import s18
 from s18 import MaskNet, PSweep, plan_course, apply_course, pick_problems, KINDS, setup
 import s16
-from s16 import Tables, World, Belief, think, warmup
+from s16 import Tables, World, Belief, warmup
+import s20rule; think = s20rule.think
 from s9 import WindRoom
 from s10 import vi_disc
 from s12 import exact_success
@@ -85,7 +86,35 @@ def agents(cfg):
     out.append(dict(name=f'A2F_{t}', type='net', mode='a1', delta=d, cont=True))
     for k in cfg['fixed_mult']:
         out.append(dict(name=f'F_{k}n', type='fixed', D=k * n, delta=cfg['deltas'][0]))
+    for d in cfg['deltas']:   # s20 (exploratory): stop on the discounted downstream remaining movement
+        out.append(dict(name=f'E_d{d:g}', type='net', mode=None, delta=d, stop='err', wave=False))
+        out.append(dict(name=f'Ew_d{d:g}', type='net', mode=None, delta=d, stop='err', wave=True))
+        out.append(dict(name=f'Em_d{d:g}', type='net', mode=None, delta=d, stop='err', wave=False, emove=True))
+    out.append(dict(name='Eg', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, emove=True, gapstop=True))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
+
+
+def probe_settled(net, V, fs, ok, look, delta, ks, step, t_change):
+    """s20 diagnosis (read only): copy the network and keep updating every state with no stopping rule. For the states the
+    rule called settled while |m - V_model| > delta V (fs), record after +k ticks how many are still wrong, how far m moved,
+    and how far it still is from V. Moves toward V = slow movement the rule missed; stays put away from V = a fixed point
+    of the sampled backup that differs from V_model (bias), which no movement-based rule can see."""
+    c = copy.deepcopy(net); c._mode = None
+    m0 = c.m.copy(); out = dict(step=int(step), post=bool(step >= t_change), n_fs=int(fs.sum()), n_ok=int(ok.sum()), n_look=int(look.sum()),
+                              err0=float((np.abs(m0 - V) / np.maximum(V, 1e-12))[fs].mean()) if fs.any() else None, k={})
+    done = 0; prev = m0.copy()
+    for k in sorted(ks):
+        for _ in range(k - done): c.step()
+        done = k; mk = c.m.copy(); rel = np.abs(mk - V) / np.maximum(V, 1e-12)
+        out['k'][int(k)] = dict(still_wrong=float((rel[fs] > delta).mean()) if fs.any() else None,
+                                err=float(rel[fs].mean()) if fs.any() else None,
+                                moved=float((np.abs(mk - m0) / np.maximum(m0, 1e-12))[fs].mean()) if fs.any() else None,
+                                toward=float(((np.abs(mk - V) < np.abs(m0 - V)))[fs].mean()) if fs.any() else None,
+                                drift_last=float((np.abs(mk - prev) / np.maximum(mk, 1e-12))[fs].mean()) if fs.any() else None,
+                                ok_wrong=float((rel[ok] > delta).mean()) if ok.any() else None,
+                                look_wrong=float((rel[look] > delta).mean()) if look.any() else None)
+        prev = mk
+    return out
 
 
 def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
@@ -95,7 +124,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop='resid', read='q', delta=agent.get('delta', cfg['deltas'][0]))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
@@ -115,7 +144,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         if key not in mq: mq.clear(); mq[key] = vi_disc(idx, pr, g, gamma)[1]
         return mq[key]
     steps = 0; reached = False; loss = []; psucc = []; ticks = 0; ticks_post = 0; upd_post = 0; backups = 0; bank = 0
-    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0
+    pending = set(); new_rock = False; felt = {}; deadline = 0; flags = 0; diag_err = []; diag_dv = []; agree = []; fs_num = 0; fs_den = 0; psops = 0; probes = []
     while True:
         s = room.sid[pos]
         if g[s]: reached = True; break
@@ -179,8 +208,10 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 V = qm.max(-1) * ng + g; dv = np.abs(net.m - V)
                 diag_dv.append(float((need * dv).sum() / max(need.sum(), 1e-12)))
                 th = acfg['delta'] * net.m; look = ng & (net.occ >= cfg['occ_frac'] * max(net.occ.max(), 1e-12))
-                settled = (net.resid() <= th) & look; wrong = dv > acfg['delta'] * V
+                settled = ((st['etot'] if acfg.get('stop') == 'err' and 'etot' in st else net.resid()) <= th) & look; wrong = dv > acfg['delta'] * V
                 fs_num += int((settled & wrong).sum()); fs_den += int(wrong[look].sum())
+                if cfg.get('probe') and agent['type'] == 'net' and (steps == 0 or steps == t_change or (steps > t_change and is_flag)):
+                    probes.append(probe_settled(net, V, settled & wrong, settled & ~wrong, look, acfg['delta'], cfg['probe'], steps, t_change))
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed); felt[tuple(mid)] = max(c, felt.get(tuple(mid), 0.0))
@@ -192,7 +223,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 updates=int(net._upd) if net is not None else int(backups), updates_post=int(upd_post), backups=int(backups),
                 deadline=deadline, flags=flags, rate_changed=rc[0] / rc[2] if rc[2] else None, rate_other=rc[1] / rc[2] if rc[2] else None,
                 diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None,
-                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch)
+                agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes)
 
 
 CFG = dict(s18.CFG); CFG.update(deltas=[0.05, 0.025, 0.0125], fixed_mult=[1, 2, 4, 8], nq_main=4, nq_side=2, max_warm=4096)
