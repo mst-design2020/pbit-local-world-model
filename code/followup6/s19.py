@@ -266,7 +266,7 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
                 if os.path.exists(pf): continue
                 if ag['type'] in ('net', 'fixed') and warm is None:
                     idx0, pr0 = tab.build(room.obs, Belief(room, cfg, P_model).Pcell()); warm = {}
-                    for dl in cfg['deltas']:
+                    for dl in [x for x in cfg['deltas'] if any(a.get('delta') == x for a in AG if a['type'] in ('net', 'fixed'))]:   # only the warm-ups some agent uses
                         wc = dict(cfg); wc.update(stop='resid', read='q', delta=dl)
                         warm[dl] = warmup(idx0, pr0, g, wc, [size, r, qi, KINDS.index(kind), 3], s0); wt[dl] = warm[dl][2]['ticks']
                 if ag.get('match'):   # U_match: A1's realised mean update rate on this problem
