@@ -18,6 +18,35 @@ def think(net, st, cfg, D, B, C, flagged):
     while True:
         net.step(); used += 1; st['T'] += 1; T = st['T']
         dec = net.qread(); ar = np.arange(NS)
+        if cfg.get('signed', False):   # case A: signed residual read from the averages (fast mean of the sampled target minus m),
+            # propagated like the values; settle unless the predicted values m + Delta would change the chosen action by more than noise
+            b = net.mf - net.m; b[g] = 0.0
+            Dl = b + gamma * (net.pr[ar, dec] * st.get('D', np.zeros(NS))[net.idx[ar, dec]]).sum(-1); Dl[g] = 0.0; st['D'] = Dl
+            Q = (net.pr * net.m[net.idx]).sum(-1); Q2 = (net.pr * (net.m + Dl)[net.idx]).sum(-1)
+            a2 = Q2.argmax(-1); gain = Q2[ar, a2] - Q2[ar, dec]
+            if cfg.get('signed_var', False):   # noise of Delta propagated the same way (variance, squared weights), read from Wf
+                P2 = net.pr ** 2; Vd = st.get('Vd', np.zeros(NS))
+                Wfi = np.maximum(net.Wf, 0) * (net.infl() if cfg.get('corr', True) else 1.0)
+                Vd = Wfi + gamma ** 2 * (P2[ar, dec] * Vd[net.idx[ar, dec]]).sum(-1); Vd[g] = 0.0; st['Vd'] = Vd
+                VQ = gamma ** 2 * (P2 * Vd[net.idx]).sum(-1); nz = np.sqrt(VQ[ar, a2] + VQ[ar, dec])
+            else:
+                nz = np.sqrt(np.maximum(net.Wf, 0))
+            st['etot'] = np.where(gain > nz, np.inf, 0.0)
+            U = (a2 != dec) & (gain > nz) & ng
+            st['origin'][U] = T; st['arrive'][U] = T
+            settled = (T - st['arrive']) >= tau0
+            look = ng & ((net.occ >= cfg['occ_frac'] * net.occ.max()) if B else True)
+            done = settled[look].all()
+            if done or used >= D:
+                st['last'] = dict(look=look, settled=settled, by_rule=bool(done))
+                if cfg.get('debug'):
+                    bl = look & ~settled
+                    print('DBG ticks', used, 'look', int(look.sum()), 'blocking', int(bl.sum()), 'U_now', int((U & look).sum()),
+                          'gain/nz med %.2f' % float(np.median((gain / np.maximum(nz, 1e-12))[U & look])) if (U & look).any() else '-',
+                          '|D|/m med %.3f' % float(np.median(np.abs(Dl[look]) / np.maximum(net.m[look], 1e-9))),
+                          'b mean %.2e sd %.2e' % (float(b[look].mean()), float(b[look].std())), 'nz med %.2e' % float(np.median(nz[look])), flush=True)
+                return dict(ticks=used, deadline=not done, flips=flips, missed=0.0)
+            continue
         r = net.resid()
         if cfg.get('emove', False):   # propagate only the trend part; the noise of m itself is counted once, locally
             Wm = net.Wm * (net.infl() if cfg.get('corr', True) else 1.0); noise = np.sqrt(Wm)
