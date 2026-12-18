@@ -59,12 +59,16 @@ def think(net, st, cfg, D, B, C, flagged):
                 sg = np.maximum(sg, 1e-12); zz = gp / sg
                 ei = gp * 0.5 * (1.0 + _erf(zz / np.sqrt(2.0))) + sg * np.exp(-0.5 * zz * zz) / np.sqrt(2.0 * np.pi)
                 w = np.where(ng, net.occ, 0.0); w = w / max(w.sum(), 1e-300); Lx = float((w * ei).sum())
+                # window: tau0, or (cfg 'ei_path') the mean rollout length from the current state, 1/occ(s0) -- a correction needs about
+                # that many ticks (one hop per tick) to cross the path the agent will take
+                win = tau0
+                if cfg.get('ei_path', False): win = max(tau0, int(np.ceil(1.0 / max(net.occ[net.s0], 1e-12))))
                 hist = st.setdefault('Lh', []); hist.append(Lx)
-                if len(hist) > tau0 + 1: del hist[0]
+                if len(hist) > win + 1: del hist[:len(hist) - win - 1]
                 done = False
-                if used > tau0:
+                if used > win:
                     dd = np.diff(hist); sdd = float(dd.std()) if len(dd) > 1 else 0.0
-                    done = abs(hist[-1] - hist[0]) <= sdd * np.sqrt(tau0)
+                    done = abs(hist[-1] - hist[0]) <= sdd * np.sqrt(win)
                 st['Lx'] = Lx
                 if cfg.get('debug') == 2 and (done or used >= D):
                     s0 = net.s0; print('DBG3 T', st['T'], 's', s0, 'used', used, 'dec', int(dec[s0]), 'c2', int(c2[s0]), 'gp %.5f sg %.5f ei %.2e w %.3f L %.2e' % (gp[s0], sg[s0], ei[s0], w[s0], Lx), flush=True)

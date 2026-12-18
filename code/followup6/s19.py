@@ -100,6 +100,7 @@ def agents(cfg):
     out.append(dict(name='ELe', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True))
     out.append(dict(name='ELbd', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dread=True))
     out.append(dict(name='ELed', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True))
+    out.append(dict(name='ELp', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, ei_path=True))
     out.append(dict(name='ELc', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dconv=True))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
@@ -134,7 +135,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
