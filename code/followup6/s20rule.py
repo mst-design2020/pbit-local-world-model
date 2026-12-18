@@ -31,6 +31,8 @@ def think(net, st, cfg, D, B, C, flagged):
             D0 = st.get('D', np.zeros(NS))
             if cfg.get('greedy', False):   # Delta of the corrected values themselves: Delta = T(m + Delta) - m (re-optimises downstream)
                 Dl = gamma * (net.pr * (net.m + D0)[net.idx]).sum(-1).max(-1) - net.m
+            elif cfg.get('nodelta', False):   # ablation (v2): the local residual only, nothing propagated
+                Dl = b.copy()
             else:
                 Dl = b + gamma * (net.pr[ar, dec] * D0[net.idx[ar, dec]]).sum(-1)
             Dl[g] = 0.0; st['D'] = Dl; st['dD'] = np.abs(Dl - D0)
@@ -45,7 +47,7 @@ def think(net, st, cfg, D, B, C, flagged):
                     vb = st.get('Vb'); vb = b ** 2 if vb is None else vb + (b ** 2 - vb) / net.n; st['Vb'] = vb; Wfi = vb
                 else:
                     Wfi = np.maximum(net.Wf, 0) * (net.infl() if cfg.get('corr', True) else 1.0)
-                Vd = Wfi + gamma ** 2 * (P2[ar, dec] * Vd[net.idx[ar, dec]]).sum(-1); Vd[g] = 0.0; st['Vd'] = Vd
+                Vd = Wfi + (0.0 if cfg.get('nodelta', False) else gamma ** 2 * (P2[ar, dec] * Vd[net.idx[ar, dec]]).sum(-1)); Vd[g] = 0.0; st['Vd'] = Vd
                 VQ = gamma ** 2 * (P2 * Vd[net.idx]).sum(-1); nz = np.sqrt(VQ[ar, a2] + VQ[ar, dec])
             else:
                 nz = np.sqrt(np.maximum(net.Wf, 0))

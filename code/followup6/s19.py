@@ -101,6 +101,8 @@ def agents(cfg):
     out.append(dict(name='ELbd', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dread=True))
     out.append(dict(name='ELed', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True))
     out.append(dict(name='ELp', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, ei_path=True))
+    out.append(dict(name='ELp0', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, ei_path=True, nodelta=True))
+    out.append(dict(name='ELpm', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, ei_path=True))
     out.append(dict(name='ELc', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dconv=True))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
@@ -135,12 +137,14 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
         net._mode = agent.get('mode'); net._st = st; net._delta = acfg['delta']; net._upd = 0
-        net._rng = np.random.default_rng(seeds['mask']); net._chg = None; net._rc = [0.0, 0.0, 0]
+        net._rng = np.random.default_rng(seeds['mask']); net._chg = None
+        if 'net' in seeds: net.rng = np.random.default_rng(seeds['net'])   # s20 v2 repeats: fresh sampling noise after the shared warm-up
+        net._rc = [0.0, 0.0, 0]
         net._use_r = agent.get('use_r', True); net._use_occ = agent.get('use_occ', True); net._rate = agent.get('rate', 1.0)
     if agent['type'] == 'ps': ps = PSRel(idx_b, pr_b, g, gamma, vi_disc(idx_b, pr_b, g, gamma)[0])
     tq = {}
@@ -253,9 +257,10 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
     for kind in (kinds or KINDS):
         nq = cfg['nq_main'] if kind == 'block' else cfg['nq_side']
         for qi, (s0, g, L, gain) in enumerate(probs[kind][:nq]):
-            warm = None; wt = {}
+          warm = None; wt = {}
+          for rep in range(cfg.get('reps', 1)):   # s20 v2: repeated runs of the same problem (rep 0 = the s19 seeds and file names)
             for ag in AG:
-                pf = os.path.join(d, kind, f'q{qi}_{ag["name"]}.json')
+                pf = os.path.join(d, kind, f'q{qi}_{ag["name"]}.json' if rep == 0 else f'q{qi}_{ag["name"]}_r{rep}.json')
                 if os.path.exists(pf): continue
                 if ag['type'] in ('net', 'fixed') and warm is None:
                     idx0, pr0 = tab.build(room.obs, Belief(room, cfg, P_model).Pcell()); warm = {}
@@ -267,6 +272,7 @@ def run_map(size, r, out, cfg, P_model, agent_filter=None, kinds=None):
                     ag = dict(ag, rate=ea['updates'] / max(ea['ticks'] * int((~g).sum()), 1))
                 t0 = time.time()
                 seeds = dict(world=[size, r, qi, KINDS.index(kind), 1], mask=[size, r, qi, KINDS.index(kind), 4])
+                if rep: seeds = {k: v + [rep] for k, v in seeds.items()}; seeds['net'] = [size, r, qi, KINDS.index(kind), 5, rep]
                 e = episode(room, g, s0, L, kind, ag, cfg, P_model, tab, seeds, warm)
                 e.update(sec=time.time() - t0, L=L, gain=gain, agent=ag['name'], warm_ticks=wt.get(ag.get('delta'), 0))
                 os.makedirs(os.path.dirname(pf), exist_ok=True); tmp = f'{pf}.{os.getpid()}.tmp'; json.dump(e, open(tmp, 'w')); os.replace(tmp, pf)
