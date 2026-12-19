@@ -2,7 +2,8 @@
 import json, os, sys, numpy as np
 from math import comb
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/s20main'
-MAPS = range(149, 161); B = 2000
+MAPS = range(int(sys.argv[2]), int(sys.argv[3]) + 1) if len(sys.argv) > 3 else range(149, 161); B = 2000
+MAIN = sys.argv[4] if len(sys.argv) > 4 else 'ELp'   # s21: ELs
 
 
 def load(n, m, kind, ag):
@@ -63,7 +64,7 @@ if __name__ == '__main__':
     out = {}
     for n in (16, 24):
         for kind in ('block', 'none', 'mild'):
-            for a in ('ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125'):
+            for a in (MAIN, 'ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125') if MAIN != 'ELp' else ('ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125'):
                 s = summarize(n, kind, a, 'S17_d0.025', rng)
                 if s is None: continue
                 out[f'{n}_{kind}_{a}'] = s
@@ -72,7 +73,7 @@ if __name__ == '__main__':
                       f"worse/better maps {s['worse_maps']}/{s['better_maps']} p {s['p_sign_worse']:.3f} cpu rule/step {s['cpu_rule_a']:.0f}/{s['cpu_step_a']:.0f} S17 {s['cpu_think_b']:.0f} "
                       f"deadline {s['deadline_a']:.3f}/{s['deadline_b']:.3f}")
     for n in (16, 24):
-        k = f'{n}_block_ELp'
+        k = f'{n}_block_{MAIN}'
         if k in out:
             s = out[k]; ok = s['upd_up95'] < 0.9 and s['loss_diff_up95'] <= 0.0005
             print(f'MAIN {n}: upd up95 {s["upd_up95"]:.3f} < 0.9 and loss diff up95 {s["loss_diff_up95"]:+.5f} <= 0.0005 ->', 'O' if ok else 'X')
@@ -80,7 +81,7 @@ if __name__ == '__main__':
     z = []
     for root, _, fs in os.walk(ROOT):
         for f in fs:
-            if f.endswith('.json') and '_ELp' in f and 'ELp0' not in f and 'ELpm' not in f:
+            if f.endswith('.json') and '_' in f and (f.split('_', 1)[1].startswith(MAIN + '.') or f.split('_', 1)[1].startswith(MAIN + '_r')):
                 for x in json.load(open(os.path.join(root, f)))['seq']:
                     if x.get('sg', 0) > 0: z.append((x['mgap'] - x['gp']) / x['sg'])
     if z: z = np.array(z); print('calib z (ELp): n %d mean %.2f sd %.2f pct5/50/95 %s' % (len(z), z.mean(), z.std(), np.percentile(z, [5, 50, 95]).round(2)))
