@@ -1,0 +1,18 @@
+16 block ELed        maps 12 eps  94 upd 0.340 (up95 0.367) ticks 0.340 loss 0.00041 vs 0.00043 diff -0.00002 (up95 +0.00008) worse/better maps 6/6 p 0.613 cpu rule/step 595/366 S17 1222 deadline 0.077/0.159
+16 block ELed        maps 12 eps  94 upd 0.340 (up95 0.367) ticks 0.340 loss 0.00041 vs 0.00043 diff -0.00002 (up95 +0.00008) worse/better maps 6/6 p 0.613 cpu rule/step 595/366 S17 1222 deadline 0.077/0.159
+16 block S17_d0.05   maps 12 eps  94 upd 0.871 (up95 0.912) ticks 0.869 loss 0.00042 vs 0.00043 diff -0.00001 (up95 +0.00007) worse/better maps 6/6 p 0.613 cpu rule/step 252/669 S17 1222 deadline 0.011/0.159
+16 none  ELed        maps 12 eps  24 upd 1.157 (up95 1.472) ticks 1.163 loss 0.00001 vs 0.00003 diff -0.00002 (up95 -0.00001) worse/better maps 3/6 p 0.910 cpu rule/step 167/104 S17 155 deadline 0.085/0.007
+16 none  ELed        maps 12 eps  24 upd 1.157 (up95 1.457) ticks 1.163 loss 0.00001 vs 0.00003 diff -0.00002 (up95 -0.00001) worse/better maps 3/6 p 0.910 cpu rule/step 167/104 S17 155 deadline 0.085/0.007
+16 none  S17_d0.05   maps 12 eps  24 upd 0.057 (up95 0.088) ticks 0.057 loss 0.00002 vs 0.00003 diff -0.00001 (up95 -0.00000) worse/better maps 2/4 p 0.891 cpu rule/step 3/9 S17 155 deadline 0.000/0.007
+16 mild  ELed        maps 12 eps  24 upd 0.975 (up95 1.201) ticks 0.974 loss 0.00005 vs 0.00004 diff +0.00001 (up95 +0.00004) worse/better maps 4/4 p 0.637 cpu rule/step 144/89 S17 153 deadline 0.056/0.009
+16 mild  ELed        maps 12 eps  24 upd 0.975 (up95 1.203) ticks 0.974 loss 0.00005 vs 0.00004 diff +0.00001 (up95 +0.00004) worse/better maps 4/4 p 0.637 cpu rule/step 144/89 S17 153 deadline 0.056/0.009
+16 mild  S17_d0.05   maps 12 eps  24 upd 0.059 (up95 0.082) ticks 0.059 loss 0.00005 vs 0.00004 diff +0.00001 (up95 +0.00005) worse/better maps 6/3 p 0.254 cpu rule/step 4/11 S17 153 deadline 0.000/0.009
+24 block ELed        maps 12 eps  92 upd 0.268 (up95 0.290) ticks 0.268 loss 0.00018 vs 0.00015 diff +0.00003 (up95 +0.00015) worse/better maps 5/7 p 0.806 cpu rule/step 3451/2488 S17 11659 deadline 0.034/0.041
+24 block ELed        maps 12 eps  92 upd 0.268 (up95 0.291) ticks 0.268 loss 0.00018 vs 0.00015 diff +0.00003 (up95 +0.00015) worse/better maps 5/7 p 0.806 cpu rule/step 3451/2488 S17 11659 deadline 0.034/0.041
+24 block S17_d0.05   maps 12 eps  92 upd 0.880 (up95 0.939) ticks 0.880 loss 0.00015 vs 0.00015 diff +0.00000 (up95 +0.00003) worse/better maps 5/6 p 0.726 cpu rule/step 1963/6919 S17 11659 deadline 0.003/0.041
+24 none  ELed        maps 12 eps  24 upd 0.889 (up95 1.312) ticks 0.886 loss 0.00008 vs 0.00004 diff +0.00004 (up95 +0.00015) worse/better maps 3/5 p 0.855 cpu rule/step 1025/735 S17 1537 deadline 0.046/0.014
+24 none  ELed        maps 12 eps  24 upd 0.889 (up95 1.305) ticks 0.886 loss 0.00008 vs 0.00004 diff +0.00004 (up95 +0.00015) worse/better maps 3/5 p 0.855 cpu rule/step 1025/735 S17 1537 deadline 0.046/0.014
+24 none  S17_d0.05   maps 12 eps  24 upd 0.254 (up95 0.425) ticks 0.251 loss 0.00004 vs 0.00004 diff -0.00000 (up95 +0.00002) worse/better maps 4/3 p 0.500 cpu rule/step 104/369 S17 1537 deadline 0.000/0.014
+MAIN 16: upd up95 0.367 < 0.9 and loss diff up95 +0.00008 <= 0.0005 -> O
+MAIN 24: upd up95 0.291 < 0.9 and loss diff up95 +0.00015 <= 0.0005 -> O
+calib z (ELp): n 6925 mean 0.28 sd 0.52 pct5/50/95 [-0.05  0.16  1.  ]
