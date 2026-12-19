@@ -973,7 +973,7 @@ Colab（Googleドライブ不要）：[https://colab.research.google.com/drive/1
 **各ティックで**（p-bitのサンプリングで $m$ を1回更新したあと）：
 1. $Q_m(s,a)=\sum_j P(j\mid s,a)\,m_j$、$a_s=\arg\max_a Q_m(s,a)$。
 2. 残差：$b_s=\gamma\max_a Q_m(s,a)-m_s$（ゴールでは0）。報酬はゴールの1だけなので、これは今の方策 $a_s$ についての残差でもあります。
-3. 下流から伝える補正：$\Delta_s\leftarrow b_s+\gamma\sum_j P(j\mid s,a_s)\,\Delta_j$。1ティックに1ホップで、値そのものと同じ速さです。今の方策 $a_s$ を固定したときの補正で、収束すれば $m+\Delta$ はその方策の価値に近づきます（最適な価値への補正ではありません）。$\Delta$ と下の $V^\Delta$ はエピソードの始めに0で、エージェントのステップをまたいで、モデルが変わったときも引き継ぎます（変化時に0に戻す形は試していません）。
+3. 下流から伝える補正：$\Delta_s\leftarrow b_s+\gamma\sum_j P(j\mid s,a_s)\,\Delta_j$。1ティックに1ホップで、値そのものと同じ速さです。方策 $a_s$ は毎ティック $m$ から読み直すので、$a_s$ が変わっている間は固定した方策の評価ではありません。$a_s$ が安定すれば、$m+\Delta$ はその方策の価値に近づきます（最適な価値への補正ではありません）。実際に取る行動（下の $r_s$）は $m+\Delta$ から読むので $a_s$ と一致するとは限らず、$\Delta$ が近似するのは $m$ から読んだ貪欲方策の価値で、実際にたどる方策の価値そのものではありません。$\Delta$ と下の $V^\Delta$ はエピソードの始めに0で、エージェントのステップをまたいで、モデルが変わったときも引き継ぎます（変化時に0に戻す形は試していません）。
 4. 補正の分散：$V^b_s=W_s+\gamma^2\sum_j P(j\mid s,a_s)^2W_j$、$V^\Delta_s\leftarrow V^b_s+\gamma^2\sum_j P(j\mid s,a_s)^2V^\Delta_j$。すべての誤差を独立とみなした近似で、共分散（$m_s$ と $m_j$、$b$ と $\Delta$ の間）は入れていません。たとえば自分に戻る遷移では、この式は本当の分散と一致しません。
 5. 補正した値：$Q_2(s,a)=\sum_j P(j\mid s,a)(m_j+\Delta_j)$、$V_Q(s,a)=\gamma^2\sum_j P(j\mid s,a)^2V^\Delta_j$。$V_Q$ は不確かさの代わりの量にすぎません。$V^\Delta_j$ は $V^b_j$ を通して $W_j$ を含みますが、$m$ と $\Delta$ の共分散や状態間の共分散は入っておらず、$m+\Delta$ の分散そのものではありません。
 6. 選ぶ行動 $r_s=\arg\max_a Q_2(s,a)$。$c_s$ は $r_s$ を除いて $Q_2$ が最大の行動で、差 $g_s=Q_2(s,c_s)-Q_2(s,r_s)\le0$、揺らぎ $\sigma_s=\sqrt{V_Q(s,c_s)+V_Q(s,r_s)}$（共分散なし）。
@@ -1039,7 +1039,7 @@ python s19.py --size 16 --maps 173 --kinds block --agents S17_d0.025,S17_d0.05,E
 cd ../../results/followup6 && tar xzf s22_main_raw.tgz && python ../../code/followup6/analyze20.py s22main 173 184 ELed
 ```
 
-Colab（Googleドライブ不要）：[https://colab.research.google.com/drive/1OASXYRJ6nAJ7Vxeoq5bBG_4KMNNbXhQ8](https://colab.research.google.com/drive/1OASXYRJ6nAJ7Vxeoq5bBG_4KMNNbXhQ8)（`colab/followup6_colab.ipynb`、`colab/build_nb_followup6.py` で生成）。早い確認（マップ173の1問題、5エージェントが保存した値と一致）、s22の16×16全部（約1.5〜2 CPU時間）、保存した結果からs20〜s22の表をすべて出し直すセルがあります。
+Colab（Googleドライブ不要）：[https://colab.research.google.com/drive/1CqpX4CVw55RZz5cDG1YXlswQc6sMmQ_P](https://colab.research.google.com/drive/1CqpX4CVw55RZz5cDG1YXlswQc6sMmQ_P)（`colab/followup6_colab.ipynb`、`colab/build_nb_followup6.py` で生成）。早い確認（マップ173の1問題、5エージェントが保存した値と一致）、s22の16×16全部（約1.5〜2 CPU時間）、保存した結果からs20〜s22の表をすべて出し直すセルがあります。
 
 **ファイル**：
 - コード `code/followup6/`：
