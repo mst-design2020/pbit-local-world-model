@@ -19,13 +19,13 @@ def md(s): return dict(cell_type='markdown', metadata={}, source=s.strip('\n').s
 def code(s): return dict(cell_type='code', metadata={}, execution_count=None, outputs=[], source=s.strip('\n').splitlines(True))
 
 cells = [md(r'''
-# Follow-up 6: deciding how much to compute, and where, from the network's own time averages
+# Follow-up 6: stopping computation when the network's own estimate of its action-selection loss stops moving
 
 The same code as `code/followup6/` (with the networks of `code/followup3/`–`code/followup5/`) in https://github.com/mst-design2020/pbit-local-world-model (Follow-up 6 in the README). Everything is a software simulation on a CPU (NumPy only); no p-bit hardware is used. No Google Drive is needed.
 
 **What it does.** As in Follow-up 5, a stochastic binary network keeps running while an agent moves through a wind maze that changes partway (here: a 3×3 blocked passage, a weak change that does not change the best action, or no change). At each agent step the network runs until its stopping rule fires or a per-step deadline. The pre-registered main comparison (Experiment s22) is between
 - `S17_d0.025`: the Follow-up 5 rule (stop when each visited state's estimated remaining drift plus noise is at most $\delta=2.5\%$ of its value), and
-- `ELed`: stop when the occupancy-weighted expected loss of the current choice (a normal-approximation expected improvement of the best other action over the chosen one) has stopped moving over a window of $\tau_0$ updates. It uses no per-state threshold $\delta$ and no visited-set cut-off.
+- `ELed`: stop when an occupancy-weighted estimate of the expected loss of the current choice (a pairwise normal-approximation expected improvement of the highest-mean other action over the chosen one) has stopped moving over a window of $\tau_0$ updates. It is a heuristic (stabilization of the estimate, not a convergence guarantee); it uses no per-state threshold $\delta$ and no visited-set cut-off, and it updates every state at every tick.
 
 `S17_d0.05` ($\delta=5\%$), value iteration on the agent's own model (`vi_model`) and on the true world (`vi_true`) are references.
 
@@ -74,7 +74,7 @@ print(same, 'of', len(EXP), 'agents give the same numbers')
 '''),
  md(r'''
 ## 1. Experiment s22 at 16×16 (about 1.5–2 CPU hours)
-All 12 maps (173–184): blocked passage (4 problems × 2 runs with different seeds), weak change and no change (2 problems each). The pre-set main line (written before the run, `plans/PLAN_S22_ja.md`): on the blocked passage, the one-sided 95% upper bound of the update ratio ELed/S17 (map-level bootstrap, 2000 resamples) is below 0.9 **and** the upper bound of the loss difference ELed − S17 is at most 0.0005. Finished episodes are skipped if the cell is run again.
+All 12 maps (173–184): blocked passage (4 problems × 2 runs with different seeds), weak change and no change (2 problems each). The pre-set main line (written before the run, `plans/PLAN_S22_ja.md`): on the blocked passage, the one-sided 95% upper bound of the update ratio ELed/S17 (percentile bootstrap over the 12 maps, 2000 resamples) is below 0.9 **and** the upper bound of the loss difference ELed − S17 is at most 0.0005 (an absolute margin; it is larger than S17's own loss, so it is lenient in relative terms — see the README). Finished episodes are skipped if the cell is run again.
 '''),
  code(r'''
 cmds = [[sys.executable, 's19.py', '--size', '16', '--maps', str(m), '--kinds', k, '--agents', AGENTS,
