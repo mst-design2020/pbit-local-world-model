@@ -64,7 +64,7 @@ if __name__ == '__main__':
     out = {}
     for n in (16, 24):
         for kind in ('block', 'none', 'mild'):
-            for a in (MAIN, 'ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125') if MAIN != 'ELp' else ('ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125'):
+            for a in dict.fromkeys((MAIN, 'ELp', 'ELed', 'ELp0', 'ELpm', 'S17_d0.05', 'S17_d0.0125')):   # main agent first, each agent once
                 s = summarize(n, kind, a, 'S17_d0.025', rng)
                 if s is None: continue
                 out[f'{n}_{kind}_{a}'] = s
@@ -77,12 +77,12 @@ if __name__ == '__main__':
         if k in out:
             s = out[k]; ok = s['upd_up95'] < 0.9 and s['loss_diff_up95'] <= 0.0005
             print(f'MAIN {n}: upd up95 {s["upd_up95"]:.3f} < 0.9 and loss diff up95 {s["loss_diff_up95"]:+.5f} <= 0.0005 ->', 'O' if ok else 'X')
-    # calibration of the predicted action gap (ELp, all courses)
+    # calibration of the predicted action gap (main agent, all courses)
     z = []
     for root, _, fs in os.walk(ROOT):
         for f in fs:
             if f.endswith('.json') and '_' in f and (f.split('_', 1)[1].startswith(MAIN + '.') or f.split('_', 1)[1].startswith(MAIN + '_r')):
                 for x in json.load(open(os.path.join(root, f)))['seq']:
                     if x.get('sg', 0) > 0: z.append((x['mgap'] - x['gp']) / x['sg'])
-    if z: z = np.array(z); print('calib z (ELp): n %d mean %.2f sd %.2f pct5/50/95 %s' % (len(z), z.mean(), z.std(), np.percentile(z, [5, 50, 95]).round(2)))
+    if z: z = np.array(z); print(f'calib z ({MAIN}): n %d mean %.2f sd %.2f pct5/50/95 %s' % (len(z), z.mean(), z.std(), np.percentile(z, [5, 50, 95]).round(2)))
     json.dump(out, open(os.path.join(ROOT, 'summary20.json'), 'w'), default=float, indent=1)

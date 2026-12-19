@@ -18,7 +18,8 @@ English | [日本語](README_ja.md)
 - **This task does not show a need for sampling.** Exact training (K=0) and training with real Gibbs sampling (K=100) give the same results, because each output variable has only 3 values. Settings where sampling might matter (stochastic transitions, too many outcomes to enumerate) were tried in Follow-up 1, where the p-bit model underperformed MLPs.
 - **Follow-up 3 (2026-12-08):** in a Windy-Gridworld-style environment with up to about 250 successor states per step, a network of p-bit-inspired stochastic binary units also performs action selection, sets a per-state temperature from its own estimated uncertainty (adaptive annealing), and stops by itself under a stopping rule. Its success rates were broadly comparable to value iteration on the same learned transition table: all 9 held-out map-size combinations were within ±3 percentage points; in the development maps 8 of 9 were no more than 3 points below (one was 3.3 below, and two were more than 3 above, which we do not read as better). The pre-set main criterion was not met, because in some 16×16 maps the network stopped by itself in fewer than 90% of problems. The median number of synchronous update steps before stopping did not grow from 16×16 to 32×32, but the work per step grows with the map. Everything is simulated on a CPU, where it is slower than value iteration; no speed or energy advantage is shown ([Follow-up 3](#follow-up-3-action-selection-inside-the-p-bit-network-with-per-state-adaptive-annealing-and-a-self-stopping-rule-2026-12-07-to-12-08)).
 - **Follow-up 4 (2026-12-09):** we compared the Follow-up 3 stopping rule with fixed step budgets and standard convergence tests (value change, split R-hat, patience, a collapsing bound) on the same network and the same trajectories, with success computed exactly. The pre-set criteria for the Follow-up 3 rule were not met: about one fifth of problems never stopped, for causes we identified. A per-state version of a windowed value-change test (each state compares its own change with its own value; one shared "any state still changing" signal) stopped in 99–100% of problems on held-out maps, lost about 0.3 percentage points of success on average and needed no retuning across sizes, while a fixed budget tuned on 16×16 stopped too early in 42% of held-out 32×32 problems. It is about equal to the usual windowed test, not better. A rule that stops at a requested accuracy $\delta$ met $\delta=0.05$ in 96–100% of stopped problems but often hit the step cap; $\delta=0.1$ was too loose at 32×32 ([Follow-up 4](#follow-up-4-when-should-the-network-stop-its-own-stopping-rule-compared-with-fixed-budgets-and-standard-convergence-tests-2026-12-09)).
-- **Latest (Follow-up 5, 2026-12-09 to 12-11):** the network kept running while an agent moved through 16×16 wind mazes that change partway, warm-started at every step with a per-step deadline. Most remaining errors were at states the Follow-up 4 test had already declared settled, while their long running averages were still drifting. A per-state rule that stops when the estimated remaining drift plus noise is at most $\delta=5\%$ of the value (with $\delta$ fixed before these experiments) cut that error to about 1/3 at about 2–2.8 times the updates. Against a tighter $\varepsilon=0.1$ it used fewer updates with slightly more error, its warm-up stopped by itself in every problem at 24×24 and 32×32 (17 of 18 at 16×16), and on error–cost curves was better than $\varepsilon$ at 24×24 and equal at 16×16. Several pre-set criteria were not met; no standard planner was compared ([Follow-up 5](#follow-up-5-planning-while-acting-in-a-maze-that-changes-and-a-stopping-rule-based-on-the-estimated-remaining-drift-2026-12-09-to-12-11)).
+- **Follow-up 5 (2026-12-09 to 12-11):** the network kept running while an agent moved through 16×16 wind mazes that change partway, warm-started at every step with a per-step deadline. Most remaining errors were at states the Follow-up 4 test had already declared settled, while their long running averages were still drifting. A per-state rule that stops when the estimated remaining drift plus noise is at most $\delta=5\%$ of the value (with $\delta$ fixed before these experiments) cut that error to about 1/3 at about 2–2.8 times the updates. Against a tighter $\varepsilon=0.1$ it used fewer updates with slightly more error, its warm-up stopped by itself in every problem at 24×24 and 32×32 (17 of 18 at 16×16), and on error–cost curves was better than $\varepsilon$ at 24×24 and equal at 16×16. Several pre-set criteria were not met; no standard planner was compared ([Follow-up 5](#follow-up-5-planning-while-acting-in-a-maze-that-changes-and-a-stopping-rule-based-on-the-estimated-remaining-drift-2026-12-09-to-12-11)).
+- **Latest (Follow-up 6, 2026-12-17 to 12-19):** in the same plan-while-acting setting, a stopping rule that computes the expected loss of the current action choice from the network's time averages (values, their noise, rollout occupancy), and stops when that expected loss has stopped moving, used no per-state threshold. Fixed as the main agent before the run and tested on 12 unused maps per size, after a passage was blocked it needed 0.34× (16×16) and 0.27× (24×24) the p-bit updates and ticks of the Follow-up 5 rule at the same loss (pre-set line met at both sizes); two earlier sets of unused maps gave 0.24–0.33×. It does not save updates when nothing changes, and the simplest form with parts removed failed at 16×16. ([Follow-up 6](#follow-up-6-deciding-how-much-to-compute-and-where-from-the-networks-own-time-averages-2026-12-17-to-12-19)).
 
 **Try it in 5 minutes** (CPU only, NumPy only):
 
@@ -914,6 +915,142 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1a2OEHa
   - `summary_*` with the tables above (files ending in `_ja.md` are Japanese notes);
   - `calib.json` and `branch.json`.
 - Plans `plans/PLAN_S16.md`, `plans/PLAN_S17_stop.md`, `plans/plan_size2.md` and `plans/plan_curve.md`. These are Japanese working notes and use informal words for the same quantities.
+
+## Follow-up 6: deciding how much to compute, and where, from the network's own time averages (2026-12-17 to 12-19)
+
+**Main result**: In the plan-while-acting setting of Follow-up 5, we studied the re-planning after a blocked passage. The stopping rule computes the expected loss of the current action choice from the network's time averages (values, their noise, rollout occupancy) and stops when that expected loss has stopped moving over a window of $\tau_0$ updates. We fixed this rule as the main agent before the run and tested it on 12 unused 16×16 maps and 12 unused 24×24 maps (experiment s22).
+- At the same loss as the Follow-up 5 rule ($\delta=2.5\%$), the p-bit updates after the change were 0.34× at 16×16 and 0.27× at 24×24. Ticks (time, if all states update in parallel) fell by the same factor.
+  - The one-sided 95% upper bounds of the update ratio were 0.37 and 0.29. The upper bounds of the loss difference were +0.00008 and +0.00015, inside the pre-set margin of 0.0005.
+  - The agent was worse on 6 of 12 and 5 of 12 maps, so there is no consistent loss.
+- On the two earlier sets of unused maps (s20 and s21, where it ran as one of the comparison agents), the same rule gave 0.24–0.33× the updates at the same loss.
+- The rule uses no per-state threshold $\delta$ and no occupancy cut-off for the set of states it checks.
+- **Limits**:
+  - With no change, or with a weak change that leaves the best action the same, it does not save updates (0.89–1.16× S17). It is far behind the Follow-up 5 rule with $\delta$ loosened to 5%, which reaches the same loss with 0.06–0.25× the updates of S17 at $\delta=2.5\%$.
+  - CPU time fell on the blocked passage (0.79× and 0.51×), but the stopping computation itself is heavier than the sampling, and with no change the CPU time rises.
+  - The simplest form with parts removed (the pre-registered main agent of s21) failed the pre-set line at 16×16.
+  - Everything is a CPU simulation.
+
+### Course of the work (s18–s22)
+
+Before each experiment we wrote the plan and the decision lines, and only then looked at the results. Plans are in `plans/PLAN_S18.md` to `plans/PLAN_S22_ja.md` (Japanese working notes), results in `results/followup6/`.
+
+| Experiment | What was tested | Maps | Pre-set main line | Result |
+|---|---|---|---|---|
+| s18 stage 1 | Per-state update rates allocated by a priority (change probability × occupancy), with a fixed budget | 101–112 (16 and 24) | Lower loss than uniform thinning at the same budget | × |
+| s18 stage 2 | Remaining drift × occupancy, on new maps | 113–124 (24) | Same | × (the stage-1 trend did not replicate) |
+| s19 | No fixed budget: update rates from the remaining drift of the stopping rule and the occupancy | 137–148 | Fewer updates than the Follow-up 5 rule at the same loss / better than the same amount spread uniformly | ○ / × |
+| s20 | Stop on the expected loss of the current choice (ELp: window widened to the rollout length) | 149–160 | Upper bound of the update ratio < 0.9 and of the loss difference ≤ 0.0005 | ○ (16: 0.47×, 24: 0.61×) |
+| s21 | Simplest form (ELs: nothing propagated downstream, action read from the averages) | 161–172 | Same | × (at 16×16 the loss was worse on 10 of 12 maps) |
+| s22 | ELed (window $\tau_0$, correction propagated downstream, action read from the corrected values) as the main agent | 173–184 | Same | ○ (16: 0.34×, 24: 0.27×) |
+
+- In the s19 ablation, most of the saving came from the occupancy factor; the remaining-drift factor added nothing visible. In s19 the tick count rose (about 1.1×).
+- ELed was picked after seeing the s20 results, where it was a comparison agent. We therefore checked it on two further sets of unused maps, s21 and s22, and in s22 it was the pre-registered main agent.
+- ELs broke down in s21, while the s20 ablations that removed "propagate downstream" and "read the action from the corrected values" one at a time showed almost no difference. Our reading, that removing both at once makes the rule stop too early, is a guess we have not tested.
+
+### Setting
+
+Environment, agent model and network are those of Follow-up 5 (Windy Gridworld-type wind maze, $\gamma=1-1/(2n)$, $K=n$ replicas, warm start at every step). Changes:
+- **Courses**:
+  - Blocked passage: a 3×3 obstacle at 2/3 of the first shortest path. Used for the main line.
+  - Weak change: a change after which the best actions hardly change (value of knowing the change $<0.01$).
+  - No change.
+  - s18 and s19 also used a detour course (a gust band that forces a detour). Most of its loss comes from not yet knowing about the change, and the allocation of computation makes little difference there, so it was dropped from s20 on.
+- **Problems**: 4 per map for the blocked passage, 2 for the others. From s20 on, each blocked-passage problem was run twice with different seeds.
+- **Deadline**: $8n$ updates per step, with the Follow-up 5 carry-over of unused updates to steps where the model changed.
+- **Warm-up**: the warm-up before the start is the one stopped by the Follow-up 5 rule ($\delta=2.5\%$), shared by all agents. ELed also starts from this $\delta$ warm-up.
+- **Measures**:
+  - Loss: mean regret, against the true-world optimal $Q$, of the action taken at each step after the change.
+  - Updates: total p-bit updates after the change.
+  - Ticks: synchronous update rounds after the change.
+  - CPU seconds: measured separately for the stopping computation and for the sampling.
+- **Decision**: map-level bootstrap (2000 resamples), one-sided 95%. Problems and the two runs are summed within a map before taking ratios.
+
+### The stopping rule (ELed)
+
+**Symbols**:
+- $m_s$: long time average of the p-bits of state $s$ (the value of Follow-up 5).
+- $P(j\mid s,a)$: the agent's model transition probability.
+- $W_s$: estimated variance of $m_s$. It is the squared-weight sum of the exponential moving average times the autocorrelation inflation (AR(1)), as in Follow-up 5.
+- $o_s$: rollout occupancy (time average).
+- $\tau_0=20$ (as in Follow-ups 3–5).
+
+**At every tick** (after one sampling update of $m$):
+1. $Q_m(s,a)=\sum_j P(j\mid s,a)\,m_j$ and $a_s=\arg\max_a Q_m(s,a)$.
+2. Residual: $b_s=\gamma\max_a Q_m(s,a)-m_s$ (0 at the goal). The only reward is 1 at the goal, so this is also the residual for the current policy $a_s$.
+3. Correction propagated from downstream: $\Delta_s\leftarrow b_s+\gamma\sum_j P(j\mid s,a_s)\,\Delta_j$. One hop per tick, the same speed as the values themselves.
+4. Variance of the correction: $V^b_s=W_s+\gamma^2\sum_j P(j\mid s,a_s)^2W_j$ and $V^\Delta_s\leftarrow V^b_s+\gamma^2\sum_j P(j\mid s,a_s)^2V^\Delta_j$.
+5. Corrected values: $Q_2(s,a)=\sum_j P(j\mid s,a)(m_j+\Delta_j)$, with variance $V_Q(s,a)=\gamma^2\sum_j P(j\mid s,a)^2V^\Delta_j$.
+6. Chosen action $r_s=\arg\max_a Q_2(s,a)$. With the best other action $c_s$, the gap is $g_s=Q_2(s,c_s)-Q_2(s,r_s)\le0$ and the noise $\sigma_s=\sqrt{V_Q(s,c_s)+V_Q(s,r_s)}$.
+7. Expected loss (expected improvement): $\mathrm{EI}_s=g_s\Phi(g_s/\sigma_s)+\sigma_s\varphi(g_s/\sigma_s)$.
+8. Occupancy weighting: $L_t=\sum_{s\notin G} w_s\,\mathrm{EI}_s$ with $w_s=o_s/\sum_{s'\notin G}o_{s'}$.
+9. **Stop** when $t>\tau_0$ and $|L_t-L_{t-\tau_0}|\le \mathrm{sd}(L_{k}-L_{k-1})\sqrt{\tau_0}$. The right-hand side is how far a random walk with the measured tick-to-tick spread in the window moves in $\tau_0$ ticks. There is no threshold on $L$ itself. Otherwise the deadline stops it.
+
+**Implementation note**: in the code, $Q_2$ is written without the factor $\gamma$ while $V_Q$ carries $\gamma^2$. The gap $g_s$ is therefore $1/\gamma$ times too large relative to the noise (about 3% at 16×16 and 2% at 24×24). The results are those of this code.
+
+**Code**: `think` in `code/followup6/s20rule.py` (the `ei_stop` branch). The agent is defined in `agents` in `code/followup6/s19.py` (`ELed`: `signed`, `signed_var`, `bread`, `ei_stop`, `dread`).
+
+**Borrowed and new**:
+- Valuing computation by how much the current choice might lose is borrowed from rational metareasoning ([Russell & Wefald 1991](https://doi.org/10.1016/0004-3702(91)90015-C); [Lieder & Griffiths 2017](https://doi.org/10.1037/rev0000075)).
+- The expected-improvement formula is that of Bayesian optimization (EGO, [Jones et al. 1998](https://doi.org/10.1023/A:1008306431147)).
+- Bounding the loss of a greedy policy by the Bellman residual is in Williams & Baird 1993 (Northeastern University technical report NU-CCS-93-14).
+- Changing the update frequency per state is itself known from adaptive random-scan Gibbs sampling (Levine & Casella 2006 and others) and prioritized sweeping (Moore & Atkeson 1993) (s18, s19).
+- New is the combination and its implementation: the expected loss is computed only from the time averages of the p-bit Gibbs sampling (values, their noise, occupancy), and the network stops when that expected loss stops moving, without per-state thresholds set from outside.
+
+### Results (s22, unused maps 173–184, 1,300 episodes)
+
+Blocked passage, relative to S17 (the Follow-up 5 rule, $\delta=2.5\%$):
+
+| Size | Update ratio (one-sided 95% upper bound) | Loss ELed / S17 | Upper bound of the difference | Maps worse / better | CPU ratio | Decision |
+|---|---|---|---|---|---|---|
+| 16×16 | 0.340 (0.367) | 0.00041 / 0.00043 | +0.00008 | 6 / 6 | 0.79 | ○ |
+| 24×24 | 0.268 (0.289) | 0.00018 / 0.00015 | +0.00015 | 5 / 7 | 0.51 | ○ |
+
+- S17 with $\delta=5\%$ in the same runs used 0.87× and 0.88× the updates, at the same loss.
+- ELed on the blocked passage, on three sets of unused maps:
+
+  | Experiment | 16×16 updates | 16×16 upper bound of the loss difference | 24×24 updates | 24×24 upper bound of the loss difference |
+  |---|---|---|---|---|
+  | s20 | 0.33 | +0.00004 | 0.27 (first seed only) | +0.00007 |
+  | s21 | 0.32 | +0.00010 | 0.24 | +0.00009 |
+  | s22 | 0.34 | +0.00008 | 0.27 | +0.00015 |
+
+- Secondary lines (pre-set):
+  - Updates at most S17 (point estimate) with no change or a weak change: 1.16× at 16×16 with no change (×), 0.98× with a weak change, 0.89× at 24×24 with no change. All upper bounds of the loss difference were ≤ 0.0005.
+  - Share of steps cut by the deadline at most S17 + 5 points: × only at 16×16 with no change (8.5% vs 0.7%), ○ elsewhere.
+- Calibration of the noise estimate: $z=(\text{exact model gap}-g)/\sigma$ had mean 0.28 and standard deviation 0.52. The estimated noise is larger than the actual error (the cautious side).
+
+### What is and is not shown
+
+- **Shown**: on the blocked-passage course of this maze, the rule that stops on the expected loss computed from the p-bit time averages cut the updates after the change to about 1/3–1/4 at the same loss as the Follow-up 5 rule. Ticks fell by the same factor. The same held on one set of unused maps where it was the pre-registered main agent, and on the two sets before.
+- **Not shown**:
+  - Savings when nothing changes.
+  - That it beats the Follow-up 5 rule with a looser $\delta$ on every course.
+  - A general speed-up on a CPU.
+  - Other sizes or other environments.
+  - A comparison with standard planners (LRTDP, prioritized sweeping). In s18, prioritized sweeping with the same number of backups was better (it backs up with the exact expectation of the model, so one backup weighs more). The s19 version stopped in an unsuitable way and was not a usable reference.
+
+### Reproduce
+
+```bash
+cd code/followup6
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   # required: multi-threaded BLAS changes the numbers
+# one s22 map (16x16, blocked passage, 4 problems x 2 runs, 5 agents): about 6 minutes on one core
+python s19.py --size 16 --maps 173 --kinds block --agents S17_d0.025,S17_d0.05,ELed,vi_model,vi_true --set '{"s20_reps":2,"s20_reps_side":1}' --out ../../out_s22
+# decision tables from the saved results (seconds)
+cd ../../results/followup6 && tar xzf s22_main_raw.tgz && python ../../code/followup6/analyze20.py s22main 173 184 ELed
+```
+
+Colab (no Google Drive needed): [https://colab.research.google.com/drive/1OASXYRJ6nAJ7Vxeoq5bBG_4KMNNbXhQ8](https://colab.research.google.com/drive/1OASXYRJ6nAJ7Vxeoq5bBG_4KMNNbXhQ8) (`colab/followup6_colab.ipynb`, built by `colab/build_nb_followup6.py`). It has a quick check (one problem of map 173; the five agents match the saved values), all of s22 at 16×16 (about 1.5–2 CPU hours), and a cell that recomputes every table of s20–s22 from the saved results.
+
+**Files**:
+- Code `code/followup6/`:
+  - `s18.py`: update rates allocated by priority (s18).
+  - `s19.py`: episodes, the list of agents, variable update rates (s19), and the repeated runs of s20–s22.
+  - `s20rule.py`: the expected-loss stopping rule.
+  - `analyze18.py` to `analyze20.py`: summaries.
+  - `worker_*.sh`: restartable run scripts.
+- Results `results/followup6/`: raw data per experiment (one JSON per episode) as tar.gz, with summary tables and Japanese result notes.
+- Plans `plans/PLAN_S18.md`, `PLAN_S18_stage2_ja.md`, `PLAN_S19_ja.md` to `PLAN_S22_ja.md` (Japanese working notes).
 
 ## Computational details
 
