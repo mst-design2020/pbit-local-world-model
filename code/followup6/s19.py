@@ -16,6 +16,8 @@ from s18 import MaskNet, PSweep, plan_course, apply_course, pick_problems, KINDS
 import s16
 from s16 import Tables, World, Belief, warmup
 import s20rule; think = s20rule.think
+sys.path.insert(0, os.path.join(HERE, '../followup7'))
+import ops23, planners23
 from s9 import WindRoom
 from s10 import vi_disc
 from s12 import exact_success
@@ -105,7 +107,17 @@ def agents(cfg):
     out.append(dict(name='ELpm', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, ei_path=True))
     # s21 (12-19): the simplest form -- expected-loss stop, window tau0, nothing propagated, action read from m
     out.append(dict(name='ELs', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, nodelta=True))
+    # s23 (12-24): E1 = the same discount gamma in Q2 as in VQ and the exact model; E2-b = variance of the difference of the two
+    # actions with their shared successors cancelling (diagonal approximation). ELed2 = ELed + E1 + E2-b.
+    out.append(dict(name='ELedg', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, gfix=True))
+    out.append(dict(name='ELed2', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, gfix=True, dvar='diag'))
     out.append(dict(name='ELc', type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, need_stop=True, bread=True, dconv=True))
+    # s23 (12-24): standard planners on the same learned table, several values of their own stopping parameter (a curve)
+    for d in (0.1, 0.05, 0.025, 0.0125, 0.00625, 0.003, 1e-6):   # 1e-6: the near-exact end, also the implementation check
+        for algo, nm in (('vij', 'VIj'), ('vigs', 'VIgs'), ('psm', 'PSm'), ('lrtdp_all', 'LRa'), ('lrtdp_reach', 'LRr')):
+            out.append(dict(name=f'{nm}_{d:g}', type='plan', algo=algo, param=d))
+    for t in (1, 2, 4, 8, 16, 32, 64, 256):
+        out.append(dict(name=f'RTDP_{t}', type='plan', algo='rtdp', param=t))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
 
@@ -139,7 +151,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False), gfix=agent.get('gfix', False), dvar=agent.get('dvar'))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
         net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
@@ -149,6 +161,14 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         net._rc = [0.0, 0.0, 0]
         net._use_r = agent.get('use_r', True); net._use_occ = agent.get('use_occ', True); net._rate = agent.get('rate', 1.0)
     if agent['type'] == 'ps': ps = PSRel(idx_b, pr_b, g, gamma, vi_disc(idx_b, pr_b, g, gamma)[0])
+    pl = None; ops_all = ops23.new(); ops_post = ops23.new(); Wc = ops23.W1 if agent.get('W', 1) == 1 else ops23.W2
+    if agent['type'] == 'plan':   # s23 standard planners, warm-started from the converged values of the first table (as PS)
+        v0 = vi_disc(idx_b, pr_b, g, gamma)[0]; prng = np.random.default_rng(seeds['mask'])
+        k = agent['algo']
+        if k in ('vij', 'vigs'): pl = planners23.VI(idx_b, pr_b, g, gamma, v0, gs=(k == 'vigs'))
+        elif k == 'psm': pl = planners23.PS(idx_b, pr_b, g, gamma, v0)
+        elif k in ('lrtdp_all', 'lrtdp_reach'): pl = planners23.LRTDP(idx_b, pr_b, g, gamma, v0, unlabel=k.split('_')[1], depth=H, rng=prng)
+        elif k == 'rtdp': pl = planners23.RTDP(idx_b, pr_b, g, gamma, v0, depth=H, rng=prng)
     tq = {}
     def true_tabq():
         key = (world.obs.tobytes(), world.lev.tobytes())
@@ -198,15 +218,34 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             flags += int(is_flag)
             if agent['type'] == 'net':
                 D_eff = Dcap + (bank if is_flag else 0)
-                net._dbg = None; _t = time.process_time(); info = think(net, st, acfg, D_eff, 1, 1, flagged); cpu_think += time.process_time() - _t; used = info['ticks']; deadline += int(info['deadline'])
+                net._dbg = None; net._dbg_pairs = None; _t = time.process_time(); info = think(net, st, acfg, D_eff, 1, 1, flagged); cpu_think += time.process_time() - _t; used = info['ticks']; deadline += int(info['deadline'])
                 bank = max(bank + Dcap - used, 0)
             else:
                 if len(flagged): net.n[flagged] = float(tau0)
                 for _ in range(agent['D']): net.step(); st['T'] += 1
                 used = agent['D']
             ticks += used
+            if used:   # s23: operation counts of the ticks this step (network tick + stopping rule), from the table's sizes
+                nz = ops23.Nnz(pr_b); one = ops23.new(); ops23.pbit_tick(one, net, nz, np.arange(NS), cfg['K'])
+                if agent['type'] == 'net' and acfg.get('ei_stop'): ops23.eled_stop(one, nz, NS, pr_b.shape[1], acfg.get('dvar') == 'diag')
+                elif agent['type'] == 'net': ops23.s17_stop(one, nz, NS, pr_b.shape[1])
+                for kk in one:
+                    ops_all[kk] += used * one[kk]
+                    if steps >= t_change: ops_post[kk] += used * one[kk]
             if steps >= t_change: ticks_post += used; upd_post += net._upd - u0
             pol = net._polD if (acfg.get('dread') and getattr(net, '_polD', None) is not None) else net.qread()
+        elif agent['type'] == 'plan':
+            pl.set_table(idx_b, pr_b, rows_changed); pl.s0 = s
+            nz = ops23.Nnz(pr_b); one = ops23.new(); ops23.pbit_tick(one, type('o', (), dict(walk=np.full(cfg['K'], s), cfg=acfg))(), nz, np.arange(NS), cfg['K'])
+            ops23.eled_stop(one, nz, NS, pr_b.shape[1], True); cap = Dcap * ops23.total(one, Wc)   # per-step cap: 8n ticks of ELed2
+            b0 = pl.backups; c0 = dict(pl.ops); _t = time.process_time(); r_ = pl.run(agent['param'], cap, Wc); cpu_think += time.process_time() - _t
+            deadline += int(ops23.total(pl.ops, Wc) - ops23.total(c0, Wc) >= cap)
+            for kk in pl.ops:
+                dlt = pl.ops[kk] - c0[kk]; ops_all[kk] += dlt
+                if steps >= t_change: ops_post[kk] += dlt
+            backups += pl.backups - b0; used = r_
+            if steps >= t_change: upd_post += pl.backups - b0
+            pol = pl.policy()
         elif agent['type'] == 'ps':
             ps.set_table(idx_b, pr_b, rows_changed); b = ps.run_rel(agent['delta'], int(Dcap * ng.sum()))
             backups += b; psops += ps.ops; pol = ps.policy()
@@ -217,7 +256,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             pol = true_tabq()[2].argmax(-1)
         pending = set(); new_rock = False; felt = {}
         a = int(pol[s]); it_, pt_, qt = true_tabq()
-        if net is not None or agent['type'] == 'ps':   # v2 (review): measures beside the on-trajectory regret
+        if net is not None or agent['type'] in ('ps', 'plan'):   # v2 (review): measures beside the on-trajectory regret
             qm = model_q(idx_b, pr_b); need = s16.need_of(qm, idx_b, pr_b, g, s, H - steps); ar = np.arange(NS)
             gap = qm.max(-1) - qm[ar, pol]; gap[g] = 0.0; diag_err.append(float((need * gap).sum()))   # need-weighted model regret
             agree.append(int(pol[s] == qm[s].argmax()))
@@ -230,8 +269,9 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 if cfg.get('probe') and agent['type'] == 'net' and (steps == 0 or steps == t_change or (steps > t_change and is_flag)):
                     probes.append(probe_settled(net, V, settled & wrong, settled & ~wrong, look, acfg['delta'], cfg['probe'], steps, t_change))
         if steps >= t_change: loss.append(float(qt[s].max() - qt[s, a]))
-        seq.append(dict(step=steps, s=int(s), a=a, best=int(qt[s].argmax()), reg=float(qt[s].max() - qt[s, a]), mbest=int(qm[s].argmax()) if (net is not None or agent['type'] == 'ps') else None, mreg=float(qm[s].max() - qm[s, a]) if (net is not None or agent['type'] == 'ps') else None, ticks=int(used) if net is not None and agent['type'] == 'net' else None,
-                        **(dict(net._dbg, mgap=float(qm[s, net._dbg['c2']] - qm[s, net._dbg['ref']])) if net is not None and getattr(net, '_dbg', None) else {})))
+        seq.append(dict(step=steps, s=int(s), a=a, best=int(qt[s].argmax()), reg=float(qt[s].max() - qt[s, a]), mbest=int(qm[s].argmax()) if (net is not None or agent['type'] in ('ps', 'plan')) else None, mreg=float(qm[s].max() - qm[s, a]) if (net is not None or agent['type'] in ('ps', 'plan')) else None, derr=diag_err[-1] if diag_err and (net is not None or agent['type'] in ('ps', 'plan')) else None, ticks=int(used) if net is not None and agent['type'] == 'net' else None,
+                        **(dict(net._dbg, mgap=float(qm[s, net._dbg['c2']] - qm[s, net._dbg['ref']])) if net is not None and getattr(net, '_dbg', None) else {}),
+                        **(dict(pairs=net._dbg_pairs, qm=qm[s].tolist()) if cfg.get('pairs') and net is not None and getattr(net, '_dbg_pairs', None) else {})))
         landed, mid = world.land(pos, a, rngw)
         c = bel.feel(mid, landed); felt[tuple(mid)] = max(c, felt.get(tuple(mid), 0.0))
         if c > 0.5: pending.add(int(room.sid[mid]))
@@ -243,7 +283,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 deadline=deadline, flags=flags, rate_changed=rc[0] / rc[2] if rc[2] else None, rate_other=rc[1] / rc[2] if rc[2] else None,
                 diag_err=float(np.mean(diag_err)) if diag_err else None, diag_dv=float(np.mean(diag_dv)) if diag_dv else None,
                 agree=float(np.mean(agree)) if agree else None, false_settled=fs_num / fs_den if fs_den else None, ps_ops=int(psops), change=ch, probes=probes, seq=seq,
-                cpu_think=cpu_think, cpu_step=float(getattr(net, '_tstep', 0.0)) if net is not None else 0.0)
+                cpu_think=cpu_think, ops_all=ops_all, ops_post=ops_post, cpu_step=float(getattr(net, '_tstep', 0.0)) if net is not None else 0.0)
 
 
 CFG = dict(s18.CFG); CFG.update(deltas=[0.05, 0.025, 0.0125], fixed_mult=[1, 2, 4, 8], nq_main=4, nq_side=2, max_warm=4096)

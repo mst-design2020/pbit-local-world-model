@@ -6,6 +6,16 @@ from math import erf as _erf1
 _erf = np.vectorize(_erf1)
 
 
+def diff_var(net, c2, ref, Vd, gamma):
+    """gamma^2 sum_j (P(j|s,c2) - P(j|s,ref))^2 Vd_j for every state s, with the two actions' successor lists merged
+    (a successor reached by both actions enters with the difference of its two probabilities)."""
+    NS = net.NS; ar = np.arange(NS); W = net.idx.shape[2]
+    dP = np.zeros((NS, NS)); rows = np.repeat(ar, W)
+    np.add.at(dP, (rows, net.idx[ar, c2].ravel()), net.pr[ar, c2].ravel())
+    np.add.at(dP, (rows, net.idx[ar, ref].ravel()), -net.pr[ar, ref].ravel())
+    return gamma ** 2 * (dP ** 2) @ Vd
+
+
 def think(net, st, cfg, D, B, C, flagged):
     if cfg.get('stop') != 'err': return s16.think(net, st, cfg, D, B, C, flagged)
     """e_s = r_s + gamma * sum_j P(j|s,a_s) e_j, a_s read from the values, goals 0; updated one hop per tick together with the
@@ -37,6 +47,7 @@ def think(net, st, cfg, D, B, C, flagged):
                 Dl = b + gamma * (net.pr[ar, dec] * D0[net.idx[ar, dec]]).sum(-1)
             Dl[g] = 0.0; st['D'] = Dl; st['dD'] = np.abs(Dl - D0)
             Q = (net.pr * net.m[net.idx]).sum(-1); Q2 = (net.pr * (net.m + Dl)[net.idx]).sum(-1)
+            if cfg.get('gfix', False): Q2 = gamma * Q2   # s23 E1: the same discount as VQ and as the exact model's Q
             a2 = Q2.argmax(-1); gain = Q2[ar, a2] - Q2[ar, dec]
             net._polD = a2   # action read from the corrected values m + Delta (used when cfg['dread'])
             if cfg.get('signed_var', False):   # noise of Delta propagated the same way (variance, squared weights), read from Wf
@@ -59,7 +70,11 @@ def think(net, st, cfg, D, B, C, flagged):
                 # v2.1 (review): the loss is measured for the action actually taken (a2 = argmax of m+Delta when cfg['dread'], else dec)
                 ref = a2 if cfg.get('dread', False) else dec
                 Qo = Q2.copy(); Qo[ar, ref] = -np.inf; c2 = Qo.argmax(-1); gp = Q2[ar, c2] - Q2[ar, ref]
-                sg = np.sqrt(VQ[ar, c2] + VQ[ar, ref]) if cfg.get('signed_var', False) else nz
+                if cfg.get('dvar') == 'diag':   # s23 E2-b: variance of the difference, successors shared by the two actions cancel
+                    # gamma^2 sum_j (P(j|s,c2) - P(j|s,ref))^2 Vd_j (successors independent: the diagonal approximation)
+                    sg = np.sqrt(diff_var(net, c2, ref, Vd, gamma))
+                else:
+                    sg = np.sqrt(VQ[ar, c2] + VQ[ar, ref]) if cfg.get('signed_var', False) else nz
                 sg = np.maximum(sg, 1e-12); zz = gp / sg
                 ei = gp * 0.5 * (1.0 + _erf(zz / np.sqrt(2.0))) + sg * np.exp(-0.5 * zz * zz) / np.sqrt(2.0 * np.pi)
                 w = np.where(ng, net.occ, 0.0); w = w / max(w.sum(), 1e-300); Lx = float((w * ei).sum())
@@ -78,7 +93,12 @@ def think(net, st, cfg, D, B, C, flagged):
                 if cfg.get('debug') == 2 and (done or used >= D):
                     s0 = net.s0; print('DBG3 T', st['T'], 's', s0, 'used', used, 'dec', int(dec[s0]), 'c2', int(c2[s0]), 'gp %.5f sg %.5f ei %.2e w %.3f L %.2e' % (gp[s0], sg[s0], ei[s0], w[s0], Lx), flush=True)
                 if done or used >= D:
-                    s0 = net.s0; net._dbg = dict(gp=float(gp[s0]), sg=float(sg[s0]), c2=int(c2[s0]), ref=int(ref[s0]), win=int(win), L=Lx,
+                    s0 = net.s0
+                    # s23 diagnosis: the noise of the difference at s0 under both variance forms, for every action pair (read only)
+                    A = net.pr.shape[1]; Pa = np.zeros((A, NS)); np.add.at(Pa, (np.repeat(np.arange(A), net.idx.shape[2]), net.idx[s0].ravel()), net.pr[s0].ravel())
+                    sd_sum = np.sqrt(VQ[s0][:, None] + VQ[s0][None, :]); dP = Pa[:, None, :] - Pa[None, :, :]; sd_diag = gamma * np.sqrt((dP ** 2 * Vd[None, None, :]).sum(-1))
+                    net._dbg_pairs = dict(Q2=Q2[s0].tolist(), sd_sum=sd_sum.tolist(), sd_diag=sd_diag.tolist())
+                    net._dbg = dict(gp=float(gp[s0]), sg=float(sg[s0]), c2=int(c2[s0]), ref=int(ref[s0]), win=int(win), L=Lx,
                                                  rl=float(1.0 / max(net.occ[s0], 1e-12)))
                     st['Lh'] = []
                     look = ng & (net.occ > 0); st['last'] = dict(look=look, settled=np.ones(NS, bool), by_rule=bool(done))
