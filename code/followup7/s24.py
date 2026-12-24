@@ -51,6 +51,12 @@ class RNet:
             out[i] = self._zz2[v]
         return out
 
+    def decided(self):
+        """A state's read-out is decided when the count margin of the most counted action over the second exceeds the spread of
+        that difference (squared test, var ~ c1 + c2, with the same z term from the table as the jump test). No new threshold."""
+        cs = np.sort(self.cnt, -1); c1, c2 = cs[:, -1], cs[:, -2]
+        return (c1 - c2) ** 2 > self.zz2(self.n) * (c1 + c2)
+
     def step_mask(self, mask):
         if not getattr(self, 'r_ready', False): self.r_init()
         c = self.cfg
@@ -75,13 +81,23 @@ class RNet:
         ar = np.arange(NS); gamma = c['gamma']; tau0 = c['tau0']; m, n = self.m, self.n
         wf = self.w.astype(np.float32)
         if c.get('ract'):
-            A = pr.shape[1]; draws = np.empty((K, NS, A), bool)
+            A = pr.shape[1]; draws = np.zeros((K, NS, A), bool); P = np.zeros((K, NS, A), np.float32)
+            # rsel (s24 fix 3): a state whose read-out is decided (count margin above its spread) draws only that action
+            und = ~self.decided() if c.get('rsel') else np.ones(NS, bool)
+            dec0 = self.cnt.argmax(-1)
             for a_ in range(A):
-                p = gamma * np.einsum('sj,ksj->ks', self.pr32[:, a_], wf[:, idx[:, a_]])
-                draws[:, :, a_] = rng.random((K, NS)) < p
-            hits = draws.sum(0)
+                rows = und | (dec0 == a_)
+                if not rows.any(): continue
+                ri = np.nonzero(rows)[0]
+                P[:, ri, a_] = gamma * np.einsum('sj,ksj->ks', self.pr32[ri, a_], wf[:, idx[ri, a_]])
+                draws[:, ri, a_] = rng.random((K, len(ri))) < P[:, ri, a_]
+            hits = draws.sum(0).astype(float); hits[~und] = 0; hits[~und, dec0[~und]] = 1
             a = (hits + rng.random((NS, A)) * 0.5).argmax(-1)   # most hits; the uniform part only breaks ties
-            self.w = draws[:, ar, a]; self.w[:, g] = True; se_b = None
+            if c.get('rdbl'):   # fix 1 (double estimator): the value bits are a fresh draw of the chosen action, not the draw that won
+                self.w = rng.random((K, NS)) < P[:, ar, a]
+            else:
+                self.w = draws[:, ar, a]
+            self.w[:, g] = True; se_b = None; self._und = und
         else:
             Q = (pr * m[idx]).sum(-1)
             se = np.sqrt((Q * (1 - Q) + 1.0 / (K * n[:, None])) / (K * n[:, None])).mean(-1, keepdims=True); se_b = se[:, 0]
@@ -153,6 +169,7 @@ def think_r(net, st, cfg, D, B, C, flagged):
     while True:
         net.step(); used += 1; st['T'] += 1
         dec = net.cnt.argmax(-1); recent = (net.t - net.last_visit) < tau0
+        if cfg.get('rtie'): recent = recent & net.decided()   # fix 2: a state whose two best counts are within their spread is 'either'
         if prev is not None:
             calm = 0 if ((dec != prev) & recent & ng).any() else calm + 1
         prev = dec
@@ -167,7 +184,13 @@ def r_tick(acc, net, nz, K):
     native p-bit part), integer arithmetic tagged iadd / imul; both are included in add / mul / cmp / rng as in ops23."""
     c = net.cfg; NS, A = nz.sa.shape; ng = int((~net.g).sum())
     if c.get('ract'):
-        k = nz.all   # every action's replica field
+        und = getattr(net, '_und', None)
+        if c.get('rsel') and und is not None:   # undecided states: every action; decided: the read-out action only
+            dec0 = net.cnt.argmax(-1); k = int(nz.s[und].sum() + nz.sa[np.arange(NS), dec0][~und].sum())
+            add(acc, mul=6 * NS, add=3 * NS, cmp=NS * A); acc['imul'] += 6 * NS; acc['iadd'] += 3 * NS   # decided test (sorted counts, squared)
+        else:
+            k = nz.all   # every action's replica field
+        if c.get('rdbl'): add(acc, rng=K * ng, cmp=K * ng); acc['pb_flip'] += K * ng   # fresh draw of the chosen action
         add(acc, mul=K * k, add=K * k, rd=k * (B_IDX + 4) + K * k / 8); acc['pb_mac'] += K * k
         add(acc, rng=K * NS * A, cmp=K * ng * A); acc['pb_flip'] += K * ng * A
         add(acc, add=K * ng * A, cmp=ng * A, rng=ng * A, wr=K * ng / 8); acc['iadd'] += K * ng * A   # hit counts, most hits
@@ -199,9 +222,10 @@ def r_tick(acc, net, nz, K):
     if c.get('track'): add(acc, mul=24 * ng, add=14 * ng, nl=ng, wr=10 * B_V * ng)
 
 
-def r_stop(acc, NS, A):
+def r_stop(acc, NS, A, tie=False):
     """One tick of rstop: compare the read-out action with the last one and test 'passed within tau0' for every state."""
     add(acc, cmp=3 * NS + 1, add=1); acc['iadd'] += 1
+    if tie: add(acc, mul=3 * NS, add=3 * NS, cmp=NS * A + NS); acc['imul'] += 3 * NS; acc['iadd'] += 3 * NS
 
 
 # ---- energy model (assumed, not measured): picojoules per operation, 45 nm, Horowitz ISSCC 2014 ----

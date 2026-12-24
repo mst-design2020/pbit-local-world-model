@@ -129,6 +129,8 @@ def agents(cfg):
     out.append(dict(e2, name='Ramc', ract=True, rint=True, rchg=True))
     out.append(dict(e2, name='Rs', rstop=True, rread=True, track=False))
     out.append(dict(e2, name='Rall', ract=True, rint=True, rchg=True, rstop=True, rread=True, track=False))
+    out.append(dict(e2, name='Rall2', ract=True, rint=True, rchg=True, rstop=True, rread=True, track=False, rdbl=True, rtie=True, rsel=True))
+    out.append(dict(e2, name='Rad', ract=True, rdbl=True))
     for d in (0.05, 0.0125, 0.003):
         out.append(dict(name=f'VIjq_{d:g}', type='plan', algo='vij', param=d, qbits=16))
         out.append(dict(name=f'PSmq_{d:g}', type='plan', algo='psm', param=d, qbits=16))
@@ -168,7 +170,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
     acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False), gfix=agent.get('gfix', False), dvar=agent.get('dvar'),
-                ract=agent.get('ract', False), rint=agent.get('rint', False), rchg=agent.get('rchg', False), rstop=agent.get('rstop', False), rread=agent.get('rread', False))
+                ract=agent.get('ract', False), rint=agent.get('rint', False), rchg=agent.get('rchg', False), rstop=agent.get('rstop', False), rread=agent.get('rread', False), rdbl=agent.get('rdbl', False), rtie=agent.get('rtie', False), rsel=agent.get('rsel', False))
     if 'track' in agent: acfg['track'] = agent['track']
     RF = any(acfg[k] for k in ('ract', 'rint', 'rchg', 'rstop'))
     net = st = ps = None
@@ -250,7 +252,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 nz = ops23.Nnz(pr_b); one = ops23.new()
                 if RF: s24.r_tick(one, net, nz, cfg['K'])
                 else: ops23.pbit_tick(one, net, nz, np.arange(NS), cfg['K'])
-                if agent['type'] == 'net' and acfg['rstop']: s24.r_stop(one, NS, pr_b.shape[1])
+                if agent['type'] == 'net' and acfg['rstop']: s24.r_stop(one, NS, pr_b.shape[1], acfg['rtie'])
                 elif agent['type'] == 'net' and acfg.get('ei_stop'): ops23.eled_stop(one, nz, NS, pr_b.shape[1], acfg.get('dvar') == 'diag')
                 elif agent['type'] == 'net': ops23.s17_stop(one, nz, NS, pr_b.shape[1])
                 for kk in one:
