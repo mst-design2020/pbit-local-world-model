@@ -1,10 +1,10 @@
 # s23 stage 3, supplementary (post hoc, decided after seeing that every planner's loss sits at the exact-model level):
 # planning error = loss of the agent minus the loss of exact planning on the same learned table (vi_model), same episode;
 # cost W1 per episode after the change; for ELed2 also the cost with the native p-bit work taken as free (layer 4, view 2).
-# usage: analyze23_s3b.py ROOT SIZE KIND
+# usage: analyze23_s3b.py ROOT SIZE KIND [sci]   (sci: print errors in scientific notation, for the English report)
 import sys, os, json, glob, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ops23
-root, size, kind = sys.argv[1], int(sys.argv[2]), sys.argv[3]; NB = 2000; rng = np.random.default_rng(0)
+root, size, kind = sys.argv[1], int(sys.argv[2]), sys.argv[3]; SCI = len(sys.argv) > 4 and sys.argv[4] == 'sci'; F = '+.3e' if SCI else '+.5f'; NB = 2000; rng = np.random.default_rng(0)
 
 ep = {}   # (agent, map, q) -> (loss, W1, W1 native free)
 for f in glob.glob(os.path.join(root, f'n{size}_r*', kind, 'q*_*.json')):
@@ -36,7 +36,7 @@ for a in agents:
     pm = per_map(a, 1)
     if len(pm) < len(maps): print(f'  {a:14s} incomplete ({len(pm)} maps)'); continue
     err = boot([v[1] for v in pm.values()]); cost = np.mean([v[0] for v in pm.values()]); R[a] = (err, cost)
-    print(f'  {a:14s} err {err[0]:+.5f} [{err[1]:+.5f}, {err[2]:+.5f}]  W1 {cost:.3g}')
+    print(f'  {a:14s} err {err[0]:{F}} [{err[1]:{F}}, {err[2]:{F}}]  W1 {cost:.3g}')
 if 'ELed2' in R:
     (e_m, e_lo, e_hi), c_e = R['ELed2']; c_nat = np.mean([v[0] for v in per_map('ELed2', 2).values()])
     print(f'ELed2 cost W1 {c_e:.3g}; with the native p-bit work free {c_nat:.3g} ({c_nat / c_e:.2f} of it)')

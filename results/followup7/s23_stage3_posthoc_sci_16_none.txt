@@ -1,0 +1,21 @@
+== size 16, course none, 12 maps (post hoc) ==
+agent: planning error = loss - loss(vi_model) [mean, 95% CI over maps], cost W1 (mean over maps), maps
+  ELed2          err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 6.4e+08
+  LRa_0.003      err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 4.37e+06
+  LRa_0.0125     err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 4.34e+06
+  LRa_0.05       err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 4.31e+06
+  PSm_0.003      err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 9.54e+04
+  PSm_0.0125     err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 9.47e+04
+  PSm_0.05       err +5.218e-06 [+0.000e+00, +1.565e-05]  W1 9.45e+04
+  RTDP_2         err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 4.41e+05
+  RTDP_32        err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 6.61e+06
+  RTDP_8         err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.69e+06
+  S17_d0.025     err -3.183e-05 [-9.429e-05, +3.554e-06]  W1 4.94e+08
+  VIgs_0.003     err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.97e+06
+  VIgs_0.0125    err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.96e+06
+  VIgs_0.05      err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.95e+06
+  VIj_0.003      err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.97e+06
+  VIj_0.0125     err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.96e+06
+  VIj_0.05       err +0.000e+00 [+0.000e+00, +0.000e+00]  W1 1.95e+06
+ELed2 cost W1 6.4e+08; with the native p-bit work free 4.53e+08 (0.71 of it)
+cheapest standard planner with mean planning error <= that of ELed2: PSm_0.05 W1 9.45e+04; ELed2 / it = 6.77e+03 (as is), 4.8e+03 (native free)

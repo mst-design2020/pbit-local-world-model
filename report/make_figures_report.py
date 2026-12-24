@@ -7,7 +7,8 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "results", "followup7")
-LINE = re.compile(r"^\s+(\S+)\s+err ([+-]\d\.\d+) \[([+-]\d\.\d+), ([+-]\d\.\d+)\]\s+W1 (\S+)")
+NUM = r"([+-]\d\.\d+(?:e[+-]\d+)?)"
+LINE = re.compile(r"^\s+(\S+)\s+err " + NUM + r" \[" + NUM + ", " + NUM + r"\]\s+W1 (\S+)")
 HEAD = re.compile(r"^== size (\d+), course (\w+)")
 
 
@@ -36,7 +37,7 @@ def family(a):
 s23 = {}
 for size in (16, 24):
     for course in ("block", "none"):
-        s23.update(parse(os.path.join(RES, f"s23_stage3_posthoc_{size}_{course}.txt")))
+        s23.update(parse(os.path.join(RES, f"s23_stage3_posthoc_sci_{size}_{course}.txt")))
 s24 = parse(os.path.join(RES, "s24_fix_summary.txt"))
 
 style = {"ELed2": ("o", "#c0392b"), "S17": ("s", "#e67e22"), "VI (Jacobi)": ("^", "#2980b9"),
@@ -50,14 +51,14 @@ for ax, key in zip(axs, [(16, "block"), (24, "block"), (16, "none"), (24, "none"
     seen = set()
     for a, d in sorted(s23[key].items()):
         f = family(a); mk, col = style[f]
-        y = max(d["err"], 1e-6)
-        ax.scatter(d["w1"], y, marker=mk, color=col, s=40, label=f if f not in seen else None, zorder=3)
+        ax.scatter(d["w1"], d["err"], marker=mk, color=col, s=40, label=f if f not in seen else None, zorder=3)
         seen.add(f)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(5e-7, 2e-2)
+    ax.set_xscale("log"); ax.set_yscale("symlog", linthresh=1e-5); ax.set_ylim(-1e-4, 1e-2)
+    ax.axhline(0, color="k", lw=.6)
     ax.set_title(f"{key[0]}×{key[0]}, {cname[key[1]]}", fontsize=10)
     ax.set_xlabel("operations after the change (W1)")
     ax.grid(True, which="major", alpha=.3)
-axs[0].set_ylabel("planning error (floored at 1e-6)"); axs[2].set_ylabel("planning error (floored at 1e-6)")
+axs[0].set_ylabel("planning error (symlog)"); axs[2].set_ylabel("planning error (symlog)")
 h, l = axs[0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=4, fontsize=8, frameon=False)
 fig.suptitle("Fig. 1  Planning error vs operation count, new maps 185–196 (s23; post hoc view)", fontsize=11)
@@ -68,7 +69,7 @@ fig, axs = plt.subplots(1, 2, figsize=(11, 3.8))
 keys = [(16, "block"), (16, "none"), (24, "block"), (24, "none")]
 w = 0.2
 for i, key in enumerate(keys):
-    e = [max(s24[key][a]["err"], 1e-6) for a in order]
+    e = [s24[key][a]["err"] for a in order]
     c = [s24[key][a]["w1"] / s24[key]["ELed2"]["w1"] for a in order]
     xs = [j + (i - 1.5) * w for j in range(len(order))]
     lab = f"{key[0]}×{key[0]}, {cname[key[1]]}"
@@ -77,7 +78,7 @@ for i, key in enumerate(keys):
 for ax in axs:
     ax.set_xticks(range(len(order))); ax.set_xticklabels(order)
     ax.grid(True, axis="y", alpha=.3)
-axs[0].set_yscale("log"); axs[0].set_ylabel("planning error (floored at 1e-6)")
+axs[0].set_yscale("symlog", linthresh=1e-5); axs[0].set_ylabel("planning error (symlog)")
 axs[1].set_yscale("log"); axs[1].set_ylabel("operations (W1) / ELed2"); axs[1].axhline(1, color="k", lw=.8)
 axs[0].legend(fontsize=7)
 fig.suptitle("Fig. 2  Count-only variants on development maps 101–106 (s24)", fontsize=11)
