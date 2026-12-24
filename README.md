@@ -641,7 +641,7 @@ Each combination was run with $D=2n, 8n, 32n$.
 - Goal rate.
 - Network updates.
 - Detection delay.
-- False resets on the no-change course.
+- False resets on the no-change scenario.
 
 **Criteria written before the run** (`plans/PLAN_S16.md`, Japanese). The unit is the problem, with map-clustered bootstrap intervals.
 - (Main 1) Warm start pays if all three hold, in 5 of 6 (kind × size) groups:
@@ -661,7 +661,7 @@ On block, the network with warm start and $D=8n$ had regret 0.0003 with 1,135 up
 
 - **Main 1 was not met.** The update ratio was 0.02–0.67 (≤ 0.5 in 32 of 36 comparisons) and every regret upper bound was ≤ +0.0007. The goal-rate lower bounds were −3 to −25 points. Goal rate depends on how the wind lands the agent, and with 18 problems × 2 repeats the interval was too wide for this line.
 - **Main 3 was not met.** The same setting (A, B, C on, $D=2n$) was chosen for all three kinds; 14–16 settings were within the tolerance.
-- Detection: block 90% (median 2 steps), gust about 50% (median 4), drift 64 of 1,368 episodes. There were 33 false resets on the no-change course over 1,368 episodes.
+- Detection: block 90% (median 2 steps), gust about 50% (median 4), drift 64 of 1,368 episodes. There were 33 false resets on the no-change scenario over 1,368 episodes.
 - Without warm start and with the smallest fixed budget, the goal rate fell to 44–72%.
 
 **Corrections to the measures after an external review** (ChatGPT and Gemini, then checked by us; not used for any criterion):
