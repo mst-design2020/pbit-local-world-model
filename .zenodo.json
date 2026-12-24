@@ -1,0 +1,11 @@
+{
+  "title": "Adaptive stopping for replanning with a p-bit-inspired stochastic binary network in a changing gridworld: held-out evaluation and an operation-count comparison with standard MDP planners",
+  "upload_type": "publication",
+  "publication_type": "technicalnote",
+  "description": "<p>Technical report (report/report.pdf) with the code, raw results and pre-registered plans of a software study (NumPy, CPU) of a p-bit-inspired stochastic binary network that replans while an agent moves through a changing gridworld. A stopping rule based on a regret proxy computed from the network's own time averages needed about 0.3 times the stochastic-unit updates of an earlier rule after a passage was blocked, in a pre-registered test on held-out maps. Against value iteration, prioritized sweeping, RTDP and LRTDP on the same model, the network required three to four orders of magnitude more counted operations; native p-bit operations were 29 to 38 percent of its operations. No p-bit hardware was used and no hardware speed or energy advantage is shown. The repository also contains the earlier experiments (a p-bit-style Boltzmann machine that learns local maze transitions and plans in larger unseen maps, and Follow-ups 1 to 6).</p>",
+  "creators": [
+    {"name": "Kato, Masaya", "affiliation": "M.S.T. Design (independent researcher)", "orcid": "0009-0001-6803-654X"}
+  ],
+  "license": "MIT",
+  "keywords": ["p-bit", "probabilistic computing", "stochastic binary network", "model-based planning", "MDP", "stopping rule", "metareasoning", "replanning", "gridworld"]
+}
