@@ -10,7 +10,7 @@ W2 = dict(mul=1, add=1, cmp=1, nl=20, rng=10, heap=1)
 B_IDX, B_P, B_V = 4, 8, 8   # bytes per successor index, probability, value
 
 
-def new(): return {k: 0.0 for k in CATS}
+def new(): return {k: 0.0 for k in CATS + ('pb_mac', 'pb_flip')}
 
 def add(acc, **kw):
     for k, v in kw.items(): acc[k] += float(v)
@@ -43,6 +43,8 @@ def pbit_tick(acc, net, nz, S, K):
     kf = int(nz.s[S].sum() / A) if a is None else int(nz.sa[S, a[S]].sum())
     add(acc, mul=K * kf + K * nS, add=K * kf, rd=kf * (B_IDX + 4) + K * kf / 8)                                           # replica fields
     add(acc, rng=K * NS, cmp=K * nS, add=K * nS, wr=K * nS / 8)                                                           # new bits, mean
+    # the part a p-bit device does natively (replica fields and the stochastic bit decisions), kept apart for the hardware view
+    acc['pb_mac'] = acc.get('pb_mac', 0.0) + K * kf; acc['pb_flip'] = acc.get('pb_flip', 0.0) + K * nS
     add(acc, mul=10 * nS, add=12 * nS, nl=4 * nS, cmp=4 * nS, wr=5 * B_V * nS)                                            # averages, jump test, counts
     if net.cfg.get('track'): add(acc, mul=24 * nS, add=14 * nS, nl=nS, wr=10 * B_V * nS)                                  # s17 variance tracking
     kw = int(np.mean(nz.sa[net.walk].max(-1)))
