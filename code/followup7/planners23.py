@@ -52,7 +52,10 @@ class VI(Base):
 class PS(Base):
     """Prioritized sweeping (Moore & Atkeson 1993): the changed rows are queued with their own relative residual; after a backup
     of s with change dv, each predecessor p is queued with priority gamma * max_a P(s|p,a) * dv relative to its value.
-    Stale queue entries are popped and re-backed up (counted). Stops when the top priority is below delta or the queue is empty."""
+    Each state is in the queue at most once, with the largest priority it was given (Moore & Atkeson; decrease-key done with lazy
+    deletion: superseded heap entries are skipped, not backed up, and the heap is rebuilt when they outnumber the live ones; the
+    heap cost is counted on the live size). Stops when the top priority is below delta or the queue is empty.
+    (12-24 fix: the first version pushed duplicates and re-backed up stale entries; the heap grew without bound at small delta.)"""
     def set_table(self, idx, pr, changed):
         super().set_table(idx, pr, changed); NS = self.NS
         if not hasattr(self, 'pred') or changed is None or len(changed):
@@ -62,7 +65,7 @@ class PS(Base):
                 key = (int(j), int(s)); best[key] = max(best.get(key, 0.0), float(p))
             self.pred = [[] for _ in range(NS)]
             for (j, s), p in best.items(): self.pred[j].append((s, p))
-        if not hasattr(self, 'heap'): self.heap = []
+        if not hasattr(self, 'heap'): self.heap = []; self.prio = {}
         seed = np.arange(NS) if changed is None else changed
         for s in seed:
             s = int(s)
@@ -70,15 +73,22 @@ class PS(Base):
             r = abs(self.q(s).max() - self.v[s]); backup(self.ops, self.nz, s); self._push(s, r)
 
     def _push(self, s, r):
-        r = r / max(self.v[s], 1e-6)
-        if r > 1e-12:
-            heapq.heappush(self.heap, (-r, s)); add(self.ops, heap=math.log2(len(self.heap) + 1), nl=1)
+        r = r / max(self.v[s], 1e-6); add(self.ops, nl=1, cmp=1)
+        if r > 1e-12 and r > self.prio.get(s, 0.0):
+            self.prio[s] = r; heapq.heappush(self.heap, (-r, s)); add(self.ops, heap=math.log2(len(self.prio) + 1))
+            if len(self.heap) > 2 * len(self.prio) + 64:
+                self.heap = [(-p, x) for x, p in self.prio.items()]; heapq.heapify(self.heap); add(self.ops, heap=len(self.heap))
+
+    def _top(self):
+        while self.heap and self.prio.get(self.heap[0][1]) != -self.heap[0][0]: heapq.heappop(self.heap)   # superseded entry
+        return -self.heap[0][0] if self.heap else None
 
     def run(self, delta, cap, W):
         c0 = self.cost(W); used = 0
-        while self.heap and self.cost(W) - c0 < cap:
-            if -self.heap[0][0] < delta: break
-            _, s = heapq.heappop(self.heap); add(self.ops, heap=math.log2(len(self.heap) + 2))
+        while self.cost(W) - c0 < cap:
+            top = self._top()
+            if top is None or top < delta: break
+            _, s = heapq.heappop(self.heap); del self.prio[s]; add(self.ops, heap=math.log2(len(self.prio) + 2))
             dv = self.bk(s); used += 1
             if dv > 1e-12:
                 for p, pp in self.pred[s]: add(self.ops, mul=2); self._push(p, self.gamma * pp * dv)
