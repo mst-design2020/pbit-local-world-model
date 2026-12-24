@@ -61,7 +61,7 @@ for ax, key in zip(axs, [(16, "block"), (24, "block"), (16, "none"), (24, "none"
 axs[0].set_ylabel("planning error (symlog)"); axs[2].set_ylabel("planning error (symlog)")
 h, l = axs[0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=4, fontsize=8, frameon=False)
-fig.suptitle("Fig. 1  Planning error vs operation count, new maps 185–196 (s23; post hoc view)", fontsize=11)
+fig.suptitle("Fig. 1  Planning error vs operation count, held-out maps 185–196 (s23, post hoc)", fontsize=11)
 fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(os.path.join(HERE, "fig1_error_vs_ops.png"), dpi=150)
 
 order = ["ELed2", "Rs", "Ra", "Ram", "Rad", "Rall", "Rall2"]
@@ -81,7 +81,7 @@ for ax in axs:
 axs[0].set_yscale("symlog", linthresh=1e-5); axs[0].set_ylabel("planning error (symlog)")
 axs[1].set_yscale("log"); axs[1].set_ylabel("operations (W1) / ELed2"); axs[1].axhline(1, color="k", lw=.8)
 axs[0].legend(fontsize=7)
-fig.suptitle("Fig. 2  Count-only variants on development maps 101–106 (s24)", fontsize=11)
+fig.suptitle("Fig. 2  Count-based variants on development maps 101–106 (s24)", fontsize=11)
 fig.tight_layout(); fig.savefig(os.path.join(HERE, "fig2_count_variants.png"), dpi=150)
 
 json.dump({"s23_posthoc": {f"{k[0]}_{k[1]}": v for k, v in s23.items()},
