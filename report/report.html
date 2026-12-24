@@ -303,22 +303,25 @@ the expected update would have the policy-evaluation fixed point
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">V^\pi=1</annotation></semantics></math>
 at the goal. In the implementation the policy is computed from the
-current averages and changes with them, so a stationary point would have
-to satisfy the nonlinear self-consistency condition
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mi>γ</mi><msup><mi>P</mi><msub><mi>π</mi><mi>V</mi></msub></msup><mi>V</mi></mrow><annotation encoding="application/x-tex">V=\gamma P^{\pi_V}V</annotation></semantics></math>,
+current averages and changes with them, so a stationary point, if one
+exists, would have to satisfy the nonlinear self-consistency condition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mi>γ</mi><msup><mi>P</mi><msub><mi>π</mi><mrow><mi>V</mi><mo>,</mo><mi>T</mi></mrow></msub></msup><mi>V</mi></mrow><annotation encoding="application/x-tex">V=\gamma P^{\pi_{V,T}}V</annotation></semantics></math>,
 where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>V</mi></msub><annotation encoding="application/x-tex">\pi_V</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mrow><mi>V</mi><mo>,</mo><mi>T</mi></mrow></msub><annotation encoding="application/x-tex">\pi_{V,T}</annotation></semantics></math>
 is the softmax policy induced by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
-itself. The temperature shrinks as the averaging length grows, but the
-averaging length is capped and the variance has a floor, so the
-temperature stays positive. The optimal value
+itself and by the state-dependent temperatures
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+(which depend on the averaging lengths and uncertainty estimates). The
+temperature shrinks as the averaging length grows, but the averaging
+length is capped and the variance has a floor, so the temperature stays
+positive. The optimal value
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>γ</mi><msub><mo>max</mo><mi>a</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><mover><mi>P</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo>∣</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(s)=\gamma\max_a\sum_j\hat P(j\mid s,a)V(j)</annotation></semantics></math>,
 which exact value iteration (<code>vi_disc</code>, same boundary
-condition) computes, is therefore a target that the network approaches
-only approximately; we make no convergence claim. The action the agent
-actually takes is read greedily from the values, not sampled. The time
-averages of the units,
+condition) computes, is the reference benchmark; the finite-temperature
+dynamics need not converge to it, and we make no convergence claim. The
+action the agent actually takes is read greedily from the values, not
+sampled. The time averages of the units,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>t</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">m_t(s)</annotation></semantics></math>,
 act as value estimates. Their averaging length grows over time and is
 reset by a jump test or by a detected change. Rollouts on the model give
@@ -733,10 +736,13 @@ of Table 2 on the s23 new maps. Energies per operation are from Horowitz
 (ISSCC 2014, 45 nm): 32-bit float add 0.9 pJ, multiply 3.7 pJ, 32-bit
 integer add 0.1 pJ, multiply 3.1 pJ, and 8 KB SRAM access 10 pJ per 64
 bits (5 pJ per 32 bits). We set the 16-bit integer values to half the
-32-bit ones; this is our assumption. A nonlinear function counts as 20
-float additions, a random draw as 10 integer additions, and a comparison
-or a priority-queue step as one 32-bit integer addition. The network’s
-energy is
+32-bit ones; this is our assumption. A nonlinear function (exp, log,
+sqrt, erf, and also division, which the counts do not separate) counts
+as 20 float additions; this is a crude assumption, especially for
+division. A random draw counts as 10 integer additions, a comparison or
+a priority-queue step as one 32-bit integer addition, and memory traffic
+(level 3) as 1.25 pJ per byte read or written (the 8 KB SRAM figure,
+scaled linearly with bytes). The network’s energy is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>N</mi><mtext mathvariant="normal">native</mtext></msub><mspace width="0.167em"></mspace><msub><mi>e</mi><mi>b</mi></msub><mo>+</mo><msub><mi>E</mi><mtext mathvariant="normal">rest</mtext></msub></mrow><annotation encoding="application/x-tex">E=N_\text{native}\,e_b+E_\text{rest}</annotation></semantics></math>,
 and the standard planner’s energy is computed from its operation counts
 with the same table; the break-even
