@@ -58,13 +58,16 @@ class PS(Base):
     (12-24 fix: the first version pushed duplicates and re-backed up stale entries; the heap grew without bound at small delta.)"""
     def set_table(self, idx, pr, changed):
         super().set_table(idx, pr, changed); NS = self.NS
-        if not hasattr(self, 'pred') or changed is None or len(changed):
-            rows = np.repeat(np.arange(NS), idx.shape[1] * idx.shape[2]); js = idx.reshape(-1); ps = pr.reshape(-1); k = ps > 0
-            best = {}
-            for s, j, p in zip(rows[k], js[k], ps[k]):
-                key = (int(j), int(s)); best[key] = max(best.get(key, 0.0), float(p))
-            self.pred = [[] for _ in range(NS)]
-            for (j, s), p in best.items(): self.pred[j].append((s, p))
+        # predecessor lists {j: {s: max_a P(j|s,a)}}, kept incrementally: only the changed rows are rescanned (and counted)
+        if not hasattr(self, 'pred'): self.pred = [dict() for _ in range(NS)]; self.succ = [dict() for _ in range(NS)]; rows = range(NS)
+        else: rows = [] if changed is None else [int(c) for c in changed]
+        for s in rows:
+            for j in self.succ[s]: self.pred[j].pop(s, None)
+            k = pr[s] > 0; js, ps = idx[s][k], pr[s][k]; d = {}
+            for j, p in zip(js.tolist(), ps.tolist()): d[j] = max(d.get(j, 0.0), p)
+            self.succ[s] = d
+            for j, p in d.items(): self.pred[j][s] = p
+            add(self.ops, cmp=int(k.sum()) + len(d), rd=int(k.sum()) * (ops23.B_IDX + ops23.B_P), wr=2 * len(d) * (ops23.B_IDX + ops23.B_P))
         if not hasattr(self, 'heap'): self.heap = []; self.prio = {}
         seed = np.arange(NS) if changed is None else changed
         for s in seed:
@@ -91,7 +94,7 @@ class PS(Base):
             _, s = heapq.heappop(self.heap); del self.prio[s]; add(self.ops, heap=math.log2(len(self.prio) + 2))
             dv = self.bk(s); used += 1
             if dv > 1e-12:
-                for p, pp in self.pred[s]: add(self.ops, mul=2); self._push(p, self.gamma * pp * dv)
+                for p, pp in self.pred[s].items(): add(self.ops, mul=2); self._push(p, self.gamma * pp * dv)
         return used
 
 

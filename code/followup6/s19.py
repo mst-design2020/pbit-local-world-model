@@ -235,10 +235,11 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             if steps >= t_change: ticks_post += used; upd_post += net._upd - u0
             pol = net._polD if (acfg.get('dread') and getattr(net, '_polD', None) is not None) else net.qread()
         elif agent['type'] == 'plan':
+            b0 = pl.backups; c0 = dict(pl.ops)   # 12-24 fix: the planner's own work on a table change counts too
             pl.set_table(idx_b, pr_b, rows_changed); pl.s0 = s
             nz = ops23.Nnz(pr_b); one = ops23.new(); ops23.pbit_tick(one, type('o', (), dict(walk=np.full(cfg['K'], s), cfg=acfg))(), nz, np.arange(NS), cfg['K'])
             ops23.eled_stop(one, nz, NS, pr_b.shape[1], True); cap = Dcap * ops23.total(one, Wc)   # per-step cap: 8n ticks of ELed2
-            b0 = pl.backups; c0 = dict(pl.ops); _t = time.process_time(); r_ = pl.run(agent['param'], cap, Wc); cpu_think += time.process_time() - _t
+            _t = time.process_time(); r_ = pl.run(agent['param'], cap, Wc); cpu_think += time.process_time() - _t
             deadline += int(ops23.total(pl.ops, Wc) - ops23.total(c0, Wc) >= cap)
             for kk in pl.ops:
                 dlt = pl.ops[kk] - c0[kk]; ops_all[kk] += dlt
