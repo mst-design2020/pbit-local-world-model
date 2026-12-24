@@ -138,14 +138,15 @@ cheaper there.</p></li>
 sweeping, RTDP and LRTDP on the same transition table, the network used
 1.8×10³ to 2.5×10⁴ times more counted operations (W1: arithmetic,
 comparisons, nonlinear functions, random draws and queue steps, each
-counted as one) than the cheapest standard planner that reached the same
-or a smaller model-relative planning error (post hoc). The
-pre-registered comparison could be evaluated only on the no-change
-course: 6.8×10³ (16×16) and 2.5×10⁴ (24×24) times the cheapest standard
-planner. The gap mostly reflects the present implementation: every tick
-also computes action values exactly and evaluates the stopping rule, and
-the native stochastic-bit part is only 29% (16×16) and 38% (24×24) of
-the counted operations.</p></li>
+counted as one) than the cheapest observed standard-planner setting
+whose mean planning error (excess true-world regret relative to exact
+value iteration on the agent’s model) was no greater than ELed2’s (post
+hoc). The pre-registered comparison could be evaluated only on the
+no-change course: 6.8×10³ (16×16) and 2.5×10⁴ (24×24) times the cheapest
+standard planner. The gap mostly reflects the present implementation:
+every tick also computes action values exactly and evaluates the
+stopping rule, and the native stochastic-bit part is only 29% (16×16)
+and 38% (24×24) of the counted operations.</p></li>
 <li><p><strong>Count-only variants.</strong> Replacing those exact
 computations with counts of bit outcomes kept the planning error only
 when the stopping decision alone was replaced. Replacing action
@@ -294,22 +295,30 @@ non-goal unit is then set to 1 with probability</p>
 <p>Goal units are clamped to 1, which encodes the reward of 1 at the
 goal; so
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
-estimates a discounted probability of reaching the goal. With a positive
-temperature the network evaluates its softmax policy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>:
-the expected update has the fixed point
+estimates a discounted probability of reaching the goal. If the softmax
+policy were held fixed at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>,
+the expected update would have the policy-evaluation fixed point
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>γ</mi><msub><mo>∑</mo><mi>a</mi></msub><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>∣</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mo>∑</mo><mi>j</mi></msub><mover><mi>P</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo>∣</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V^\pi(s)=\gamma\sum_a\pi(a\mid s)\sum_j\hat P(j\mid s,a)V^\pi(j)</annotation></semantics></math>,
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">V^\pi=1</annotation></semantics></math>
-at the goal. The temperature shrinks as the averaging length grows (up
-to its cap), so the policy moves toward the greedy one and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mi>π</mi></msup><annotation encoding="application/x-tex">V^\pi</annotation></semantics></math>
-toward the optimal value
+at the goal. In the implementation the policy is computed from the
+current averages and changes with them, so a stationary point would have
+to satisfy the nonlinear self-consistency condition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mi>γ</mi><msup><mi>P</mi><msub><mi>π</mi><mi>V</mi></msub></msup><mi>V</mi></mrow><annotation encoding="application/x-tex">V=\gamma P^{\pi_V}V</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>V</mi></msub><annotation encoding="application/x-tex">\pi_V</annotation></semantics></math>
+is the softmax policy induced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+itself. The temperature shrinks as the averaging length grows, but the
+averaging length is capped and the variance has a floor, so the
+temperature stays positive. The optimal value
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>γ</mi><msub><mo>max</mo><mi>a</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><mover><mi>P</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo>∣</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(s)=\gamma\max_a\sum_j\hat P(j\mid s,a)V(j)</annotation></semantics></math>,
 which exact value iteration (<code>vi_disc</code>, same boundary
-condition) computes. This is the intended limit, not a proven
-convergence. The action the agent actually takes is read greedily from
-the values, not sampled. The time averages of the units,
+condition) computes, is therefore a target that the network approaches
+only approximately; we make no convergence claim. The action the agent
+actually takes is read greedily from the values, not sampled. The time
+averages of the units,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>t</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">m_t(s)</annotation></semantics></math>,
 act as value estimates. Their averaging length grows over time and is
 reset by a jump test or by a detected change. Rollouts on the model give
@@ -331,14 +340,15 @@ step it continues from its current state (warm start) for at most
 synchronous ticks, then the agent takes the read-out action.
 <strong>Loss</strong> is the mean regret, against the true-world optimal
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>,
-of the actions taken after the change. <strong>Model-relative planning
-error</strong> (s23–s24; “planning error” below) is the loss minus the
-loss of exact value iteration on the agent’s own table (vi_model:
-iterated until the largest change is below 10⁻⁶; its cost is not
-counted). It separates planning quality from the error of the agent’s
-model. It can be negative, because vi_model is optimal for the agent’s
-imperfect model, and a slightly different action can happen to do better
-in the true world.</p>
+of the actions taken after the change. <strong>Planning error</strong>
+(s23–s24) is the excess true-world regret relative to model-based value
+iteration: the loss minus the loss of exact value iteration on the
+agent’s own table (vi_model: iterated until the largest change is below
+10⁻⁶, at most 2000 sweeps; its cost is not counted). It separates
+planning quality from the error of the agent’s model, but it is not an
+error against the model’s optimal values. It can be negative, because
+vi_model is optimal for the agent’s imperfect model, and a slightly
+different action can happen to do better in the true world.</p>
 <h2 id="q1-a-stopping-rule-based-on-the-networks-own-loss-proxy-s18s23">4.
 Q1: a stopping rule based on the network’s own loss proxy (s18–s23)</h2>
 <p><strong>Rule.</strong> At every tick, ELed reads
@@ -485,12 +495,13 @@ for the action pair used, has mean 0.00 to +0.08 (ELed: +0.20 to +0.45,
 the bias that the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
 fix removed) and standard deviation 0.07–0.39 against the ideal 1
-(development maps 101–112), so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>s</mi></msub><annotation encoding="application/x-tex">\sigma_s</annotation></semantics></math>
-is too large. This is a scale diagnostic, not a full calibration test.
-The AR(1) autocorrelation inflation accounts for only part of this. The
-rule should therefore be read as an empirical stopping heuristic, not as
-a calibrated estimate of decision regret.</li>
+(development maps 101–112), which is consistent with a substantial
+overestimate of the uncertainty. This is a scale diagnostic measured at
+stopping and for the chosen action pair, so it is conditional on the
+decision and stopping process; it is not a full calibration test. The
+AR(1) autocorrelation inflation accounts for only part of this. The rule
+should therefore be read as an empirical stopping heuristic, not as a
+calibrated estimate of decision regret.</li>
 <li>The s23 evaluation reused the s22 maps, so it is not a new
 confirmatory test of ELed2.</li>
 <li>Global constants
@@ -556,12 +567,15 @@ and 7.6×10³; map bootstrap), and 2.5×10⁴ (2.1×10⁴ and 2.9×10⁴) at 24�
 Against RTDP the ratios were 1.5×10³ and 3.8×10³. With W2 they were
 7.3×10³ and 2.6×10⁴ (RTDP: 1.6×10³ and 4.0×10³).</p>
 <p><strong>Post hoc view (planning error).</strong> Table 2 and Fig. 1
-compare each method’s model-relative planning error with its cost. From
-all tested settings we selected, after seeing the results, the cheapest
-standard planner whose mean planning error was no larger than ELed2’s;
-it was prioritized sweeping in every condition. This is a descriptive
-comparison, not a pre-registered test, and equal means do not show
-statistically equivalent accuracy. Intervals are percentile-bootstrap
+compare each method’s planning error with its cost. From all tested
+settings of all four standard planners (RTDP included) we selected,
+after seeing the results, the cheapest setting whose mean planning error
+was no larger than ELed2’s; it was prioritized sweeping in every
+condition. This is a descriptive comparison, not a pre-registered test,
+and equal means do not show statistically equivalent accuracy. The
+intervals are pointwise for the selected settings and are not adjusted
+for selection among settings on the same maps, so the comparison may be
+optimistic for the selected planner. Intervals are percentile-bootstrap
 95% intervals over the 12 maps; the selection used the unrounded
 means.</p>
 <table>
@@ -708,7 +722,8 @@ are therefore an energy re-weighting of the float planners’ operation
 counts, not runs of 16-bit planners.</p>
 <h2 id="break-even-energy-under-an-assumed-model">7. Break-even energy
 under an assumed model</h2>
-<p>We asked what energy
+<p>This section is a post hoc sensitivity calculation. We asked what
+energy
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>b</mi></msub><annotation encoding="application/x-tex">e_b</annotation></semantics></math>
 per native stochastic-bit operation (one multiply-accumulate step of a
 replica field, or one bit decision; in a device the randomness would
@@ -719,7 +734,8 @@ of Table 2 on the s23 new maps. Energies per operation are from Horowitz
 integer add 0.1 pJ, multiply 3.1 pJ, and 8 KB SRAM access 10 pJ per 64
 bits (5 pJ per 32 bits). We set the 16-bit integer values to half the
 32-bit ones; this is our assumption. A nonlinear function counts as 20
-float additions and a random draw as 10 integer additions. The network’s
+float additions, a random draw as 10 integer additions, and a comparison
+or a priority-queue step as one 32-bit integer addition. The network’s
 energy is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>N</mi><mtext mathvariant="normal">native</mtext></msub><mspace width="0.167em"></mspace><msub><mi>e</mi><mi>b</mi></msub><mo>+</mo><msub><mi>E</mi><mtext mathvariant="normal">rest</mtext></msub></mrow><annotation encoding="application/x-tex">E=N_\text{native}\,e_b+E_\text{rest}</annotation></semantics></math>,
 and the standard planner’s energy is computed from its operation counts
