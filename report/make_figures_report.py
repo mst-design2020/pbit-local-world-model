@@ -44,7 +44,8 @@ style = {"ELed2": ("o", "#c0392b"), "S17": ("s", "#e67e22"), "VI (Jacobi)": ("^"
          "LRTDP": ("P", "#2c3e50"), "RTDP": ("X", "#7f8c8d")}
 cname = {"block": "blocked passage", "none": "no change"}
 
-fig, axs = plt.subplots(1, 4, figsize=(15, 4.2), sharey=False)
+fig, axs = plt.subplots(2, 2, figsize=(10, 7.5), sharey=False)
+axs = axs.ravel()
 for ax, key in zip(axs, [(16, "block"), (24, "block"), (16, "none"), (24, "none")]):
     seen = set()
     for a, d in sorted(s23[key].items()):
@@ -56,11 +57,11 @@ for ax, key in zip(axs, [(16, "block"), (24, "block"), (16, "none"), (24, "none"
     ax.set_title(f"{key[0]}×{key[0]}, {cname[key[1]]}", fontsize=10)
     ax.set_xlabel("operations after the change (W1)")
     ax.grid(True, which="major", alpha=.3)
-axs[0].set_ylabel("planning error (floored at 1e-6)")
+axs[0].set_ylabel("planning error (floored at 1e-6)"); axs[2].set_ylabel("planning error (floored at 1e-6)")
 h, l = axs[0].get_legend_handles_labels()
-fig.legend(h, l, loc="lower center", ncol=7, fontsize=8, frameon=False)
+fig.legend(h, l, loc="lower center", ncol=4, fontsize=8, frameon=False)
 fig.suptitle("Fig. 1  Planning error vs operation count, new maps 185–196 (s23; post hoc view)", fontsize=11)
-fig.tight_layout(rect=(0, 0.07, 1, 1)); fig.savefig(os.path.join(HERE, "fig1_error_vs_ops.png"), dpi=150)
+fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(os.path.join(HERE, "fig1_error_vs_ops.png"), dpi=150)
 
 order = ["ELed2", "Rs", "Ra", "Ram", "Rad", "Rall", "Rall2"]
 fig, axs = plt.subplots(1, 2, figsize=(11, 3.8))
