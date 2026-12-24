@@ -19,7 +19,8 @@ English | [日本語](README_ja.md)
 - **Follow-up 3 (2026-12-08):** in a Windy-Gridworld-style environment with up to about 250 successor states per step, a network of p-bit-inspired stochastic binary units also performs action selection, sets a per-state temperature from its own estimated uncertainty (adaptive annealing), and stops by itself under a stopping rule. Its success rates were broadly comparable to value iteration on the same learned transition table: all 9 held-out map-size combinations were within ±3 percentage points; in the development maps 8 of 9 were no more than 3 points below (one was 3.3 below, and two were more than 3 above, which we do not read as better). The pre-set main criterion was not met, because in some 16×16 maps the network stopped by itself in fewer than 90% of problems. The median number of synchronous update steps before stopping did not grow from 16×16 to 32×32, but the work per step grows with the map. Everything is simulated on a CPU, where it is slower than value iteration; no speed or energy advantage is shown ([Follow-up 3](#follow-up-3-action-selection-inside-the-p-bit-network-with-per-state-adaptive-annealing-and-a-self-stopping-rule-2026-12-07-to-12-08)).
 - **Follow-up 4 (2026-12-09):** we compared the Follow-up 3 stopping rule with fixed step budgets and standard convergence tests (value change, split R-hat, patience, a collapsing bound) on the same network and the same trajectories, with success computed exactly. The pre-set criteria for the Follow-up 3 rule were not met: about one fifth of problems never stopped, for causes we identified. A per-state version of a windowed value-change test (each state compares its own change with its own value; one shared "any state still changing" signal) stopped in 99–100% of problems on held-out maps, lost about 0.3 percentage points of success on average and needed no retuning across sizes, while a fixed budget tuned on 16×16 stopped too early in 42% of held-out 32×32 problems. It is about equal to the usual windowed test, not better. A rule that stops at a requested accuracy $\delta$ met $\delta=0.05$ in 96–100% of stopped problems but often hit the step cap; $\delta=0.1$ was too loose at 32×32 ([Follow-up 4](#follow-up-4-when-should-the-network-stop-its-own-stopping-rule-compared-with-fixed-budgets-and-standard-convergence-tests-2026-12-09)).
 - **Follow-up 5 (2026-12-09 to 12-11):** the network kept running while an agent moved through 16×16 wind mazes that change partway, warm-started at every step with a per-step deadline. Most remaining errors were at states the Follow-up 4 test had already declared settled, while their long running averages were still drifting. A per-state rule that stops when the estimated remaining drift plus noise is at most $\delta=5\%$ of the value (with $\delta$ fixed before these experiments) cut that error to about 1/3 at about 2–2.8 times the updates. Against a tighter $\varepsilon=0.1$ it used fewer updates with slightly more error, its warm-up stopped by itself in every problem at 24×24 and 32×32 (17 of 18 at 16×16), and on error–cost curves was better than $\varepsilon$ at 24×24 and equal at 16×16. Several pre-set criteria were not met; no standard planner was compared ([Follow-up 5](#follow-up-5-planning-while-acting-in-a-maze-that-changes-and-a-stopping-rule-based-on-the-estimated-remaining-drift-2026-12-09-to-12-11)).
-- **Latest (Follow-up 6, 2026-12-17 to 12-19):** in the same plan-while-acting setting, we tried to let the network decide how much to compute, and where, from its own time averages. Allocating updates per state (s18, s19) did not hold up on new maps. A stopping rule that estimates the expected loss of the current action choice from the network's time averages (values, their noise, rollout occupancy) and stops when that estimate stops moving uses no per-state threshold. Selected in an exploratory experiment and then fixed as the main agent before a run on 12 unused maps per size, it needed 0.34× (16×16) and 0.27× (24×24) the p-bit updates and ticks of the Follow-up 5 rule after a passage was blocked, within a pre-set absolute loss margin (met at both sizes; the margin is lenient in relative terms, and at 24×24 a relative loss increase of up to about 2× is not ruled out). It does not save updates when nothing changes, and the simplest form with parts removed failed at 16×16 ([Follow-up 6](#follow-up-6-stopping-computation-when-the-networks-own-estimate-of-its-action-selection-loss-stops-moving-2026-12-17-to-12-19)).
+- **Follow-up 6 (2026-12-17 to 12-19):** in the same plan-while-acting setting, we tried to let the network decide how much to compute, and where, from its own time averages. Allocating updates per state (s18, s19) did not hold up on new maps. A stopping rule (ELed) that computes a proxy for the regret of the current action choice from the network's time averages (values, their noise, rollout occupancy) and stops when that proxy stabilizes uses no per-state threshold. Selected in an exploratory experiment and then fixed as the pre-registered primary method before a run on 12 held-out maps per size, it needed 0.34× (16×16) and 0.27× (24×24) the p-bit updates and ticks of the Follow-up 5 rule after a passage was blocked, within a pre-set absolute regret margin (met at both sizes; the margin is lenient in relative terms, and at 24×24 a relative increase in regret of up to about 2× is not ruled out). It does not save updates when nothing changes, and the simplest form with parts removed failed at 16×16 ([Follow-up 6](#follow-up-6-stopping-computation-when-a-regret-proxy-computed-from-the-networks-own-time-averages-stabilizes-2026-12-17-to-12-19)).
+- **Latest (Follow-up 7, 2026-12-24) and technical report:** a corrected rule (ELed2) was compared in counted operations with value iteration, prioritized sweeping, RTDP and LRTDP on the same model. On held-out maps the network needed 1.8×10³ to 2.5×10⁴ times more counted operations than the lowest-cost standard-planner setting with no larger planning error (post hoc; the pre-registered ratios, available only without a change, were 6.8×10³ and 2.5×10⁴). Native p-bit operations are only 29–38% of the network's counted operations; replacing the remaining exact computations with counts of unit states kept the planning error only for the stopping rule. In its present form the design does not pay off in this setting. All of Follow-ups 5–7 are summarized in an English technical report: [report/report.pdf](report/report.pdf) ([Follow-up 7](#follow-up-7-operation-count-comparison-with-standard-planners-and-count-based-variants-2026-12-24)).
 
 **Try it in 5 minutes** (CPU only, NumPy only):
 
@@ -916,58 +917,58 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1a2OEHa
   - `calib.json` and `branch.json`.
 - Plans `plans/PLAN_S16.md`, `plans/PLAN_S17_stop.md`, `plans/plan_size2.md` and `plans/plan_curve.md`. These are Japanese working notes and use informal words for the same quantities.
 
-## Follow-up 6: stopping computation when the network's own estimate of its action-selection loss stops moving (2026-12-17 to 12-19)
+## Follow-up 6: stopping computation when a regret proxy computed from the network's own time averages stabilizes (2026-12-17 to 12-19)
 
-**Main result**: In the plan-while-acting setting of Follow-up 5, we studied the re-planning after a blocked passage. The stopping rule computes an approximation of the expected loss of the current action choice from the network's time averages (values, their noise, rollout occupancy) and stops when that estimate has stopped moving over a window of $\tau_0$ updates. It is a heuristic that detects stabilization of the estimate; it does not guarantee that the loss is small or that the values have converged. The rule (ELed) was selected after seeing the results of the earlier experiment s20; we then fixed it as the main agent before the run and tested it on 12 unused 16×16 maps and 12 unused 24×24 maps (experiment s22).
+**Main result**: In the plan-while-acting setting of Follow-up 5, we studied the re-planning after a blocked passage. The stopping rule computes a proxy for the regret of the current action choice from the network's time averages (values, their noise, rollout occupancy) and stops when that estimate has stopped moving over a window of $\tau_0$ updates. It is a heuristic that detects stabilization of the estimate; it does not guarantee that the regret is small or that the values have converged. The rule (ELed) was selected after seeing the results of the earlier experiment s20; we then fixed it as the primary method before the run and tested it on 12 held-out 16×16 maps and 12 held-out 24×24 maps (experiment s22).
 
-The rule updates every state at every tick; it does not change which states are computed. The attempts to allocate computation per state (s18, s19) either failed their pre-set lines or drew their gain from the occupancy factor alone (see the course of the work below).
+The rule updates every state at every tick; it does not change which states are computed. The attempts to allocate computation per state (s18, s19) either failed their pre-set criteria or drew their gain from the occupancy factor alone (see the development history below).
 - Relative to the Follow-up 5 rule (S17, $\delta=2.5\%$) and within the pre-set non-inferiority margin, the p-bit updates after the change were 0.34× at 16×16 and 0.27× at 24×24. Both rules update every state at every tick, so ticks (time, if all states update in parallel) fell by the same ratio.
-  - The one-sided 95% upper bounds of the update ratio were 0.37 and 0.29. The upper bounds of the loss difference were +0.00008 and +0.00015, inside the pre-set absolute margin of 0.0005.
-  - **About the margin**: 0.0005 is a difference in mean per-step regret measured in discounted goal-reaching return (0.05 percentage points on that scale) and was fixed before s20. It is larger than S17's own loss (0.00043 and 0.00015), so in relative terms it is lenient. The loss ratio ELed/S17 was 0.95 at 16×16 (one-sided 95% upper bound 1.18) and 1.22 at 24×24 (upper bound 2.11); at 24×24 a relative worsening of up to about 2× is not ruled out (one map of 12, map 175, accounts for most of the excess: its loss difference was +0.00069). This relative-ratio analysis was added after the primary analysis, in response to review; it is descriptive and was not part of the pre-specified decision rule.
-  - ELed had the higher loss on 6 of 12 and 5 of 12 maps; we found no directional consistency in the map-level comparisons. The per-map differences are in `results/followup6/s22_main_ja.md`.
-- In s20 (the exploratory experiment in which the rule was selected) and s21 (additional unused maps, where it ran as a comparison agent, not the main one), the same rule gave 0.24–0.33× the updates with the upper bound of the loss difference inside the margin. The only pre-specified confirmatory test is the one set of s22.
+  - The one-sided 95% upper bounds of the update ratio were 0.37 and 0.29. The upper bounds of the regret difference were +0.00008 and +0.00015, inside the pre-set absolute margin of 0.0005.
+  - **About the margin**: 0.0005 is a difference in mean per-step regret measured in discounted goal-reaching return (0.05 percentage points on that scale) and was fixed before s20. It is larger than S17's own regret (0.00043 and 0.00015), so in relative terms it is lenient. The regret ratio ELed/S17 was 0.95 at 16×16 (one-sided 95% upper bound 1.18) and 1.22 at 24×24 (upper bound 2.11); at 24×24 a relative worsening of up to about 2× is not ruled out (one map of 12, map 175, accounts for most of the excess: its regret difference was +0.00069). This relative-ratio analysis was added after the primary analysis, in response to review; it is descriptive and was not part of the pre-specified decision rule.
+  - ELed had the higher regret on 6 of 12 and 5 of 12 maps; we found no directional consistency in the map-level comparisons. The per-map differences are in `results/followup6/s22_main_ja.md`.
+- In s20 (the exploratory experiment in which the rule was selected) and s21 (additional held-out maps, where it ran as a secondary comparator, not the primary method), the same rule gave 0.24–0.33× the updates with the upper bound of the regret difference inside the margin. The only pre-specified confirmatory test is the one set of s22.
 - The rule uses no per-state threshold $\delta$ and no occupancy cut-off for the set of states it checks.
 - **Limits**:
-  - With no change, or with a weak change that leaves the best action the same, it does not save updates (0.89–1.16× S17). On the no-change and weak-change courses, the Follow-up 5 rule with $\delta$ loosened to 5% reaches a similar loss with 0.06–0.25× the updates of S17 at $\delta=2.5\%$, far ahead of ELed (on the blocked passage it is the other way round: S17 at 5% used 0.87–0.88×).
+  - With no change, or with a weak change that leaves the best action the same, it does not save updates (0.89–1.16× S17). On the no-change and weak-change scenarios, the Follow-up 5 rule with $\delta$ loosened to 5% reaches a similar regret with 0.06–0.25× the updates of S17 at $\delta=2.5\%$, far ahead of ELed (on the blocked passage it is the other way round: S17 at 5% used 0.87–0.88×).
   - CPU time fell on the blocked passage (0.79× and 0.51×), but the stopping computation itself is heavier than the sampling, and with no change the CPU time rises.
-  - The simplest form with parts removed (the pre-specified main agent of s21) failed the pre-set line at 16×16.
+  - The simplest form with parts removed (the pre-specified primary method of s21) failed the pre-set criterion at 16×16.
   - Everything is a CPU simulation.
 
-### Course of the work (s18–s22)
+### Development history (s18–s22)
 
-Before each experiment we wrote the plan and the decision lines, and only then looked at the results. Plans are in `plans/PLAN_S18.md` to `plans/PLAN_S22_ja.md` (Japanese working notes), results in `results/followup6/`.
+Before each experiment we wrote the plan and the decision criteria, and only then looked at the results. Plans are in `plans/PLAN_S18.md` to `plans/PLAN_S22_ja.md` (Japanese working notes), results in `results/followup6/`.
 
-| Experiment | What was tested | Maps | Pre-set main line | Result |
+| Experiment | What was tested | Maps | Pre-set primary criterion | Result |
 |---|---|---|---|---|
-| s18 stage 1 | Per-state update rates allocated by a priority (change probability × occupancy), with a fixed budget | 101–112 (16 and 24) | Lower loss than uniform thinning at the same budget | × |
+| s18 stage 1 | Per-state update rates allocated by a priority (change probability × occupancy), with a fixed budget | 101–112 (16 and 24) | Lower regret than uniform thinning at the same budget | × |
 | s18 stage 2 | Remaining drift × occupancy, on new maps | 113–124 (24) | Same | × (the stage-1 trend did not replicate) |
-| s19 | No fixed budget: update rates from the remaining drift of the stopping rule and the occupancy | 137–148 | Fewer updates than the Follow-up 5 rule at the same loss / better than the same amount spread uniformly | ○ / × |
-| s20 | Stop on the expected loss of the current choice (ELp: window widened to the rollout length) | 149–160 | Upper bound of the update ratio < 0.9 and of the loss difference ≤ 0.0005 | ○ (16: 0.47×, 24: 0.61×) |
-| s21 | Simplest form (ELs: nothing propagated downstream, action read from the averages) | 161–172 | Same | × (at 16×16 the loss was worse on 10 of 12 maps) |
-| s22 | ELed (window $\tau_0$, correction propagated downstream, action read from the corrected values) as the main agent | 173–184 | Same | ○ (16: 0.34×, 24: 0.27×) |
+| s19 | No fixed budget: update rates from the remaining drift of the stopping rule and the occupancy | 137–148 | Fewer updates than the Follow-up 5 rule at the same regret / better than the same amount spread uniformly | ○ / × |
+| s20 | Stop on a regret proxy for the current choice (ELp: window widened to the rollout length) | 149–160 | Upper bound of the update ratio < 0.9 and of the regret difference ≤ 0.0005 | ○ (16: 0.47×, 24: 0.61×) |
+| s21 | Simplest form (ELs: nothing propagated downstream, action read from the averages) | 161–172 | Same | × (at 16×16 the regret was worse on 10 of 12 maps) |
+| s22 | ELed (window $\tau_0$, correction propagated downstream, action read from the corrected values) as the primary method | 173–184 | Same | ○ (16: 0.34×, 24: 0.27×) |
 
 - In the s19 ablation, most of the saving came from the occupancy factor; the remaining-drift factor added nothing visible. In s19 the tick count rose (about 1.1×).
-- ELed was picked after seeing the s20 results, where it was a comparison agent (s20 is the exploratory selection set). In s21 it ran as a comparison agent on additional unused maps, and s22 was the first test in which it was fixed as the main agent beforehand (the confirmatory test).
+- ELed was picked after seeing the s20 results, where it was a secondary comparator (s20 is the exploratory selection set). In s21 it ran as a secondary comparator on additional held-out maps, and s22 was the first test in which it was fixed as the primary method beforehand (the confirmatory test).
 - ELs broke down in s21, while the s20 ablations that removed "propagate downstream" and "read the action from the corrected values" one at a time showed almost no difference. Our reading, that removing both at once makes the rule stop too early, is a guess we have not tested.
 
 ### Setting
 
 Environment, agent model and network are those of Follow-up 5 (Windy Gridworld-type wind maze, $\gamma=1-1/(2n)$, $K=n$ replicas, warm start at every step). Changes:
-- **Courses**:
-  - Blocked passage: a 3×3 obstacle at 2/3 of the first shortest path. Used for the main line.
+- **Scenarios**:
+  - Blocked passage: a 3×3 obstacle at 2/3 of the first shortest path. Used for the primary criterion.
   - Weak change: a change after which the best actions hardly change (value of knowing the change $<0.01$).
   - No change.
-  - s18 and s19 also used a detour course (a gust band that forces a detour). Most of its loss comes from not yet knowing about the change, and the allocation of computation makes little difference there, so it was dropped from s20 on.
+  - s18 and s19 also used a detour scenario (a gust band that forces a detour). Most of its regret comes from not yet knowing about the change, and the allocation of computation makes little difference there, so it was dropped from s20 on.
 - **Maps**: made by the same generator as in Follow-ups 3–5 from seeds not used before. They are not a different kind of maze.
 - **Problems**: 4 per map for the blocked passage, 2 for the others. From s20 on, each blocked-passage problem was run twice with different seeds.
-- **Deadline**: $8n$ updates per step, with the Follow-up 5 carry-over of unused updates to steps where the model changed.
+- **Deadline**: $8n$ updates per step, with the Follow-up 5 carry-over of held-out updates to steps where the model changed.
 - **Warm-up**: the warm-up before the start is the one stopped by the Follow-up 5 rule ($\delta=2.5\%$), shared by all agents. ELed also starts from this $\delta$ warm-up.
 - **Measures**:
-  - Loss: mean regret, against the true-world optimal $Q$, of the action taken at each step after the change.
+  - Regret: mean regret, against the true-world optimal $Q$, of the action taken at each step after the change.
   - Updates: total p-bit updates after the change.
   - Ticks: synchronous update rounds after the change.
   - CPU seconds: measured separately for the stopping computation and for the sampling.
-- **Decision**: paired comparison. Problems and the two runs are summed (losses averaged) within a map, and the one-sided 95% upper bound comes from a percentile bootstrap that resamples the 12 maps with replacement (2000 resamples). Both 16×16 and 24×24 must pass (an intersection-union decision, so no multiplicity correction across the two sizes). With only 12 independent maps per size, the finite-sample coverage of the percentile-bootstrap bounds is uncertain.
+- **Decision**: paired comparison. Problems and the two runs are summed (regrets averaged) within a map, and the one-sided 95% upper bound comes from a percentile bootstrap that resamples the 12 maps with replacement (2000 resamples). Both 16×16 and 24×24 must pass (an intersection-union decision, so no multiplicity correction across the two sizes). With only 12 independent maps per size, the finite-sample coverage of the percentile-bootstrap bounds is uncertain.
 
 ### The stopping rule (ELed)
 
@@ -986,56 +987,56 @@ Environment, agent model and network are those of Follow-up 5 (Windy Gridworld-t
 4. Variance of the correction: $V^b_s=W_s+\gamma^2\sum_j P(j\mid s,a_s)^2W_j$ and $V^\Delta_s\leftarrow V^b_s+\gamma^2\sum_j P(j\mid s,a_s)^2V^\Delta_j$. This treats all errors as independent and leaves out the covariances (between $m_s$ and $m_j$, and between $b$ and $\Delta$). For a state that returns to itself, for example, it does not give the true variance.
 5. Corrected values: $Q_2(s,a)=\sum_j P(j\mid s,a)(m_j+\Delta_j)$, with $V_Q(s,a)=\gamma^2\sum_j P(j\mid s,a)^2V^\Delta_j$. $V_Q$ is only an uncertainty proxy: $V^\Delta_j$ contains $W_j$ through $V^b_j$, but the covariance between $m$ and $\Delta$ and all cross-state covariances are omitted, so it is not the full variance of $m+\Delta$.
 6. Chosen action $r_s=\arg\max_a Q_2(s,a)$. $c_s$ is the action with the largest $Q_2$ other than $r_s$; the gap is $g_s=Q_2(s,c_s)-Q_2(s,r_s)\le0$ and the noise $\sigma_s=\sqrt{V_Q(s,c_s)+V_Q(s,r_s)}$ (no covariance).
-7. Expected loss (expected improvement): $\mathrm{EI}_s=g_s\Phi(g_s/\sigma_s)+\sigma_s\varphi(g_s/\sigma_s)$. This is a pairwise Gaussian approximation against the single highest-mean alternative. It is in general not the expected regret over all other actions, $E[\max(0,\max_{a\ne r_s}Q(s,a)-Q(s,r_s))]$. It also ignores the selection effect of choosing $r_s$ and $c_s$ from the same noisy estimates, and $\sigma_s$ is an approximate uncertainty measure, not the exact standard deviation of the gap.
+7. Regret proxy (expected improvement): $\mathrm{EI}_s=g_s\Phi(g_s/\sigma_s)+\sigma_s\varphi(g_s/\sigma_s)$. This is a pairwise Gaussian approximation against the single highest-mean alternative. It is in general not the expected regret over all other actions, $E[\max(0,\max_{a\ne r_s}Q(s,a)-Q(s,r_s))]$. It also ignores the selection effect of choosing $r_s$ and $c_s$ from the same noisy estimates, and $\sigma_s$ is an approximate uncertainty measure, not the exact standard deviation of the gap.
 8. Occupancy weighting: $L_t=\sum_{s\notin G} w_s\,\mathrm{EI}_s$ with $w_s=o_s/\sum_{s'\notin G}o_{s'}$.
 9. **Stop** when, after more than $\tau_0$ ticks within the agent step, $|L_t-L_{t-\tau_0}|\le \mathrm{sd}(L_{k}-L_{k-1})\sqrt{\tau_0}$. The sd is the population standard deviation (ddof=0) of the $\tau_0$ successive differences in the window; the history of $L$ is cleared at every agent step. The right-hand side is how far a random walk with independent increments of that spread moves in $\tau_0$ ticks. The increments of $L_t$ are not independent, so this is a heuristic yardstick, not a statistical convergence test. There is no threshold on $L$ itself, so the rule also stops when $L$ stays large but stops moving. Otherwise the deadline stops it.
 
-**Implementation inconsistency**: in the code, $Q_2$ is written without the factor $\gamma$ while $V_Q$ carries $\gamma^2$. The chosen action (argmax) is unaffected, but the gap $g_s$ is $1/\gamma$ times too large relative to the noise (about 3% at 16×16 and 2% at 24×24), which can change EI and the stopping time. EI is nonlinear in $g$ and $\sigma$, so the 2–3% scale difference is not a bound on the change in stopping time; we have not measured the direction or size of the effect. Fixing it would make a different rule, so every result here is from the code with this inconsistency.
+**Implementation inconsistency**: in the code, $Q_2$ is written without the factor $\gamma$ while $V_Q$ carries $\gamma^2$. The chosen action (argmax) is unaffected, but the gap $g_s$ is $1/\gamma$ times too large relative to the noise (about 3% at 16×16 and 2% at 24×24), which can change EI and the stopping time. EI is nonlinear in $g$ and $\sigma$, so the 2–3% scale difference is not a bound on the change in stopping time; we have not measured the direction or size of the effect. Fixing it would make a different rule, so every result here is from the code with this inconsistency. The corrected rule, ELed2, is evaluated in Follow-up 7.
 
 **Code**: `think` in `code/followup6/s20rule.py` (the `ei_stop` branch). The agent is defined in `agents` in `code/followup6/s19.py` (`ELed`: `signed`, `signed_var`, `bread`, `ei_stop`, `dread`).
 
 **Borrowed and new**:
 - Thinking about computation in terms of how much the current choice might lose is inspired by rational metareasoning ([Russell & Wefald 1991](https://doi.org/10.1016/0004-3702(91)90015-C); [Lieder & Griffiths 2017](https://doi.org/10.1037/rev0000075)). We do not compute the value of computation (the expected improvement from continuing, weighed against its cost); the rule stops on stabilization of the estimate.
-- The form of the expected-improvement expression is borrowed from Bayesian optimization (EGO, [Jones et al. 1998](https://doi.org/10.1023/A:1008306431147)); sharing the formula does not give it EGO's theoretical properties. Related work on sequential selection under uncertainty includes the knowledge gradient ([Frazier et al. 2008](https://doi.org/10.1137/070693424)), which values an extra measurement by the improvement it brings to the final decision; ELed instead looks at the stability of the current loss estimate.
-- The theory that bounds the loss of a greedy policy by the Bellman residual is in Williams & Baird 1993 (Northeastern University technical report NU-CCS-93-14). Our $L_t$ is an occupancy-weighted average of per-state expected improvements, a different quantity from that bound, and does not realize its guarantee.
+- The form of the expected-improvement expression is borrowed from Bayesian optimization (EGO, [Jones et al. 1998](https://doi.org/10.1023/A:1008306431147)); sharing the formula does not give it EGO's theoretical properties. Related work on sequential selection under uncertainty includes the knowledge gradient ([Frazier et al. 2008](https://doi.org/10.1137/070693424)), which values an extra measurement by the improvement it brings to the final decision; ELed instead looks at the stability of the current regret proxy.
+- The theory that bounds the regret of a greedy policy by the Bellman residual is in Williams & Baird 1993 (Northeastern University technical report NU-CCS-93-14). Our $L_t$ is an occupancy-weighted average of per-state expected improvements, a different quantity from that bound, and does not realize its guarantee.
 - When to stop an MCMC run has its own literature on effective sample size and fixed-width stopping rules (e.g. [Jones et al. 2006](https://arxiv.org/abs/math/0601446), fixed-width output analysis; [Flegal et al. 2008](https://doi.org/10.1214/08-STS257)). A time average that stops moving is not the same as a correct estimate.
 - Related to the per-state update frequencies tried in s18 and s19 are the optimization of scan probabilities in random-scan Gibbs samplers (Levine & Casella 2006 and others) and prioritized sweeping (Moore & Atkeson 1993). Neither is the same method as our allocation.
-- New is the combination and its implementation: an approximation of the expected loss is computed only from the time averages of the p-bit Gibbs sampling (values, their noise, occupancy), and the network stops when that estimate stops moving, without per-state thresholds set from outside. Global numbers ($\tau_0=20$, the window, the deadline $8n$, the $\delta$ of the warm-up) are still set from outside.
+- New is the combination and its implementation: a regret proxy is computed only from the time averages of the p-bit Gibbs sampling (values, their noise, occupancy), and the network stops when that estimate stops moving, without per-state thresholds set from outside. Global numbers ($\tau_0=20$, the window, the deadline $8n$, the $\delta$ of the warm-up) are still set from outside.
 
-### Results (s22, unused maps 173–184, 1,300 episodes)
+### Results (s22, held-out maps 173–184, 1,300 episodes)
 
 Blocked passage, relative to S17 (the Follow-up 5 rule, $\delta=2.5\%$):
 
-| Size | Update ratio (one-sided 95% upper bound) | Loss ELed / S17 | Upper bound of the difference | Maps worse / better | CPU ratio | Decision |
+| Size | Update ratio (one-sided 95% upper bound) | Regret ELed / S17 | Upper bound of the difference | Maps worse / better | CPU ratio | Decision |
 |---|---|---|---|---|---|---|
 | 16×16 | 0.340 (0.367) | 0.00041 / 0.00043 | +0.00008 | 6 / 6 | 0.79 | ○ |
 | 24×24 | 0.268 (0.289) | 0.00018 / 0.00015 | +0.00015 | 5 / 7 | 0.51 | ○ |
 
-- S17 with $\delta=5\%$ in the same runs used 0.87× and 0.88× the updates, at the same loss.
-- ELed on the blocked passage, on three sets of unused maps:
+- S17 with $\delta=5\%$ in the same runs used 0.87× and 0.88× the updates, at the same regret.
+- ELed on the blocked passage, on three sets of held-out maps:
 
-  | Experiment | 16×16 updates | 16×16 upper bound of the loss difference | 24×24 updates | 24×24 upper bound of the loss difference |
+  | Experiment | 16×16 updates | 16×16 upper bound of the regret difference | 24×24 updates | 24×24 upper bound of the regret difference |
   |---|---|---|---|---|
   | s20 (exploratory) | 0.33 | +0.00004 | 0.27 (first seed only; for computing time this ablation was run last, once) | +0.00007 |
-  | s21 (additional unused maps) | 0.32 | +0.00010 | 0.24 | +0.00009 |
+  | s21 (additional held-out maps) | 0.32 | +0.00010 | 0.24 | +0.00009 |
   | s22 (confirmatory) | 0.34 | +0.00008 | 0.27 | +0.00015 |
 
-- Secondary lines (pre-set):
-  - Updates at most S17 (point estimate) with no change or a weak change: 1.16× at 16×16 with no change (×), 0.98× with a weak change, 0.89× at 24×24 with no change. All upper bounds of the loss difference were ≤ 0.0005.
+- Secondary criteria (pre-set):
+  - Updates at most S17 (point estimate) with no change or a weak change: 1.16× at 16×16 with no change (×), 0.98× with a weak change, 0.89× at 24×24 with no change. All upper bounds of the regret difference were ≤ 0.0005.
   - Share of steps cut by the deadline at most S17 + 5 points: × only at 16×16 with no change (8.5% vs 0.7%), ○ elsewhere.
-- Calibration of the noise estimate at the agent's state: $z=(\text{exact model gap}-g)/\sigma$ had mean 0.28 and standard deviation 0.52. In this evaluation the estimated noise was conservative in scale, and the nonzero mean shows a bias. This does not establish calibration of the expected-loss estimate as a whole.
+- Calibration of the noise estimate at the agent's state: $z=(\text{exact model gap}-g)/\sigma$ had mean 0.28 and standard deviation 0.52. In this evaluation the estimated noise was conservative in scale, and the nonzero mean shows a bias. This does not establish calibration of the regret proxy as a whole.
 
 ### What is and is not shown
 
-- **Shown**: on the blocked-passage course of this maze, the rule that stops when the expected-loss estimate from the p-bit time averages stabilizes cut the updates and ticks after the change to about 1/3–1/4 of the Follow-up 5 rule, within the pre-set absolute margin. The pre-specified confirmatory test is one set of 12 maps at each of two sizes (24 map–size instances); the exploratory and additional sets before it showed the same trend.
+- **Shown**: on the blocked-passage scenario of this maze, the rule that stops when the regret proxy from the p-bit time averages stabilizes cut the updates and ticks after the change to about 1/3–1/4 of the Follow-up 5 rule, within the pre-set absolute margin. The pre-specified confirmatory test is one set of 12 maps at each of two sizes (24 map–size instances); the exploratory and additional sets before it showed the same trend.
 - **Not shown**:
-  - The same loss in relative terms (at 24×24 the upper bound of the loss ratio is 2.11).
+  - The same regret in relative terms (at 24×24 the upper bound of the regret ratio is 2.11).
   - How well the estimate $L_t$ predicts the true regret (not tested directly).
   - Savings when nothing changes.
-  - That it beats the Follow-up 5 rule with a looser $\delta$ on every course.
+  - That it beats the Follow-up 5 rule with a looser $\delta$ on every scenario.
   - A general speed-up on a CPU.
   - Other sizes or other environments.
-  - A comparison with standard planners (LRTDP, prioritized sweeping). In s18, prioritized sweeping with the same number of backups was better (it backs up with the exact expectation of the model, so one backup weighs more). The s19 version stopped in an unsuitable way and was not a usable reference.
+  - A comparison with standard planners (LRTDP, prioritized sweeping). In s18, prioritized sweeping with the same number of backups was better (it backs up with the exact expectation of the model, so one backup weighs more). The s19 version stopped in an unsuitable way and was not a usable reference. This comparison was made in Follow-up 7.
 
 ### Reproduce
 
@@ -1054,11 +1055,29 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1CqpX4C
 - Code `code/followup6/`:
   - `s18.py`: update rates allocated by priority (s18).
   - `s19.py`: episodes, the list of agents, variable update rates (s19), and the repeated runs of s20–s22.
-  - `s20rule.py`: the expected-loss stopping rule.
+  - `s20rule.py`: the regret-proxy stopping rule.
   - `analyze18.py` to `analyze20.py`: summaries.
   - `worker_*.sh`: restartable run scripts.
 - Results `results/followup6/`: raw data per experiment (one JSON per episode) as tar.gz, with summary tables and Japanese result notes.
 - Plans `plans/PLAN_S18.md`, `PLAN_S18_stage2_ja.md`, `PLAN_S19_ja.md` to `PLAN_S22_ja.md` (Japanese working notes).
+
+## Follow-up 7: operation-count comparison with standard planners, and count-based variants (2026-12-24)
+
+**Technical report.** Follow-ups 5–7 are written up as an English technical report, [report/report.pdf](report/report.pdf) (source [report/report.md](report/report.md)), which gives the setting, the stopping rule, both experiments below, a break-even energy analysis under an assumed energy table, and the limitations in full. This section is a short summary; the numbers are those of the report.
+
+**s23: a corrected rule and a comparison with standard planners** (plan `plans/PLAN_S23_ja.md`; review notes `plans/review_plan_s23_1224_ja.md`, Japanese).
+- ELed2 corrects two errors of ELed found in a code review: the missing factor $\gamma$ in $Q_2$ (Follow-up 6) and double counting of shared successor states in the variance of the gap, now $\gamma^2\sum_j(\hat P_c-\hat P_r)_j^2\sigma_j^2$ (a diagonal approximation). On the s22 maps it used 0.27× and 0.22× the updates of S17 after a blocked passage, with the upper confidence bounds of the regret difference inside the margin. These maps were reused, so this is not a new confirmatory test.
+- Standard planners on the agent's own table, warm-started at every step: value iteration (Jacobi and Gauss–Seidel), prioritized sweeping and LRTDP with tolerances $arepsilon$ = 0.05, 0.0125 and 0.003, and RTDP with 2, 8 and 32 trials per step. Cost is counted by operation category from the array sizes the code touches (`code/followup7/ops23.py`), including stopping tests and the work after the table changes.
+- Held-out maps 185–196, one run per problem, at a reduced scale agreed before the run. In the blocked-passage scenario no method, not even exact value iteration on the agent's model, met the pre-registered accuracy target, because regret there was dominated by model error; the pre-registered cost ratio could be computed only without a change: 6.8×10³ (16×16) and 2.5×10⁴ (24×24) times the counted operations of the reference planner.
+- Post hoc, measuring planning error (the agent's post-change regret minus that of exact value iteration on its own model), the lowest-cost tested standard-planner setting with no larger mean planning error than ELed2 was always prioritized sweeping, and the network needed 1.8×10³ to 2.5×10⁴ times its counted operations. Native p-bit operations (the multiply-accumulates of each replica's input and the bit decisions) are 29% (16×16) and 38% (24×24) of ELed2's counted operations; the rest is the exact computation of action values and of the stopping rule at every tick.
+
+**s24: replacing the exact computations with counts of unit states** (development maps 101–106; plan `plans/PLAN_S24_ja.md`, Japanese).
+- Replacing only the stopping rule kept the planning error close to ELed2's, but 28–50% of steps ran to the deadline. Choosing actions by counts raised the planning error by more than ten times; replacing all components raised it further, and one pre-specified round of corrections (a double estimator, ignoring count gaps within binomial noise, sampling all actions only where the decision is unstable) reduced it but did not meet the criterion. The held-out stage was not started.
+- Under an assumed 45 nm energy table (Horowitz 2014), the network would match the cheapest standard planner only if all other operations were free and a native p-bit operation cost at most about 0.1–7 fJ; once the other operations are counted it does not break even at any value of that energy. This is a sensitivity analysis on counted operations, not a hardware measurement.
+
+**What this shows.** On a small tabular maze, where exact planning is cheap, the present design needs three to four orders of magnitude more counted operations than standard planners, and most of its cost lies outside the native p-bit operations. Nothing here is evidence about p-bit hardware in general or about large planning problems.
+
+**Files.** Code `code/followup7/` (`planners23.py` standard planners, `ops23.py` operation counting, `s24.py` count-based variants and energy model, `analyze23_*.py`, `breakeven24.py` summaries); agents are added to `code/followup6/s19.py` (`ELed2`, `VIj_*`, `VIgs_*`, `PSm_*`, `LRa_*`, `RTDP_*`, `Ra`, `Rs`, `Rall`, `Rall2`). Results `results/followup7/` (summaries, raw data as tgz, Japanese result notes). Reproduction commands are in the report.
 
 ## Computational details
 
@@ -1238,6 +1257,7 @@ The same code runs in Google Colab (`colab/s3_nb_fair.ipynb` for the fair compar
 | `results/` | one JSON per map seed and size: `big` (single model), `chain` (K=20), `chain2` (K=0), `chain3` (K=100), `true` (true table), `s3` (earlier same-map test), `fair` (fair comparison, map seeds 1–20) |
 | `logs/` | console output of each run |
 | `plans/` | the plan written before each run and the results added after it (Japanese) |
+| `report/` | the English technical report on Follow-ups 5–7 (`report.pdf`, source `report.md`, figures and `make_figures_report.py`) |
 
 Author: Masaya Kato (M.S.T. Design, Saiki, Oita, Japan) https://mst-design.jp/ · ORCID https://orcid.org/0009-0001-6803-654X
 
