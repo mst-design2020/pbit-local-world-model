@@ -1,0 +1,54 @@
+== size 24, course none, 12 maps ==
+per agent (mean over maps): loss, ops W1, ops W2, bytes, CPU s, share of steps cut by the cap
+  ELed2          loss 0.00002  W1 5.12e+09  W2 5.42e+09  bytes 1.76e+10  cpu 51.34  cut 0.037  maps 12
+  LRa_0.003      loss 0.00002  W1 2.16e+07  W2 2.18e+07  bytes 2.03e+08  cpu 1.56  cut 0.000  maps 12
+  LRa_0.0125     loss 0.00002  W1 2.16e+07  W2 2.18e+07  bytes 2.03e+08  cpu 1.64  cut 0.000  maps 12
+  LRa_0.05       loss 0.00002  W1 2.16e+07  W2 2.18e+07  bytes 2.03e+08  cpu 1.52  cut 0.000  maps 12
+  PSm_0.003      loss 0.00002  W1 2.05e+05  W2 2.07e+05  bytes 2.45e+06  cpu 0.00  cut 0.000  maps 12
+  PSm_0.0125     loss 0.00002  W1 2.05e+05  W2 2.07e+05  bytes 2.45e+06  cpu 0.00  cut 0.000  maps 12
+  PSm_0.05       loss 0.00002  W1 2.05e+05  W2 2.07e+05  bytes 2.45e+06  cpu 0.00  cut 0.000  maps 12
+  RTDP_2         loss 0.00002  W1 1.34e+06  W2 1.35e+06  bytes 1.33e+07  cpu 0.05  cut 0.000  maps 12
+  RTDP_32        loss 0.00002  W1 2.13e+07  W2 2.14e+07  bytes 2.1e+08  cpu 0.63  cut 0.000  maps 12
+  RTDP_8         loss 0.00002  W1 5.36e+06  W2 5.39e+06  bytes 5.29e+07  cpu 0.17  cut 0.000  maps 12
+  S17_d0.025     loss 0.00003  W1 2.82e+09  W2 3.12e+09  bytes 8.3e+09  cpu 39.00  cut 0.000  maps 12
+  VIgs_0.003     loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.18  cut 0.000  maps 12
+  VIgs_0.0125    loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.18  cut 0.000  maps 12
+  VIgs_0.05      loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.17  cut 0.000  maps 12
+  VIj_0.003      loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.11  cut 0.000  maps 12
+  VIj_0.0125     loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.10  cut 0.000  maps 12
+  VIj_0.05       loss 0.00002  W1 9.96e+06  W2 1.02e+07  bytes 9.85e+07  cpu 0.10  cut 0.000  maps 12
+  vi_model       loss 0.00002  W1 0  W2 0  bytes 0  cpu 0.00  cut 0.000  maps 12
+  vi_true        loss 0.00000  W1 0  W2 0  bytes 0  cpu 0.00  cut 0.000  maps 12
+-- target loss <= 0.00025 on >= 90% of maps
+   B0 ELed2  meets, cost W1 5.12e+09
+   B0 LRa    meets, cost W1 2.16e+07
+   B0 PSm    meets, cost W1 2.05e+05
+   B0 RTDP   meets, cost W1 1.34e+06
+   B0 VIgs   meets, cost W1 9.96e+06
+   B0 VIj    meets, cost W1 9.96e+06
+   B1 W1 vs VI/PS/LRTDP: ELed2 / best = 2.5e+04  one-sided 95% bounds [2.13e+04, 2.91e+04]  (2000/2000 resamples defined)  -> more
+   B1 W1 vs RTDP: ELed2 / best = 3.82e+03  one-sided 95% bounds [3.31e+03, 4.34e+03]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs VI/PS/LRTDP: ELed2 / best = 2.62e+04  one-sided 95% bounds [2.23e+04, 3.05e+04]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs RTDP: ELed2 / best = 4.02e+03  one-sided 95% bounds [3.5e+03, 4.56e+03]  (2000/2000 resamples defined)  -> more
+-- target loss <= 0.0005 on >= 90% of maps  (main)
+   B0 ELed2  meets, cost W1 5.12e+09
+   B0 LRa    meets, cost W1 2.16e+07
+   B0 PSm    meets, cost W1 2.05e+05
+   B0 RTDP   meets, cost W1 1.34e+06
+   B0 VIgs   meets, cost W1 9.96e+06
+   B0 VIj    meets, cost W1 9.96e+06
+   B1 W1 vs VI/PS/LRTDP: ELed2 / best = 2.5e+04  one-sided 95% bounds [2.13e+04, 2.9e+04]  (2000/2000 resamples defined)  -> more
+   B1 W1 vs RTDP: ELed2 / best = 3.82e+03  one-sided 95% bounds [3.31e+03, 4.34e+03]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs VI/PS/LRTDP: ELed2 / best = 2.62e+04  one-sided 95% bounds [2.23e+04, 3.02e+04]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs RTDP: ELed2 / best = 4.02e+03  one-sided 95% bounds [3.5e+03, 4.57e+03]  (2000/2000 resamples defined)  -> more
+-- target loss <= 0.001 on >= 90% of maps
+   B0 ELed2  meets, cost W1 5.12e+09
+   B0 LRa    meets, cost W1 2.16e+07
+   B0 PSm    meets, cost W1 2.05e+05
+   B0 RTDP   meets, cost W1 1.34e+06
+   B0 VIgs   meets, cost W1 9.96e+06
+   B0 VIj    meets, cost W1 9.96e+06
+   B1 W1 vs VI/PS/LRTDP: ELed2 / best = 2.5e+04  one-sided 95% bounds [2.12e+04, 2.91e+04]  (2000/2000 resamples defined)  -> more
+   B1 W1 vs RTDP: ELed2 / best = 3.82e+03  one-sided 95% bounds [3.3e+03, 4.35e+03]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs VI/PS/LRTDP: ELed2 / best = 2.62e+04  one-sided 95% bounds [2.26e+04, 3.04e+04]  (2000/2000 resamples defined)  -> more
+   B1 W2 vs RTDP: ELed2 / best = 4.02e+03  one-sided 95% bounds [3.5e+03, 4.54e+03]  (2000/2000 resamples defined)  -> more
