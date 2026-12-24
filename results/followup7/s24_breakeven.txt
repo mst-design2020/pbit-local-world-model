@@ -1,0 +1,28 @@
+== size 24 block: ELed2 native ops 8.65e+08, planning error +0.00007
+  level 1 std f  : cheapest PSm_0.0125 1.11e+06 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.00128 pJ = 0.00035 x f32 mul
+  level 1 std i16: cheapest PSm_0.0125 4.28e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.000495 pJ = 0.00013 x f32 mul
+  level 2 std f  : cheapest PSm_0.0125 1.11e+06 pJ; ELed2 rest 7.06e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 2 std i16: cheapest PSm_0.0125 4.28e+05 pJ; ELed2 rest 7.06e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std f  : cheapest PSm_0.0125 1.2e+07 pJ; ELed2 rest 2.63e+10 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std i16: cheapest PSm_0.0125 1.13e+07 pJ; ELed2 rest 2.63e+10 pJ -> break-even e_b = none (the rest alone costs more)
+== size 24 none: ELed2 native ops 9.85e+08, planning error +0.00000
+  level 1 std f  : cheapest PSm_0.003 2.92e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.000296 pJ = 8e-05 x f32 mul
+  level 1 std i16: cheapest PSm_0.003 1.08e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.00011 pJ = 3e-05 x f32 mul
+  level 2 std f  : cheapest PSm_0.003 2.92e+05 pJ; ELed2 rest 8.01e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 2 std i16: cheapest PSm_0.003 1.08e+05 pJ; ELed2 rest 8.01e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std f  : cheapest PSm_0.003 3.35e+06 pJ; ELed2 rest 3e+10 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std i16: cheapest PSm_0.003 3.17e+06 pJ; ELed2 rest 3e+10 pJ -> break-even e_b = none (the rest alone costs more)
+== size 16 block: ELed2 native ops 1.28e+08, planning error +0.00020
+  level 1 std f  : cheapest PSm_0.0125 8.52e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.00664 pJ = 0.0018 x f32 mul
+  level 1 std i16: cheapest PSm_0.0125 3.81e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.00296 pJ = 0.0008 x f32 mul
+  level 2 std f  : cheapest PSm_0.0125 8.52e+05 pJ; ELed2 rest 1.59e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 2 std i16: cheapest PSm_0.0125 3.81e+05 pJ; ELed2 rest 1.59e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std f  : cheapest PSm_0.0125 7.6e+06 pJ; ELed2 rest 5.86e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std i16: cheapest PSm_0.0125 7.13e+06 pJ; ELed2 rest 5.86e+09 pJ -> break-even e_b = none (the rest alone costs more)
+== size 16 none: ELed2 native ops 9.35e+07, planning error +0.00001
+  level 1 std f  : cheapest PSm_0.05 1.36e+05 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.00146 pJ = 0.00039 x f32 mul
+  level 1 std i16: cheapest PSm_0.05 5.06e+04 pJ; ELed2 rest 0 pJ -> break-even e_b = 0.000541 pJ = 0.00015 x f32 mul
+  level 2 std f  : cheapest PSm_0.05 1.36e+05 pJ; ELed2 rest 1.16e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 2 std i16: cheapest PSm_0.05 5.06e+04 pJ; ELed2 rest 1.16e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std f  : cheapest PSm_0.05 1.53e+06 pJ; ELed2 rest 4.26e+09 pJ -> break-even e_b = none (the rest alone costs more)
+  level 3 std i16: cheapest PSm_0.05 1.45e+06 pJ; ELed2 rest 4.26e+09 pJ -> break-even e_b = none (the rest alone costs more)
