@@ -4,7 +4,7 @@
 # stopping parameter is met or the per-step operation cap is used, and acts greedily on its values. Operation counts: ops23.
 import heapq, math, numpy as np
 import ops23
-from ops23 import add, backup
+from ops23 import add, backup, B_IDX, B_P
 
 
 class Base:
@@ -17,10 +17,15 @@ class Base:
 
     def q(self, s): return self.gamma * (self.pr[s] * self.v[self.idx[s]]).sum(-1)
 
+    qbits = None   # s24: values kept as unsigned fixed point with this many bits (None: float); arithmetic then counted as integer
+
+    def _q(self, v):
+        return v if self.qbits is None else np.round(v * (2 ** self.qbits - 1)) / (2 ** self.qbits - 1)
+
     def bk(self, s):
         """One full Bellman backup of state s; returns |change|."""
         if self.g[s]: return 0.0
-        nv = self.q(s).max(); d = abs(nv - self.v[s]); self.v[s] = nv; backup(self.ops, self.nz, s); self.backups += 1; return d
+        nv = self._q(self.q(s).max()); d = abs(nv - self.v[s]); self.v[s] = nv; backup(self.ops, self.nz, s); self.backups += 1; return d
 
     def policy(self): return (self.gamma * (self.pr * self.v[self.idx]).sum(-1)).argmax(-1)
 
@@ -41,7 +46,7 @@ class VI(Base):
                 for s in ng:
                     d = self.bk(s); rel = max(rel, d / max(self.v[s], 1e-6))
             else:
-                q = self.gamma * (self.pr * self.v[self.idx]).sum(-1); nv = q.max(-1); nv[self.g] = 1.0
+                q = self.gamma * (self.pr * self.v[self.idx]).sum(-1); nv = self._q(q.max(-1)); nv[self.g] = 1.0
                 rel = float((np.abs(nv - self.v) / np.maximum(self.v, 1e-6))[ng].max()); self.v = nv
                 backup(self.ops, self.nz, ng); self.backups += len(ng)
             add(self.ops, nl=len(ng), cmp=len(ng)); sweeps += 1
@@ -180,3 +185,36 @@ class RTDP(Base):
                 add(self.ops, rng=1, cmp=math.log2(self.nz.sa[s, a] + 1)); s = int(self.idx[s, a, j]); d += 1
             t += 1
         return t
+
+
+class MC(Base):
+    """s24: the rollout algorithm (Bertsekas): at the agent's state, N rollouts per action on the learned table; the first step takes
+    the action, then the base policy (greedy on the values of the first table, kept fixed); a rollout ends at a goal, with
+    probability 1 - gamma per step (the same discounting as the network's rollouts) or at the depth cap. The action with the most
+    goal arrivals is taken. No value table is updated after the start."""
+    def __init__(self, idx, pr, g, gamma, v0, depth=None, rng=None):
+        self.depth, self.rng = depth, rng; self.s0 = None; super().__init__(idx, pr, g, gamma, v0)
+        self.base = super().policy(); self.choice = {}
+
+    def set_table(self, idx, pr, changed):
+        super().set_table(idx, pr, changed); self.cdf = np.cumsum(pr, -1); self.cdf[..., -1] = 1.0
+
+    def run(self, N, cap, W):
+        s = self.s0; A = self.pr.shape[1]; hits = np.zeros(A); c0 = self.cost(W)
+        for a in range(A):
+            for _ in range(int(N)):
+                x, act, d = s, a, 0
+                while d < self.depth and self.cost(W) - c0 < cap:
+                    u = self.rng.random(); j = min(int(np.searchsorted(self.cdf[x, act], u, side='right')), self.cdf.shape[-1] - 1)
+                    add(self.ops, rng=2, cmp=math.log2(self.nz.sa[x, act] + 1) + 2, rd=B_IDX + B_P)
+                    x = int(self.idx[x, act, j]); d += 1
+                    if self.g[x]: hits[a] += 1; add(self.ops, add=1); break
+                    if self.rng.random() > self.gamma: break
+                    act = int(self.base[x])
+        add(self.ops, cmp=A)
+        self.choice[s] = int(hits.argmax()); return int(N) * A
+
+    def policy(self):
+        p = self.base.copy()
+        for s, a in self.choice.items(): p[s] = a
+        return p

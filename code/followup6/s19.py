@@ -17,7 +17,7 @@ import s16
 from s16 import Tables, World, Belief, warmup
 import s20rule; think = s20rule.think
 sys.path.insert(0, os.path.join(HERE, '../followup7'))
-import ops23, planners23
+import ops23, planners23, s24
 from s9 import WindRoom
 from s10 import vi_disc
 from s12 import exact_success
@@ -53,6 +53,10 @@ class AdaptNet(MaskNet):
             mk = np.ones(self.NS, bool) if mask is None else mask
             self._rc[0] += mk[self._chg].mean(); self._rc[1] += mk[ng & ~self._chg].mean(); self._rc[2] += 1
         _t = time.process_time(); self.step_mask(mask); self._tstep = getattr(self, '_tstep', 0.0) + time.process_time() - _t   # v2: CPU of the p-bit sampling itself
+
+
+class RAdaptNet(s24.RNet, AdaptNet):
+    """s24: AdaptNet with the ratio-only parts (s24.RNet.step_mask replaces the tick)."""
 
 
 class PSRel(PSweep):
@@ -118,6 +122,18 @@ def agents(cfg):
             out.append(dict(name=f'{nm}_{d:g}', type='plan', algo=algo, param=d))
     for t in (1, 2, 4, 8, 16, 32, 64, 256):
         out.append(dict(name=f'RTDP_{t}', type='plan', algo='rtdp', param=t))
+    # s24 (12-24): ratio-only parts on top of ELed2, one at a time, and all of them (plans sims/e22/s24/PLAN_S24.md)
+    e2 = dict(type='net', mode=None, delta=cfg['deltas'][1], stop='err', wave=False, signed=True, signed_var=True, bread=True, ei_stop=True, dread=True, gfix=True, dvar='diag')
+    out.append(dict(e2, name='Ra', ract=True))
+    out.append(dict(e2, name='Ram', ract=True, rint=True))
+    out.append(dict(e2, name='Ramc', ract=True, rint=True, rchg=True))
+    out.append(dict(e2, name='Rs', rstop=True, rread=True, track=False))
+    out.append(dict(e2, name='Rall', ract=True, rint=True, rchg=True, rstop=True, rread=True, track=False))
+    for d in (0.05, 0.0125, 0.003):
+        out.append(dict(name=f'VIjq_{d:g}', type='plan', algo='vij', param=d, qbits=16))
+        out.append(dict(name=f'PSmq_{d:g}', type='plan', algo='psm', param=d, qbits=16))
+    for N in (8, 32, 128):
+        out.append(dict(name=f'MC_{N}', type='plan', algo='mc', param=N))
     return out + [dict(name='vi_model', type='vi_model'), dict(name='vi_true', type='vi_true')]
 
 
@@ -151,10 +167,13 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
     pos = room.cells[s0]; ch = plan_course(kind, world, pos, g_cells, L, cfg); t_change = ch['step']
     H = int(np.ceil(1.5 * ch['Lp'])) + 2; Dcap = cfg['D_mult'] * n
     idx_b, pr_b = tab.build(bel.obs, bel.Pcell()); cells_xy = tuple(np.array(room.cells).T)
-    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False), gfix=agent.get('gfix', False), dvar=agent.get('dvar'))
+    acfg = dict(cfg); acfg.update(stop=agent.get('stop', 'resid'), read='q', delta=agent.get('delta', cfg['deltas'][0]), wave=agent.get('wave', True), emove=agent.get('emove', False), gapstop=agent.get('gapstop', False), signed=agent.get('signed', False), signed_var=agent.get('signed_var', False), need_stop=agent.get('need_stop', False), emp_var=agent.get('emp_var', False), bread=agent.get('bread', False), greedy=agent.get('greedy', False), dconv=agent.get('dconv', False), ei_stop=agent.get('ei_stop', False), dread=agent.get('dread', False), ei_path=agent.get('ei_path', False), nodelta=agent.get('nodelta', False), gfix=agent.get('gfix', False), dvar=agent.get('dvar'),
+                ract=agent.get('ract', False), rint=agent.get('rint', False), rchg=agent.get('rchg', False), rstop=agent.get('rstop', False), rread=agent.get('rread', False))
+    if 'track' in agent: acfg['track'] = agent['track']
+    RF = any(acfg[k] for k in ('ract', 'rint', 'rchg', 'rstop'))
     net = st = ps = None
     if agent['type'] in ('net', 'fixed'):
-        net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = AdaptNet; net.cfg = acfg
+        net, st, _ = copy.deepcopy(warm[agent['delta']]); net.__class__ = RAdaptNet if RF else AdaptNet; net.cfg = acfg
         net._mode = agent.get('mode'); net._st = st; net._delta = acfg['delta']; net._upd = 0; net._tstep = 0.0
         net._rng = np.random.default_rng(seeds['mask']); net._chg = None
         if 'net' in seeds: net.rng = np.random.default_rng(seeds['net'])   # s20 v2 repeats: fresh sampling noise after the shared warm-up
@@ -169,6 +188,8 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
         elif k == 'psm': pl = planners23.PS(idx_b, pr_b, g, gamma, v0)
         elif k in ('lrtdp_all', 'lrtdp_reach'): pl = planners23.LRTDP(idx_b, pr_b, g, gamma, v0, unlabel=k.split('_')[1], depth=H, rng=prng)
         elif k == 'rtdp': pl = planners23.RTDP(idx_b, pr_b, g, gamma, v0, depth=H, rng=prng)
+        elif k == 'mc': pl = planners23.MC(idx_b, pr_b, g, gamma, v0, depth=H, rng=prng)
+        if agent.get('qbits'): pl.qbits = agent['qbits']
     tq = {}
     def true_tabq():
         key = (world.obs.tobytes(), world.lev.tobytes())
@@ -218,7 +239,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             flags += int(is_flag)
             if agent['type'] == 'net':
                 D_eff = Dcap + (bank if is_flag else 0)
-                net._dbg = None; net._dbg_pairs = None; _t = time.process_time(); info = think(net, st, acfg, D_eff, 1, 1, flagged); cpu_think += time.process_time() - _t; used = info['ticks']; deadline += int(info['deadline'])
+                net._dbg = None; net._dbg_pairs = None; _t = time.process_time(); info = (s24.think_r if acfg['rstop'] else think)(net, st, acfg, D_eff, 1, 1, flagged); cpu_think += time.process_time() - _t; used = info['ticks']; deadline += int(info['deadline'])
                 bank = max(bank + Dcap - used, 0)
             else:
                 if len(flagged): net.n[flagged] = float(tau0)
@@ -226,14 +247,17 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
                 used = agent['D']
             ticks += used
             if used:   # s23: operation counts of the ticks this step (network tick + stopping rule), from the table's sizes
-                nz = ops23.Nnz(pr_b); one = ops23.new(); ops23.pbit_tick(one, net, nz, np.arange(NS), cfg['K'])
-                if agent['type'] == 'net' and acfg.get('ei_stop'): ops23.eled_stop(one, nz, NS, pr_b.shape[1], acfg.get('dvar') == 'diag')
+                nz = ops23.Nnz(pr_b); one = ops23.new()
+                if RF: s24.r_tick(one, net, nz, cfg['K'])
+                else: ops23.pbit_tick(one, net, nz, np.arange(NS), cfg['K'])
+                if agent['type'] == 'net' and acfg['rstop']: s24.r_stop(one, NS, pr_b.shape[1])
+                elif agent['type'] == 'net' and acfg.get('ei_stop'): ops23.eled_stop(one, nz, NS, pr_b.shape[1], acfg.get('dvar') == 'diag')
                 elif agent['type'] == 'net': ops23.s17_stop(one, nz, NS, pr_b.shape[1])
                 for kk in one:
                     ops_all[kk] += used * one[kk]
                     if steps >= t_change: ops_post[kk] += used * one[kk]
             if steps >= t_change: ticks_post += used; upd_post += net._upd - u0
-            pol = net._polD if (acfg.get('dread') and getattr(net, '_polD', None) is not None) else net.qread()
+            pol = net.cnt.argmax(-1) if acfg['rread'] else (net._polD if (acfg.get('dread') and getattr(net, '_polD', None) is not None) else net.qread())
         elif agent['type'] == 'plan':
             b0 = pl.backups; c0 = dict(pl.ops)   # 12-24 fix: the planner's own work on a table change counts too
             pl.set_table(idx_b, pr_b, rows_changed); pl.s0 = s
@@ -241,6 +265,7 @@ def episode(room, g, s0, L, kind, agent, cfg, P_model, tab, seeds, warm):
             ops23.eled_stop(one, nz, NS, pr_b.shape[1], True); cap = Dcap * ops23.total(one, Wc)   # per-step cap: 8n ticks of ELed2
             _t = time.process_time(); r_ = pl.run(agent['param'], cap, Wc); cpu_think += time.process_time() - _t
             deadline += int(ops23.total(pl.ops, Wc) - ops23.total(c0, Wc) >= cap)
+            if agent.get('qbits'): pl.ops['imul'] = pl.ops['mul']; pl.ops['iadd'] = pl.ops['add']   # s24: fixed-point values, integer arithmetic
             for kk in pl.ops:
                 dlt = pl.ops[kk] - c0[kk]; ops_all[kk] += dlt
                 if steps >= t_change: ops_post[kk] += dlt

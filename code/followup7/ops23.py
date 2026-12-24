@@ -10,7 +10,7 @@ W2 = dict(mul=1, add=1, cmp=1, nl=20, rng=10, heap=1)
 B_IDX, B_P, B_V = 4, 8, 8   # bytes per successor index, probability, value
 
 
-def new(): return {k: 0.0 for k in CATS + ('pb_mac', 'pb_flip')}
+def new(): return {k: 0.0 for k in CATS + ('pb_mac', 'pb_flip', 'iadd', 'imul')}   # tags (subsets of the categories): native p-bit part, integer arithmetic (s24)
 
 def add(acc, **kw):
     for k, v in kw.items(): acc[k] += float(v)
