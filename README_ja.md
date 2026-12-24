@@ -1073,6 +1073,8 @@ Colab（Googleドライブ不要）：[https://colab.research.google.com/drive/1
 
 **ファイル**：コード `code/followup7/`（`planners23.py` 標準の計画手法、`ops23.py` 演算の数え方、`s24.py` 数え上げ型の変種とエネルギーのモデル、`analyze23_*.py`・`breakeven24.py` 集計）。エージェントは `code/followup6/s19.py` に追加（`ELed2`、`VIj_*`、`VIgs_*`、`PSm_*`、`LRa_*`、`RTDP_*`、`Ra`、`Rs`、`Rall`、`Rall2`）。結果 `results/followup7/`（集計、生データの tgz、日本語の結果メモ）。再現の手順は報告にあります。
 
+Colab（Google ドライブ不要）：[https://colab.research.google.com/drive/1Bm7yorue8IrwktFYYeVBOriKA-QzUWsx](https://colab.research.google.com/drive/1Bm7yorue8IrwktFYYeVBOriKA-QzUWsx)（`colab/followup7_colab.ipynb`、`colab/build_nb_followup7.py` で作成）。短い確認（未使用のマップ185の2問題で、ELed2・優先度つき掃き出し・厳密な価値反復のリグレットと演算数が保存結果と一致するか）、保存した生データから報告の表を計算し直すセル、任意で未使用のマップ1枚を全手法で流し直すセル（1コアで約15分）があります。
+
 ## 計算の詳細
 
 コードが計算している式です。`code/check_formulas.py` で、コードが式どおりかを確かめられます（この節の最後）。

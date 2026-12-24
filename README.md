@@ -1081,6 +1081,8 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1CqpX4C
 
 **Files.** Code `code/followup7/` (`planners23.py` standard planners, `ops23.py` operation counting, `s24.py` count-based variants and energy model, `analyze23_*.py`, `breakeven24.py` summaries); agents are added to `code/followup6/s19.py` (`ELed2`, `VIj_*`, `VIgs_*`, `PSm_*`, `LRa_*`, `RTDP_*`, `Ra`, `Rs`, `Rall`, `Rall2`). Results `results/followup7/` (summaries, raw data as tgz, Japanese result notes). Reproduction commands are in the report.
 
+Colab (no Google Drive needed): [https://colab.research.google.com/drive/1Bm7yorue8IrwktFYYeVBOriKA-QzUWsx](https://colab.research.google.com/drive/1Bm7yorue8IrwktFYYeVBOriKA-QzUWsx) (`colab/followup7_colab.ipynb`, built by `colab/build_nb_followup7.py`). It has a quick check (two problems of held-out map 185; ELed2, prioritized sweeping and exact value iteration match the saved regret and operation counts), a cell that recomputes the tables of the report from the saved raw results, and an optional rerun of one held-out map with every method (about 15 CPU minutes).
+
 ## Computational details
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).
