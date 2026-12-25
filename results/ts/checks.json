@@ -1,0 +1,57 @@
+{
+ "check1_3x3": {
+  "days": 300,
+  "N_full": 20000,
+  "N_other": 5000,
+  "pcftp_minus_exact_mean": -0.0001532723251928715,
+  "pcftp_minus_exact_sd": 0.005020585900586007,
+  "frac_days_pcftp_above_exact": 0.49666666666666665,
+  "every10": {
+   "pcftp": 0.009343678081371291,
+   "exact": 0.009652920616933548,
+   "g4_chain": 0.009569289401235718,
+   "sw_chain": 0.012101410716689602,
+   "pm": 0.014557033192509925
+  }
+ },
+ "check_8x8_J0.3": {
+  "reference": "column transfer (exact)",
+  "samples": 4000,
+  "max_abs_marg_diff": 0.027749999999999997,
+  "frac_abs_z_gt_3": 0.0,
+  "max_abs_paircov_diff": 0.0158240625,
+  "coalescence_T_mean": 4.0935,
+  "coalescence_T_p99": 8.0,
+  "coalescence_T_max": 16
+ },
+ "check_8x8_J0.8": {
+  "reference": "column transfer (exact)",
+  "samples": 4000,
+  "max_abs_marg_diff": 0.03750000000000003,
+  "frac_abs_z_gt_3": 0.008928571428571428,
+  "max_abs_paircov_diff": 0.016316187499999996,
+  "coalescence_T_mean": 16.893,
+  "coalescence_T_p99": 32.0,
+  "coalescence_T_max": 64
+ },
+ "check_16x16_J0.3": {
+  "reference": "Swendsen-Wang chain (thinned 10)",
+  "samples": 4000,
+  "max_abs_marg_diff": 0.02975,
+  "frac_abs_z_gt_3": 0.0,
+  "max_abs_paircov_diff": 0.018781687500000005,
+  "coalescence_T_mean": 5.106,
+  "coalescence_T_p99": 8.0,
+  "coalescence_T_max": 16
+ },
+ "check_16x16_J0.8": {
+  "reference": "Swendsen-Wang chain (thinned 10)",
+  "samples": 4000,
+  "max_abs_marg_diff": 0.030000000000000027,
+  "frac_abs_z_gt_3": 0.0,
+  "max_abs_paircov_diff": 0.02062906249999999,
+  "coalescence_T_mean": 30.948,
+  "coalescence_T_p99": 64.0,
+  "coalescence_T_max": 128
+ }
+}
