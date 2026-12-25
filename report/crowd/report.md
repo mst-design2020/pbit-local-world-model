@@ -86,7 +86,7 @@ Limitations: the exact checks are confined to 24-traveler instances with 3 OD pa
 
 ## Data and code availability
 
-Code (Stage 1: c1.py, c1b.py, c2.py, c2b.py; Stage 2: c3v2.py for runs 1–2, c3v3.py for run 3; Stage 3: c4screen.py), raw results, random-seed definitions, the Japanese plans written before each run, the dated protocol amendment, the result notes and a manifest mapping each reported number to its result file and script are in the public GitHub repository https://github.com/mst-design2020/pbit-local-world-model (folders code/crowd, results/crowd, plans/crowd and report/crowd; code and data as of commit 30c63a9). The manifest is results/crowd/MANIFEST.md. This report is archived on Zenodo, DOI 10.5281/zenodo.25618758.
+Code (Stage 1: c1.py, c1b.py, c2.py, c2b.py; Stage 2: c3v2.py for runs 1–2, c3v3.py for run 3; Stage 3: c4screen.py), raw results, random-seed definitions, the Japanese plans written before each run, the dated protocol amendment, the result notes and a manifest mapping each reported number to its result file and script are in the public GitHub repository https://github.com/mst-design2020/pbit-local-world-model (folders code/crowd, results/crowd, plans/crowd and report/crowd; code, data and manifest as of commit bb073ff). The manifest is results/crowd/MANIFEST.md. This report is archived on Zenodo, DOI 10.5281/zenodo.25618758.
 
 ## References
 
