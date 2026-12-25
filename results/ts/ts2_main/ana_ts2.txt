@@ -1,0 +1,35 @@
+{
+ "U1": {
+  "passed": 2,
+  "total": 4,
+  "pass_": false
+ },
+ "U2": {
+  "passed": 0,
+  "total": 4,
+  "pass_": false
+ },
+ "U3_PCFTP": {
+  "passed": 0,
+  "total": 4,
+  "pass_": false
+ },
+ "U3_Gk": {
+  "passed": 1,
+  "total": 4,
+  "pass_": false
+ }
+}
+U1 16x16_J1 {'ratio_IND': 0.6052525301796781, 'ci_IND': [0.550373361791971, 0.6656038440816963], 'ratio_HIND': 0.6955852454673487, 'ci_HIND': [0.6427216901545245, 0.752796803225275], 'pass_': True}
+U1 16x16_J1.2 {'ratio_IND': 0.4542447269487502, 'ci_IND': [0.37131049846965936, 0.5557027684677894], 'ratio_HIND': 0.4748705687881517, 'ci_HIND': [0.4082088022158134, 0.5524184091012408], 'pass_': True}
+U1 8x8_J1 {'ratio_IND': 0.8514321628350676, 'ci_IND': [0.6161275009511445, 1.1766018020472755], 'ratio_HIND': 0.7181292253193322, 'ci_HIND': [0.5792835484340471, 0.8902541521364457], 'pass_': False}
+U1 8x8_J1.2 {'ratio_IND': 0.8041159548748884, 'ci_IND': [0.5452091020311225, 1.1859715226240723], 'ratio_HIND': 0.693312478171748, 'ci_HIND': [0.5492470660120445, 0.8751656988880656], 'pass_': False}
+U2 16x16_J1 False [('G1', 'IND', 0.676, 0.817), ('Gk*=G64', 'SMC16k1', 1.149, 1.357), ('PCFTP', 'SMC16k1', 1.149, 1.357), ('G1', 'IND', 0.585, 0.675), ('Gk*=G4', 'SW1', 0.897, 0.987), ('PCFTP', 'MF', 1.152, 1.35)]
+U2 16x16_J1.2 False [('G1', 'IND', 0.606, 0.907), ('Gk*=G16', 'SW4', 0.683, 0.852), ('PCFTP', 'SMC64k1', 1.126, 1.301), ('G1', 'IND', 0.462, 0.627), ('Gk*=G16', 'SW4', 0.826, 0.955), ('PCFTP', 'SMC64k1', 1.21, 1.377)]
+U2 8x8_J1 False [('G1', 'IND', 0.807, 1.001), ('Gk*=G16', 'MF', 1.165, 1.421), ('PCFTP', 'MF', 1.165, 1.421), ('G1', 'IND', 0.902, 1.177), ('Gk*=G2', 'IND', 0.887, 1.158), ('PCFTP', 'MF', 1.295, 1.532)]
+U2 8x8_J1.2 False [('G1', 'IND', 0.701, 0.919), ('Gk*=G2', 'IND', 0.594, 0.752), ('PCFTP', 'SMC16k16', 1.118, 1.468), ('G1', 'IND', 0.83, 1.166), ('Gk*=G16', 'SMC16k4', 1.01, 1.394), ('PCFTP', 'SMC16k4', 1.01, 1.394)]
+U3 16x16_J1 False False [('PCFTP', 'SMC16k1', 1.05, 1.223), ('G64', 'SMC16k1', 1.149, 1.342), ('PCFTP', 'MF', 1.152, 1.336), ('G4', 'SW1', 0.897, 0.981)]
+U3 16x16_J1.2 False True [('PCFTP', 'SMC64k1', 1.101, 1.257), ('G16', 'SW4', 0.683, 0.839), ('PCFTP', 'SMC64k1', 1.21, 1.365), ('G16', 'SW4', 0.826, 0.945)]
+U3 8x8_J1 False False [('PCFTP', 'MF', 1.105, 1.362), ('G16', 'MF', 1.165, 1.402), ('PCFTP', 'MF', 1.295, 1.515), ('G2', 'IND', 0.887, 1.137)]
+U3 8x8_J1.2 False False [('PCFTP', 'SMC16k16', 1.26, 1.581), ('G2', 'IND', 0.594, 0.74), ('PCFTP', 'SMC16k4', 0.93, 1.222), ('G16', 'SMC16k4', 1.01, 1.364)]
+sensitivity {"pbit_x0.1": {"U1": {"passed": 2, "total": 4, "pass_": false}, "U2": {"passed": 1, "total": 4, "pass_": false}, "U3_PCFTP": {"passed": 0, "total": 4, "pass_": false}, "U3_Gk": {"passed": 1, "total": 4, "pass_": false}}, "pbit_x0.01": {"U1": {"passed": 2, "total": 4, "pass_": false}, "U2": {"passed": 2, "total": 4, "pass_": false}, "U3_PCFTP": {"passed": 3, "total": 4, "pass_": true}, "U3_Gk": {"passed": 0, "total": 4, "pass_": false}}, "rand_exp_x5": {"U1": {"passed": 2, "total": 4, "pass_": false}, "U2": {"passed": 0, "total": 4, "pass_": false}, "U3_PCFTP": {"passed": 0, "total": 4, "pass_": false}, "U3_Gk": {"passed": 1, "total": 4, "pass_": false}}, "rand_exp_x10": {"U1": {"passed": 2, "total": 4, "pass_": false}, "U2": {"passed": 0, "total": 4, "pass_": false}, "U3_PCFTP": {"passed": 0, "total": 4, "pass_": false}, "U3_Gk": {"passed": 1, "total": 4, "pass_": false}}, "no_memory": {"U1": {"passed": 2, "total": 4, "pass_": false}, "U2": {"passed": 0, "total": 4, "pass_": false}, "U3_PCFTP": {"passed": 0, "total": 4, "pass_": false}, "U3_Gk": {"passed": 1, "total": 4, "pass_": false}}}
