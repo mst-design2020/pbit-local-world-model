@@ -10,8 +10,8 @@ from ts1core import (make_grid, dijkstra_path, gibbs_k, cftp, sweep, enumerate_s
                      pair_list, exact_logp, obs_field, ColumnJT, sigmoid)
 from ts1methods import sw_sweep, map_graphcut, pm_costs, mean_field
 
-T_DAYS = 300
-SNR = {'hi': (1.0, 0.5), 'lo': (0.3, 1.5)}
+T_DAYS = int(os.environ.get('TS_T_DAYS', '300'))   # screen TS1s uses 1000
+SNR = {'hi': (1.0, 0.5), 'lo': (0.3, 1.5), 'mid': (0.5, 1.0)}   # 'mid' added for screen TS1s
 KS = [1, 2, 4, 8, 16, 32]
 GR_SAMPLES = 32   # marginals for GR on 8x8/16x16 = mean of 32 exact (CFTP) samples
 H_PRIOR_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'h_prior.json')

@@ -10,5 +10,5 @@ while read n snr J inst cond; do
   f=$OUT/n${n}_${snr}_J${J}_i${inst}_${cond}.json
   [ -f $f ] && continue
   mkdir $OUT/claim/n${n}_${snr}_J${J}_i${inst}_${cond} 2>/dev/null || continue
-  python3 $D/ts1run.py $n $snr $J $inst 0 $REPS $f $cond > $f.log 2>&1 || rmdir $OUT/claim/n${n}_${snr}_J${J}_i${inst}_${cond}
+  python3 $D/ts1run.py $n $snr $J $inst 0 $REPS $f $cond ${METHODS:-all} > $f.log 2>&1 || rmdir $OUT/claim/n${n}_${snr}_J${J}_i${inst}_${cond}
 done < $Q
