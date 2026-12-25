@@ -1,0 +1,13 @@
+{
+ "net": "Winnipeg",
+ "K": 3,
+ "zones": 147,
+ "links": 2836,
+ "ods": 4344,
+ "travelers": 64775.0,
+ "mean_parallel": 62.945,
+ "sd_parallel": 3.3737182751379815,
+ "max_link_users_frac": 0.08636047857969896,
+ "mean_routes_links": 30.744705340699817,
+ "path_time": 27.3072726726532
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "small",
+ "seed": 301,
+ "N": 24,
+ "bt": 4.0,
+ "G1": {
+  "ess_per_update": 0.021646696140472498,
+  "err_cov": 0.033599520765418237,
+  "reached": true
+ },
+ "PC": {
+  "ess_per_round": 0.03601685666757363,
+  "err_cov": 0.025983641096918163,
+  "err_mean": 0.0012518628778009798,
+  "reached": true,
+  "mean_parallel": 2.0,
+  "regret": 0.0
+ },
+ "gain": 1.6638500597896535
+}

@@ -1,0 +1,13 @@
+{
+ "net": "SiouxFalls",
+ "K": 1,
+ "zones": 24,
+ "links": 76,
+ "ods": 528,
+ "travelers": 360600.0,
+ "mean_parallel": 47.495,
+ "sd_parallel": 2.9017193179217045,
+ "max_link_users_frac": 0.07986688851913477,
+ "mean_routes_links": 3.132575757575758,
+ "path_time": 2.4042532444000244
+}

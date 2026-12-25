@@ -1,0 +1,103 @@
+problems 23
+
+== bt=1.0 N=12 (4 worlds)
+G1      err_cov=0.0284[0.0259,0.0311] err_mean=0.00315[0.00268,0.00494] regret=1.47e-16[0,0.00464] ess_per_work=0.0112[0.00382,0.0145] ess_per_round=- valid_frac=- reached=4/4
+PB1     err_cov=0.173[0.173,0.173] err_mean=0.0198[0.0198,0.0198] regret=0.00681[0.00681,0.00681] ess_per_work=9.5e-06[9.5e-06,9.5e-06] ess_per_round=- valid_frac=6.84e-05[1.95e-06,0.000527] reached=0/4
+PB4     err_cov=0.0331[0.024,0.0468] err_mean=0.00302[0.00175,0.00437] regret=1.47e-16[0,3.75e-15] ess_per_work=0.000948[0.00022,0.00151] ess_per_round=- valid_frac=0.193[0.0127,0.466] reached=4/4
+PB16    err_cov=0.736[0.61,0.828] err_mean=0.239[0.0868,0.341] regret=0.089[0.0773,0.102] ess_per_work=5.23e-07[4.3e-07,7.19e-07] ess_per_round=- valid_frac=1[1,1] reached=0/4
+PS0.05  err_cov=0.0634[0.0372,0.0683] err_mean=0.0035[0.00293,0.00615] regret=1.71e-16[1.43e-16,4.53e-15] ess_per_work=0.0114[0.00396,0.0153] ess_per_round=0.0205[0.00712,0.0275] valid_frac=- reached=4/4
+PS0.2   err_cov=0.273[0.129,0.413] err_mean=0.0095[0.00345,0.013] regret=0.00232[1.5e-16,0.0193] ess_per_work=0.0149[0.00469,0.0169] ess_per_round=0.107[0.0337,0.122] valid_frac=- reached=4/4
+PS0.5   err_cov=1.76[0.532,3.32] err_mean=0.0312[0.0106,0.081] regret=0.113[0.0455,0.312] ess_per_work=0.0177[0.0117,0.0221] ess_per_round=0.319[0.211,0.397] valid_frac=- reached=4/4
+PS1.0   err_cov=27.2[6.89,37.2] err_mean=0.168[0.0759,0.366] regret=0.206[0.0836,0.312] ess_per_work=0.0179[0.0095,0.025] ess_per_round=0.643[0.342,0.9] valid_frac=- reached=4/4
+BK      err_cov=0.0291[0.0118,0.0487] err_mean=0.00308[0.00231,0.00462] regret=1.47e-16[0,0.00464] ess_per_work=0.00519[0.00146,0.00907] ess_per_round=- valid_frac=- reached=4/4
+MF      err_cov=2.52[1.16,3.55] err_mean=0.018[0.0152,0.0279] regret=0.206[0.0646,0.312] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.624', '0.525', '0.382', '0.394']
+PS0.05 ess/round over G1 ess/update ['0.63', '0.668', '0.622', '0.549'] err_cov ['0.0372', '0.0668', '0.0683', '0.06']
+PS0.2 ess/round over G1 ess/update ['2.79', '3.24', '2.95', '3.15'] err_cov ['0.129', '0.294', '0.413', '0.251']
+PS0.5 ess/round over G1 ess/update ['9.11', '9.71', '18.4', '9.32'] err_cov ['0.532', '1.9', '3.32', '1.62']
+PS1.0 ess/round over G1 ess/update ['7.84', '24.8', '33.8', '29.3'] err_cov ['6.89', '32.2', '37.2', '22.2']
+
+== bt=1.0 N=24 (4 worlds)
+G1      err_cov=0.0291[0.0243,0.0347] err_mean=0.00247[0.00157,0.00292] regret=6.86e-17[0,4.89e-15] ess_per_work=0.00647[0.00488,0.00764] ess_per_round=- valid_frac=- reached=4/4
+PB1     err_cov=- err_mean=- regret=- ess_per_work=- ess_per_round=- valid_frac=0[0,3.91e-06] reached=0/4
+PB4     err_cov=0.0328[0.0283,0.0879] err_mean=0.00243[0.00187,0.00326] regret=6.51e-15[0,0.00373] ess_per_work=0.000308[2.18e-05,0.000633] ess_per_round=- valid_frac=0.111[0.00231,0.281] reached=3/4
+PB16    err_cov=0.827[0.65,0.958] err_mean=0.203[0.0811,0.354] regret=0.155[0.0246,0.224] ess_per_work=4.2e-07[4.1e-07,4.46e-07] ess_per_round=- valid_frac=1[1,1] reached=0/4
+PS0.05  err_cov=0.0652[0.0352,0.106] err_mean=0.0031[0.00228,0.00412] regret=2.51e-15[0,0.00373] ess_per_work=0.00728[0.00541,0.0075] ess_per_round=0.0262[0.0195,0.027] valid_frac=- reached=4/4
+PS0.2   err_cov=0.344[0.106,0.653] err_mean=0.00612[0.00368,0.0208] regret=0.0206[0,0.103] ess_per_work=0.00804[0.0062,0.00869] ess_per_round=0.116[0.0893,0.125] valid_frac=- reached=4/4
+PS0.5   err_cov=3.07[0.437,5.73] err_mean=0.0365[0.00687,0.0998] regret=0.161[0.0304,0.363] ess_per_work=0.0104[0.00903,0.014] ess_per_round=0.376[0.325,0.503] valid_frac=- reached=4/4
+PS1.0   err_cov=52.5[12.4,71.8] err_mean=0.159[0.0838,0.365] regret=0.104[0.0832,0.363] ess_per_work=0.0102[0.00409,0.0125] ess_per_round=0.734[0.295,0.9] valid_frac=- reached=4/4
+BK      err_cov=0.0234[0.0163,0.0405] err_mean=0.0022[0.00122,0.00292] regret=6.51e-15[0,0.00373] ess_per_work=0.00173[0.000991,0.00292] ess_per_round=- valid_frac=- reached=4/4
+MF      err_cov=2.21[0.926,3.1] err_mean=0.0095[0.00795,0.0101] regret=0.166[0.0374,0.363] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.381', '0.295', '0.203', '0.239']
+PS0.05 ess/round over G1 ess/update ['1.17', '1.42', '1.33', '1.29'] err_cov ['0.0352', '0.0664', '0.106', '0.064']
+PS0.2 ess/round over G1 ess/update ['5.2', '6.58', '6.1', '5.67'] err_cov ['0.106', '0.399', '0.653', '0.289']
+PS0.5 ess/round over G1 ess/update ['18.3', '26.5', '22.6', '16.4'] err_cov ['0.437', '3.54', '5.73', '2.6']
+PS1.0 ess/round over G1 ess/update ['12.9', '47.3', '38.7', '45.4'] err_cov ['12.4', '57.8', '71.8', '47.2']
+
+== bt=4.0 N=12 (4 worlds)
+G1      err_cov=0.0217[0.0095,0.0382] err_mean=0.00174[0.000532,0.00254] regret=4.11e-15[0,0.0112] ess_per_work=0.00479[4.9e-05,0.0129] ess_per_round=- valid_frac=- reached=3/4
+PB1     err_cov=- err_mean=- regret=- ess_per_work=- ess_per_round=- valid_frac=0[0,0] reached=0/4
+PB4     err_cov=0.102[0.0353,0.39] err_mean=0.00769[0.0024,0.0287] regret=0[0,8.22e-15] ess_per_work=1.5e-06[8.15e-07,0.000179] ess_per_round=- valid_frac=0.5[0.00811,0.989] reached=1/4
+PB16    err_cov=1[1,1] err_mean=0.404[0.199,0.585] regret=1.05[0.427,2.21] ess_per_work=- ess_per_round=- valid_frac=1[1,1] reached=0/4
+PS0.05  err_cov=0.0568[0.0486,0.718] err_mean=0.0043[0.00159,0.0903] regret=0.00348[8.22e-15,0.446] ess_per_work=0.00562[0.000185,0.0153] ess_per_round=0.0101[0.000333,0.0276] valid_frac=- reached=4/4
+PS0.2   err_cov=0.287[0.265,0.775] err_mean=0.00923[0.00452,0.102] regret=0.00348[8.22e-15,0.446] ess_per_work=0.00603[0.000676,0.0189] ess_per_round=0.0434[0.00486,0.136] valid_frac=- reached=4/4
+PS0.5   err_cov=2.7[1.67,5.72] err_mean=0.0492[0.0142,0.11] regret=0.282[0.193,1.84] ess_per_work=0.00692[0.00363,0.0229] ess_per_round=0.125[0.0654,0.412] valid_frac=- reached=4/4
+PS1.0   err_cov=72.6[35.4,80.1] err_mean=0.283[0.19,0.414] regret=0.182[0.0202,2.04] ess_per_work=0.025[0.025,0.025] ess_per_round=0.9[0.9,0.9] valid_frac=- reached=4/4
+BK      err_cov=0.0131[0.00528,0.032] err_mean=0.000909[0.000102,0.00172] regret=1.38e-14[8.22e-15,2.65e-14] ess_per_work=0.00238[1.11e-05,0.00691] ess_per_round=- valid_frac=- reached=3/4
+MF      err_cov=6.4[3.38,6.66] err_mean=0.0385[0.019,0.054] regret=0.606[0.282,3.87] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.535', '0.564', '0.226', '0.301']
+PS0.05 ess/round over G1 ess/update ['0.714', '0.751', '2.27', '0.569'] err_cov ['0.0646', '0.0486', '0.718', '0.0489']
+PS0.2 ess/round over G1 ess/update ['3.51', '3.28', '33.1', '2.25'] err_cov ['0.309', '0.266', '0.775', '0.265']
+PS0.5 ess/round over G1 ess/update ['10.6', '7.69', '575', '8.91'] err_cov ['1.67', '2.8', '5.72', '2.6']
+PS1.0 ess/round over G1 ess/update ['23.3', '42.1', '6.12e+03', '123'] err_cov ['35.4', '79.8', '80.1', '65.4']
+
+== bt=4.0 N=24 (4 worlds)
+G1      err_cov=0.0253[0.0126,0.0432] err_mean=0.0016[0.000412,0.00397] regret=0[0,1.07e-05] ess_per_work=0.00576[0.000768,0.00732] ess_per_round=- valid_frac=- reached=4/4
+PB1     err_cov=- err_mean=- regret=- ess_per_work=- ess_per_round=- valid_frac=0[0,0] reached=0/4
+PB4     err_cov=0.149[0.034,0.274] err_mean=0.0178[0.00179,0.0484] regret=5.37e-06[0,0.0513] ess_per_work=1.77e-06[6.07e-07,0.000112] ess_per_round=- valid_frac=0.494[0.0107,0.989] reached=1/4
+PB16    err_cov=1[1,1] err_mean=0.397[0.177,0.481] regret=0.548[0.454,0.746] ess_per_work=- ess_per_round=- valid_frac=1[1,1] reached=0/4
+PS0.05  err_cov=0.117[0.0657,0.225] err_mean=0.00418[0.00227,0.0112] regret=9.93e-17[0,4.57e-15] ess_per_work=0.00644[0.00102,0.00934] ess_per_round=0.0232[0.00367,0.0336] valid_frac=- reached=4/4
+PS0.2   err_cov=0.957[0.412,1.95] err_mean=0.0208[0.0041,0.0394] regret=0.242[0.0571,0.318] ess_per_work=0.00808[0.0028,0.0102] ess_per_round=0.116[0.0403,0.147] valid_frac=- reached=4/4
+PS0.5   err_cov=10.7[3.02,20.8] err_mean=0.0975[0.0277,0.15] regret=0.393[0.271,0.657] ess_per_work=0.0117[0.00768,0.0158] ess_per_round=0.42[0.277,0.57] valid_frac=- reached=4/4
+PS1.0   err_cov=128[65.7,247] err_mean=0.275[0.196,0.578] regret=0.171[0.0571,0.863] ess_per_work=0.0125[0.0125,0.0125] ess_per_round=0.9[0.9,0.9] valid_frac=- reached=4/4
+BK      err_cov=0.0226[0.0106,0.0347] err_mean=0.00124[0.000374,0.0037] regret=2.28e-15[0,3.63e-14] ess_per_work=0.00139[0.000141,0.0019] ess_per_round=- valid_frac=- reached=4/4
+MF      err_cov=5.44[3.01,8.61] err_mean=0.0116[0.00847,0.0226] regret=0.393[0.216,0.657] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.26', '0.297', '0.184', '0.174']
+PS0.05 ess/round over G1 ess/update ['1.53', '1.3', '1.59', '1.4'] err_cov ['0.0657', '0.117', '0.225', '0.118']
+PS0.2 ess/round over G1 ess/update ['6.69', '6.51', '17.5', '6.99'] err_cov ['0.412', '1.02', '1.95', '0.889']
+PS0.5 ess/round over G1 ess/update ['23.5', '30.3', '120', '20.5'] err_cov ['3.02', '12.1', '20.8', '9.24']
+PS1.0 ess/round over G1 ess/update ['41', '47.8', '391', '57.2'] err_cov ['65.7', '149', '247', '108']
+
+== bt=16.0 N=12 (3 worlds)
+G1      err_cov=0.0706[0.0171,0.814] err_mean=0.00184[0.001,0.184] regret=1.6e-14[0,0.482] ess_per_work=0.00601[1.34e-05,0.0126] ess_per_round=- valid_frac=- reached=2/3
+PB1     err_cov=- err_mean=- regret=- ess_per_work=- ess_per_round=- valid_frac=0[0,0] reached=0/3
+PB4     err_cov=0.82[0.82,0.82] err_mean=0.295[0.295,0.295] regret=0.909[0.909,0.909] ess_per_work=4.39e-07[4.39e-07,4.39e-07] ess_per_round=- valid_frac=1.95e-06[0,1] reached=0/3
+PB16    err_cov=1[1,1] err_mean=0.45[0.416,0.716] regret=1.53[1.2,1.64e+03] ess_per_work=- ess_per_round=- valid_frac=1[1,1] reached=0/3
+PS0.05  err_cov=0.0824[0.0281,0.9] err_mean=0.00118[0.00116,0.157] regret=0.000583[1.6e-14,1.46] ess_per_work=5.95e-05[8.88e-06,0.0052] ess_per_round=0.000107[1.6e-05,0.00936] valid_frac=- reached=1/3
+PS0.2   err_cov=0.662[0.165,0.975] err_mean=0.00919[0.00381,0.147] regret=1.46[1.6e-14,1.39e+03] ess_per_work=0.00763[0.00037,0.0212] ess_per_round=0.0549[0.00266,0.152] valid_frac=- reached=3/3
+PS0.5   err_cov=1.91[0.663,5.65] err_mean=0.0243[0.00129,0.116] regret=0.218[0.000583,0.909] ess_per_work=0.00211[8.15e-06,0.0146] ess_per_round=0.0379[0.000147,0.263] valid_frac=- reached=2/3
+PS1.0   err_cov=79.4[54.8,279] err_mean=0.254[0.205,0.414] regret=1.53[0.835,3.03e+03] ess_per_work=0.025[0.025,0.025] ess_per_round=0.9[0.9,0.9] valid_frac=- reached=3/3
+BK      err_cov=0.654[0.0164,0.807] err_mean=0.00927[0.00154,0.184] regret=0.482[1.6e-14,1.39e+03] ess_per_work=0.00618[0.00284,0.0123] ess_per_round=- valid_frac=- reached=3/3
+MF      err_cov=7.89[5.8,27.7] err_mean=0.0585[0.0522,0.0911] regret=2.12[0.218,3.03e+03] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.473', '0.489', '914']
+PS0.05 ess/round over G1 ess/update ['0.519', '0.00283', '0.397'] err_cov ['0.0281', '0.9', '0.0824']
+PS0.2 ess/round over G1 ess/update ['3.05', '0.0703', '3.78e+03'] err_cov ['0.165', '0.975', '0.662']
+PS0.5 ess/round over G1 ess/update ['14.6', '1', '3.64'] err_cov ['1.91', '5.65', '0.663']
+PS1.0 ess/round over G1 ess/update ['50', '23.8', '2.23e+04'] err_cov ['54.8', '79.4', '279']
+
+== bt=16.0 N=24 (4 worlds)
+G1      err_cov=0.0341[0.0205,0.0518] err_mean=0.00108[0.000339,0.00172] regret=2.32e-14[0,0.0144] ess_per_work=0.00687[0.0057,0.01] ess_per_round=- valid_frac=- reached=4/4
+PB1     err_cov=- err_mean=- regret=- ess_per_work=- ess_per_round=- valid_frac=0[0,0] reached=0/4
+PB4     err_cov=1[0.301,1] err_mean=0.248[0.00304,0.281] regret=0.633[0.0144,3.33] ess_per_work=6.09e-06[6.09e-06,6.09e-06] ess_per_round=- valid_frac=0.5[4.3e-05,1] reached=0/4
+PB16    err_cov=1[1,1] err_mean=0.455[0.369,0.666] regret=1.98[0.518,12.1] ess_per_work=- ess_per_round=- valid_frac=1[1,1] reached=0/4
+PS0.05  err_cov=0.134[0.0897,2.86] err_mean=0.00193[0.00108,0.127] regret=0.00458[5.42e-15,4.12] ess_per_work=0.00785[7.5e-05,0.0118] ess_per_round=0.0283[0.00027,0.0426] valid_frac=- reached=4/4
+PS0.2   err_cov=1.26[1.08,4.97] err_mean=0.011[0.00434,0.087] regret=0.133[0.0328,5.6] ess_per_work=0.00708[0.000479,0.0118] ess_per_round=0.102[0.0069,0.17] valid_frac=- reached=4/4
+PS0.5   err_cov=30.4[13,60] err_mean=0.115[0.0243,0.159] regret=1.32[0.11,4.68] ess_per_work=0.0102[0.00744,0.0114] ess_per_round=0.368[0.268,0.41] valid_frac=- reached=4/4
+PS1.0   err_cov=387[190,580] err_mean=0.313[0.191,0.475] regret=0.306[0.124,0.508] ess_per_work=0.0125[0.0125,0.0125] ess_per_round=0.9[0.9,0.9] valid_frac=- reached=4/4
+BK      err_cov=0.0207[0.0162,0.0238] err_mean=0.00081[0.000236,0.00112] regret=1.56e-14[0,1.46e-13] ess_per_work=0.0016[0.00132,0.00193] ess_per_round=- valid_frac=- reached=4/4
+MF      err_cov=16.1[10.2,24.5] err_mean=0.0224[0.0191,0.0308] regret=1.53[0.11,4.68] ess_per_work=- ess_per_round=- valid_frac=- reached=-
+BK/G1 ess_per_work ['0.237', '0.232', '0.228', '0.192']
+PS0.05 ess/round over G1 ess/update ['1.64', '1.19', '0.0141', '1.41'] err_cov ['0.139', '0.0897', '2.86', '0.129']
+PS0.2 ess/round over G1 ess/update ['6.58', '3.41', '0.361', '5.64'] err_cov ['1.15', '1.08', '4.97', '1.37']
+PS0.5 ess/round over G1 ess/update ['18.5', '21.9', '14', '12'] err_cov ['13', '39.6', '60', '21.1']
+PS1.0 ess/round over G1 ess/update ['40.7', '52.6', '47.1', '29.9'] err_cov ['190', '529', '580', '245']

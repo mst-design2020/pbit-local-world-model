@@ -1,0 +1,13 @@
+{
+ "net": "Barcelona",
+ "K": 3,
+ "zones": 110,
+ "links": 2522,
+ "ods": 7922,
+ "travelers": 184632.0,
+ "mean_parallel": 63.345,
+ "sd_parallel": 3.6627824123199018,
+ "max_link_users_frac": 0.1241659084015772,
+ "mean_routes_links": 30.734031810148952,
+ "path_time": 74.34641790390015
+}

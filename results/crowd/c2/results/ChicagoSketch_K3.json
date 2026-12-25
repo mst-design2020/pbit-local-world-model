@@ -1,0 +1,13 @@
+{
+ "net": "ChicagoSketch",
+ "K": 3,
+ "zones": 387,
+ "links": 2950,
+ "ods": 50929,
+ "travelers": 1133466.0,
+ "mean_parallel": 158.52,
+ "sd_parallel": 4.045936232814354,
+ "max_link_users_frac": 0.03887721378497458,
+ "mean_routes_links": 17.43305385929431,
+ "path_time": 139.5066831111908
+}

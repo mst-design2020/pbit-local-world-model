@@ -1,0 +1,13 @@
+{
+ "net": "EMA",
+ "K": 3,
+ "zones": 74,
+ "links": 258,
+ "ods": 1112,
+ "travelers": 65599.0,
+ "mean_parallel": 19.87,
+ "sd_parallel": 1.6134125324913031,
+ "max_link_users_frac": 0.20925623866217472,
+ "mean_routes_links": 10.201438848920864,
+ "path_time": 2.390685558319092
+}

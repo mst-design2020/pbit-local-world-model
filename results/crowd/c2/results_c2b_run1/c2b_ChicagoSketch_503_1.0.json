@@ -1,0 +1,21 @@
+{
+ "net": "ChicagoSketch",
+ "seed": 503,
+ "bt": 1.0,
+ "N": 3000,
+ "ods": 2372,
+ "f": 0.04,
+ "inv_f": 25.0,
+ "G1_ess": 3355.09186400914,
+ "G1_sweeps": 8000,
+ "G1_reached": true,
+ "G1_ess_per_update": 0.00013979549433371417,
+ "PC_ess": 1503.140225568764,
+ "PC_rounds": 512000,
+ "PC_reached": false,
+ "PC_ess_per_round": 0.0029358207530639923,
+ "mean_parallel": 117.567328125,
+ "gain": 21.000825291662974,
+ "err_cov": 0.1323211442930365,
+ "time": 152.87930130958557
+}

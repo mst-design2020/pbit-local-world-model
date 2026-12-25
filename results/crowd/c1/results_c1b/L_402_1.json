@@ -1,0 +1,25 @@
+{
+ "kind": "large",
+ "seed": 402,
+ "N": 64,
+ "M": 16,
+ "G": 8,
+ "bt": 1.0,
+ "E": 108,
+ "ref_ess": 37518.83623035973,
+ "ref_reached": true,
+ "G1": {
+  "ess_per_update": 0.0009778654725702608,
+  "err_cov_vs_ref": 0.030267380648723998,
+  "reached": true
+ },
+ "PC": {
+  "ess_per_round": 0.003453423385878016,
+  "err_cov_vs_ref": 0.013434973035256466,
+  "err_mean_vs_ref": 0.0005401361339000258,
+  "reached": true,
+  "mean_parallel": 5.2301904296875
+ },
+ "gain": 3.5315935399589264,
+ "time": 92.8685393333435
+}

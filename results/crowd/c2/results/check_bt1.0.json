@@ -1,0 +1,13 @@
+{
+ "bt": 1.0,
+ "N": 300,
+ "ods": 189,
+ "G1_ess_per_update": 0.0010474997303079154,
+ "G1_reached": true,
+ "PC_ess_per_round": 0.002933735466200756,
+ "PC_reached": false,
+ "mean_parallel": 5.20390625,
+ "gain": 2.800702836781043,
+ "PC_err_cov_vs_G1": 0.12338947338659585,
+ "ratio_gain_to_parallel": 0.5381924082089378
+}

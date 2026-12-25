@@ -1,0 +1,13 @@
+{
+ "net": "Anaheim",
+ "K": 1,
+ "zones": 38,
+ "links": 914,
+ "ods": 1406,
+ "travelers": 104716.0,
+ "mean_parallel": 47.82,
+ "sd_parallel": 1.9410306540598476,
+ "max_link_users_frac": 0.1299132892776653,
+ "mean_routes_links": 17.78307254623044,
+ "path_time": 0.3662228584289551
+}

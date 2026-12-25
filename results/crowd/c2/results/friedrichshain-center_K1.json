@@ -1,0 +1,13 @@
+{
+ "net": "friedrichshain-center",
+ "K": 1,
+ "zones": 23,
+ "links": 523,
+ "ods": 506,
+ "travelers": 11189.0,
+ "mean_parallel": 36.505,
+ "sd_parallel": 2.2472149429905457,
+ "max_link_users_frac": 0.12914469568326034,
+ "mean_routes_links": 10.691699604743082,
+ "path_time": 0.24254775047302246
+}
