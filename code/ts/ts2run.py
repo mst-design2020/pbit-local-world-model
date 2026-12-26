@@ -91,6 +91,11 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
                     x = (np.random.random(E) < P_INIT).astype(np.int8); ops[1] += E; ops[2] += E; ops[4] += E
                 gibbs_k2(x, H, J, ptr, idx, order, int(mname[1:]), ops)
                 xs_ = x.copy()
+            elif mname[0] == 'C' and mname[1:].isdigit():
+                # cold restart ablation (TS4 descriptive): fresh Bernoulli(prior marginal) state every day, k sweeps
+                x = (np.random.random(E) < P_INIT).astype(np.int8); ops[1] += E; ops[2] += E; ops[4] += E
+                gibbs_k2(x, H, J, ptr, idx, order, int(mname[1:]), ops)
+                xs_ = x.copy()
             elif mname == 'GQ':
                 if x is None:
                     x = (np.random.random(E) < P_INIT).astype(np.int8); ops[1] += E; ops[2] += E; ops[4] += E
@@ -146,6 +151,12 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
                     state['q'] = np.full(E, 0.5)
                 mean_field2(state['q'], H, J, ptr, idx, order, ops)
                 xs_ = (np.random.random(E) < state['q']).astype(np.int8); ops[1] += E; ops[2] += E
+            elif mname == 'MFG':
+                # greedy baseline (TS4 descriptive): mean-field marginals, no posterior sampling
+                if 'q' not in state:
+                    state['q'] = np.full(E, 0.5)
+                mean_field2(state['q'], H, J, ptr, idx, order, ops)
+                wts = t0 * (1.0 + a * state['q']); ops[0] += 2 * E
             elif mname.startswith('SMC'):
                 M, kmv = (int(v) for v in mname[3:].split('k'))
                 if 'parts' not in state:

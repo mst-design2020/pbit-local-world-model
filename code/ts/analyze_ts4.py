@@ -12,9 +12,9 @@ D = sys.argv[1]
 data = collections.defaultdict(dict)
 for f in sorted(glob.glob(os.path.join(D, 'n*_J*_i*.json'))):
     d = json.load(open(f)); reps = list(d['reps'].values())
-    data['%dx%d_%s_J%g' % (d['n'], d['n'], d['snr'], d['J'])][d['inst']] = {
-        m: (np.mean([r[m]['R'] for r in reps]), np.mean([r[m]['ops_total'] for r in reps]) / d['T']) for m in reps[0] if m != 'OR'}
-OTH = lambda m: m.startswith('SW') or m.startswith('SMC') or m in ('MF', 'IND')
+    data['%dx%d_%s_J%g' % (d['n'], d['n'], d['snr'], d['J'])].setdefault(d['inst'], {}).update({
+        m: (np.mean([r[m]['R'] for r in reps]), np.mean([r[m]['ops_total'] for r in reps]) / d['T']) for m in reps[0] if m != 'OR'})
+OTH = lambda m: m.startswith('SW') or m.startswith('SMC') or m in ('MF', 'IND')   # MFG (greedy, added later) is not a TS sampler: descriptive only
 out = {}
 for cond, insts in sorted(data.items()):
     I = sorted(insts); ms = [m for m in insts[I[0]] if all(m in insts[i] for i in I)]
