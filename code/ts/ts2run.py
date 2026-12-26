@@ -12,6 +12,10 @@ from ts2core import gibbs_k2, cftp2, sand, sw_sweep2, mean_field2, nb_seed, gibb
 from ts1run import SNR, prior_h
 
 T_DAYS = int(os.environ.get('TS_T_DAYS', '1000'))
+# TS_NOISE_PER_INSTANCE=1: seed the observation-noise matrix by (repetition, instance) instead of repetition only
+# (sensitivity analysis added after the report review; the original runs used the repetition index only).
+NOISE_PER_INST = os.environ.get('TS_NOISE_PER_INSTANCE', '0') == '1'
+CUR_INST = [None]
 KS = [1, 2, 4, 8, 16, 32, 64]
 GR_SAMPLES = 32
 N_PRIOR = 2000          # prior samples for GTS moments and the HIND mixing distribution (as in TS1 GTS)
@@ -44,7 +48,7 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
     ptr, idx, order = g['ptr'], g['idx'], g['order']
     pairs = pair_list(g)
     deg = np.diff(ptr).astype(np.float64)
-    noise = np.random.RandomState(30_000 + rep).normal(0, s, (T_DAYS, E))
+    noise = np.random.RandomState([30_000 + rep, CUR_INST[0]] if NOISE_PER_INST else 30_000 + rep).normal(0, s, (T_DAYS, E))
     aptr, anode, aedge, src, dst = g['aptr'], g['anode'], g['aedge'], g['src'], g['dst']
     mu = t0 * (1.0 + a * xt)
 
@@ -257,6 +261,7 @@ def main():
     if n > 8:   # no exact junction tree at 16x16; GR would need 32 CFTP samples per day (left out, plan note)
         methods = [m for m in methods if not m.startswith('EX') and m != 'GR']
     a, s = SNR[snr]
+    CUR_INST[0] = inst
     g, t0, h, xt = make_instance(n, J, inst)
     jt = ColumnJT(g) if n <= 8 else None
     S_prior, S_ops = prior_samples(g, h, J, inst) if any(m in ('GTS', 'HIND') for m in methods) else (None, np.zeros(5, np.int64))
