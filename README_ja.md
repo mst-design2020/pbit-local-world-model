@@ -1099,6 +1099,8 @@ Colab（Google ドライブ不要）：[https://colab.research.google.com/drive/
 
 結果はすべてCPUでのシミュレーション（NumPy/Numba）で、実装によらない演算数で比べています。p-bitのハードウェアは使っていません。**ファイル**：コード `code/ts/`、生の結果 `results/ts/`、各実行の前後に書いた計画と結果メモ `plans/ts/`。
 
+Colab（Google ドライブ不要）：[https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1](https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1)（`colab/ts_colab.ipynb`、作成は `colab/build_nb_ts.py`）。リポジトリを取得し、2つのインスタンスを流し直してリグレットと演算数が保存した結果と完全に一致するかを確かめ（1分以内）、保存した生の結果から報告のすべての表を計算し直します。
+
 ## 計算の詳細
 
 コードが計算している式です。`code/check_formulas.py` で、コードが式どおりかを確かめられます（この節の最後）。

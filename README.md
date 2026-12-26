@@ -1105,6 +1105,8 @@ All results are CPU simulations (NumPy/Numba); no p-bit hardware was used. **Fil
 
 All results are CPU simulations (NumPy/Numba) with an implementation-independent operation count; no p-bit hardware was used. **Files.** Code `code/ts/`, raw results `results/ts/`, plans and result notes written before and after each run `plans/ts/` (Japanese).
 
+Colab (no Google Drive needed): [https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1](https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1) (`colab/ts_colab.ipynb`, built by `colab/build_nb_ts.py`). It clones the repository, reruns two instances and checks that regret and operation counts match the saved runs exactly (under a minute), and recomputes every table of the report from the saved raw results.
+
 ## Computational details
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).
