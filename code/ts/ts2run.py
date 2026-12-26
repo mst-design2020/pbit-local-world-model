@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ts1core import make_grid, dijkstra_path, pair_list, obs_field, ColumnJT
 from ts1methods import map_graphcut, pm_costs
-from ts2core import gibbs_k2, cftp2, sand, sw_sweep2, mean_field2, nb_seed
+from ts2core import gibbs_k2, cftp2, sand, sw_sweep2, mean_field2, nb_seed, gibbs_event
 from ts1run import SNR, prior_h
 
 T_DAYS = int(os.environ.get('TS_T_DAYS', '1000'))
@@ -90,6 +90,14 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
                 if x is None:
                     x = (np.random.random(E) < P_INIT).astype(np.int8); ops[1] += E; ops[2] += E; ops[4] += E
                 gibbs_k2(x, H, J, ptr, idx, order, int(mname[1:]), ops)
+                xs_ = x.copy()
+            elif mname == 'GQ':
+                if x is None:
+                    x = (np.random.random(E) < P_INIT).astype(np.int8); ops[1] += E; ops[2] += E; ops[4] += E
+                    seeds = np.arange(E, dtype=np.int64)
+                else:
+                    seeds = state['last_on']
+                state.setdefault('nupd', []).append(int(gibbs_event(x, H, J, ptr, idx, seeds, ops)))
                 xs_ = x.copy()
             elif mname.startswith('SW') and mname[2:].isdigit():
                 if x is None:
@@ -184,6 +192,7 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
             prev_mask = mask
             regret[t] = float(mu @ mask - mu @ opt)
             on = np.nonzero(mask)[0]
+            state['last_on'] = on.astype(np.int64)
             y = mu[on] + noise[t, on]
             if mname == 'CUCB':
                 state['n'][on] += 1; state['sum'][on] += y
@@ -217,6 +226,8 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
         if Tco:
             rec['Tco_mean'] = float(np.mean(Tco)); rec['Tco_q99'] = float(np.quantile(Tco, 0.99))
             rec['Tco_max'] = int(np.max(Tco))
+        if 'nupd' in state:
+            rec['upd_day_q'] = [float(np.quantile(state['nupd'], q)) for q in (0.5, 0.9, 0.99)]
         if 'ess' in state:
             rec['ess_mean'] = float(np.mean(state['ess']))
         out[mname] = rec
@@ -225,7 +236,7 @@ def run_rep(g, t0, h, J, a, s, xt, rep, methods, jt, S_prior, S_ops):
 
 SMC_V = ['SMC%dk%d' % (M, k) for M in (16, 64, 256) for k in (1, 4, 16)]
 ALL_METHODS = (['OR', 'GR', 'EX', 'EXb0.6', 'EXb1.5', 'PCFTP', 'PSAND'] + ['G%d' % k for k in KS]
-               + ['SW%d' % k for k in KS] + ['PM', 'IND', 'HIND', 'MF'] + SMC_V + ['ENS8', 'ENS32', 'GTS', 'CUCB'])
+               + ['SW%d' % k for k in KS] + ['GQ', 'PM', 'IND', 'HIND', 'MF'] + SMC_V + ['ENS8', 'ENS32', 'GTS', 'CUCB'])
 
 
 def main():

@@ -180,3 +180,48 @@ def mean_field2(q, H, J, ptr, idx, order, ops, tol=1e-6, maxit=1000):
 def nb_seed(s):
     """Seed numba's own generator (np.random.seed from Python does not reach jitted code)."""
     np.random.seed(s)
+
+
+@njit(cache=True)
+def gibbs_event(x, H, J, ptr, idx, seeds, ops):
+    """Event-driven heat-bath Gibbs (TS4 variable-budget variant). The edges whose field changed (seeds) are
+    resampled; every edge that flips puts its not-yet-visited neighbours in the queue. Each edge is resampled at
+    most once per call, so the number of updates per day is set by the chain's own flips, with no threshold."""
+    E = x.shape[0]
+    done = np.zeros(E, dtype=np.bool_)
+    q = np.empty(E, dtype=np.int64)
+    qt = 0
+    for i in range(seeds.shape[0]):
+        e = seeds[i]
+        ops[2] += 1
+        if not done[e]:
+            done[e] = True
+            q[qt] = e
+            qt += 1
+            ops[4] += 1
+    qh = 0
+    while qh < qt:
+        e = q[qh]
+        qh += 1
+        f = H[e]
+        for p in range(ptr[e], ptr[e + 1]):
+            f += J * x[idx[p]]
+        d = ptr[e + 1] - ptr[e]
+        ops[0] += d
+        ops[4] += d + 1
+        ops[3] += 1
+        ops[2] += 1
+        ops[1] += 1
+        new = 1 if np.random.random() < sigmoid(f) else 0
+        if new != x[e]:
+            x[e] = new
+            for p in range(ptr[e], ptr[e + 1]):
+                nb = idx[p]
+                ops[2] += 1
+                ops[4] += 1
+                if not done[nb]:
+                    done[nb] = True
+                    q[qt] = nb
+                    qt += 1
+                    ops[4] += 1
+    return qh
