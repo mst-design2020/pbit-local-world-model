@@ -1,7 +1,8 @@
-import sys; sys.argv=['x','/tmp/ts4_main']; sys.path.insert(0,'/home/user/pbit-local-world-model/code/ts')
+# usage: ts4_descriptive.py RESULTS_DIR (e.g. results/ts/ts4_main)
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json,glob,collections,numpy as np
 from analyze_ts2 import tint
-D='/tmp/ts4_main'; data=collections.defaultdict(dict)
+D=sys.argv[1]; data=collections.defaultdict(dict)
 for f in glob.glob(D+'/n*_J*_i*.json'):
     d=json.load(open(f)); reps=list(d['reps'].values())
     data['%s_J%g'%(d['snr'],d['J'])].setdefault(d['inst'],{}).update({m:[r[m]['R'] for r in reps] for m in reps[0]})
