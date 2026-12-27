@@ -1,7 +1,10 @@
 # Thompson sampling with Ising-type posteriors on a road network: exact and approximate p-bit-compatible samplers under equal operation budgets
 
-Masaya Kato (independent researcher, M.S.T. Design, Saiki, Oita, Japan)
-Technical note, December 2026. Code, plans and raw results: `code/ts/`, `plans/ts/`, `results/ts/` in https://github.com/mst-design2020/pbit-local-world-model (MIT License).
+Masaya Kato (independent researcher, M.S.T. Design, Saiki, Oita, Japan; ORCID 0009-0001-6803-654X)
+
+Technical report, December 2026
+
+Code, plans and raw results: `code/ts/`, `plans/ts/`, `results/ts/` in https://github.com/mst-design2020/pbit-local-world-model (MIT License).
 
 The experiments, analysis and drafting were carried out with the assistance of an AI system (Claude, Anthropic); the author chose the questions and directions and is responsible for the content.
 
