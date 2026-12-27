@@ -1,0 +1,13 @@
+{
+ "C1_tv_predict_vs_mc": 0.0018009017386130014,
+ "C1_tv_mc_noise_floor_est": 0.05059644256269407,
+ "C1_prior_invariant_tv": 1.798660699209114e-16,
+ "C2_rho0_WG128_tvpi": 1.3526331135722677e-15,
+ "C2_rho0_WG16_tvpi": 1.3613624643715802e-15,
+ "C3_J0_WG128_tvpi": 3.762040564072883e-14,
+ "C3_J0_FF_tv": 5.3900394624351445e-11,
+ "C3_J0_WGg128_tvpi_(expected_nonzero)": 0.19725663323423656,
+ "C4_ff_rk4_8_vs_16_maxdiff": 1.7124734963402943e-10,
+ "C5_tv_sweeplaw_vs_mc": 0.03363880514974717,
+ "C5_tv_mc_noise_floor_est": 0.07155417527999328
+}
