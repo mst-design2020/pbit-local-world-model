@@ -143,6 +143,48 @@ def gibbs_outcomes(x0, cnt, tm, bo, r, s0, tend, obs_t, cum, h, J, ptr, idx, ops
 
 
 @njit(cache=True)
+def gibbs_x0(x0, cnt, tm, bo, r, s0, tend, obs_t, cum, h, J, ptr, idx, ops):
+    """(c) Gibbs sweep over the window-start state of particle r. Valid only while the window starts at
+    time 0, where x(0) has the known stationary Ising prior: p(x0_e | rest) = prior conditional
+    x neighbours' event outcomes before e's first event x observations of e before its first event."""
+    E = x0.shape[1]
+    nobs = obs_t.shape[0]
+    for e in range(E):
+        tk = s0
+        tn = tm[r, e, 0] if cnt[r, e] > 0 else tend + 1.0
+        lp = np.zeros(2)
+        f = h[e] + J * _nsum(x0, cnt, tm, bo, r, e, tk, ptr, idx, -1, ops)
+        pe = _sig(f)
+        lp[1] += np.log(pe + 1e-300); lp[0] += np.log(1.0 - pe + 1e-300)
+        ops[0] += ptr[e + 1] - ptr[e]; ops[3] += 1
+        for q in range(ptr[e], ptr[e + 1]):
+            g = idx[q]
+            for j in range(cnt[r, g]):
+                tj = tm[r, g, j]
+                if tj <= tk:
+                    continue
+                if tj >= tn:
+                    break
+                base = h[g] + J * _nsum(x0, cnt, tm, bo, r, g, tj, ptr, idx, e, ops)
+                bg = bo[r, g, j]
+                for b in range(2):
+                    pg = _sig(base + J * b)
+                    lp[b] += np.log((pg if bg == 1 else 1.0 - pg) + 1e-300)
+                ops[0] += ptr[g + 1] - ptr[g]; ops[3] += 2
+        if nobs > 0:
+            first = obs_t[0]
+            i0 = int(np.ceil(tk - first))
+            i1 = int(np.ceil(tn - first))
+            i0 = min(max(i0, 0), nobs); i1 = min(max(i1, 0), nobs)
+            lp[1] += cum[i1, e] - cum[i0, e]
+            ops[0] += 1
+        m = max(lp[0], lp[1])
+        p1 = np.exp(lp[1] - m) / (np.exp(lp[0] - m) + np.exp(lp[1] - m))
+        x0[r, e] = 1 if np.random.random() < p1 else 0
+        ops[1] += 1
+
+
+@njit(cache=True)
 def refresh_times(x0, cnt, tm, bo, r, s0, tend, rho, h, J, ptr, idx, C, ops):
     """(b) Rao-Teh: for each edge, keep real flips, redraw virtual events by thinning.
     Edges are processed one at a time (each step is an exact conditional update given the rest)."""
@@ -216,7 +258,10 @@ def advance_window(x0, cnt, tm, bo, newstart):
 class PFX:
     """usage per day t: (t>0) predict(); X = states(); ... update(on, dH, rng) after observing."""
 
-    def __init__(self, R, L, M, rho, h, J, g, X0, C=None):
+    def __init__(self, R, L, M, rho, h, J, g, X0, C=None, x0_prior=True):
+        """x0_prior: X0 are draws from the stationary prior, so the window-start state may be moved by
+        Gibbs (move c) while the window still starts at time 0."""
+        self.x0_prior = x0_prior
         self.R, self.L, self.M, self.rho, self.J = R, L, M, rho, J
         self.E = g['E']
         self.h = np.full(self.E, h) if np.ndim(h) == 0 else np.asarray(h, float)
@@ -268,6 +313,9 @@ class PFX:
                                                self.h, self.J, self.ptr, self.idx, self.C, self.ops)
                     gibbs_outcomes(self.x0, self.cnt, self.tm, self.bo, r, self.s0, self.t, self.obs_t, cum,
                                    self.h, self.J, self.ptr, self.idx, self.ops)
+                    if self.s0 == 0.0 and self.x0_prior:
+                        gibbs_x0(self.x0, self.cnt, self.tm, self.bo, r, self.s0, self.t, self.obs_t, cum,
+                                 self.h, self.J, self.ptr, self.idx, self.ops)
         if self.over:
             raise RuntimeError('PFX event capacity overflow (C=%d)' % self.C)
         Xa = self.states()
