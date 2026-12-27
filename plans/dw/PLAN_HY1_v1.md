@@ -24,3 +24,10 @@ Measures vs the exact predictive: TV, marginal and pair errors, Brier; no-eviden
 
 ## Caveat added to stage 2
 FF drifts from the prior without data; stage 2 compared against this published form as implemented. A calibrated FF (fields chosen so that FF's own stationary point equals q) is a stronger comparator; it is added to step 1 as FF-cal (descriptive).
+
+## Step 0 results and choices (2026-12-28 06:40 JST, before any 8x8 HY run)
+- Law-level 3x3 (results/dw/hy0, 2 J × 5 ρ × 4 instances, T=300): all anchored mechanisms pass the no-evidence drift test (0.000); unanchored SA drifts by 0.055 and SA-mf by 0.171 (as the review predicted). TV vs exact (J=1.2, ρ=0.003/0.01/0.03/0.1/0.3): REF 0.082/0.159/0.161/0.169/0.166; SAa 0.065/0.115/0.128/0.136/0.132; LR (linear response) 0.063/0.098/0.103/0.111/0.094; PROJa 0.066/0.102/0.113/0.099/0.079; SIM 0.065/0.100/0.107/0.092/0.068.
+- Rule deviation, stated openly: the plan said "lowest TV goes to step 1". SIM and PROJa need the exact belief law or covariance, which exists only by enumeration; their chain versions would add sampling noise not measured here. LR is the best mechanism that needs only marginals, so LR is taken to step 1; the cheap arm is LR with the mean-field closure (LRmf), not SA-mf-anchored, so that both arms share one mechanism.
+- Chain-level 3x3 (results/dw/hy0b, 16 sweeps): with posterior marginals from the pre-evidence RB marginals updated on the observed edges (no extra sweeps), marginal error vs exact is 15–25% lower than WG16 (REF) at every ρ for both LR and LRmf; using 2 extra post-evidence sweeps instead is worse (noise). Chosen: HY16 = LR with diagonal-updated posterior marginals; HYmf16 = LRmf, same.
+- Cost (8x8): HY16 ≈ 29× WG16's counted operations (the exact closure), HYmf16 ≈ 1.9×. Cost-matched WG arms: WGm464 (for HY16) and WGm32 (for HYmf16).
+- Selection instances 1001–1008, evaluation 1101–(1100+N), 16x16 replication 1201–.

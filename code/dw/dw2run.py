@@ -10,10 +10,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dw1core import (make_grid, dijkstra_path, obs_field, SNR, make_world, predict_field_refresh, gibbs_k2,
                      nb_seed)
 from pfx import PFX
+from hyfield import HyPredictor, _logit, _sig
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
 Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
+CHAIN_KINDS = ('WG', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
 LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
 ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
 ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
@@ -75,15 +77,17 @@ class FF2:
     """Vectorised factored filter (same equations as dw1core.FactoredFilter; RK4, 8 steps/day)."""
 
     def __init__(self, g, h, J, q0, meanfield=False, nsteps=8):
+        """h: scalar prior field, or a per-edge vector (calibrated FF)."""
         E, ptr, idx = g['E'], g['ptr'], g['idx']
-        self.E, self.h, self.J, self.meanfield, self.nsteps = E, h, J, meanfield, nsteps
+        hv = np.full(E, float(h)) if np.ndim(h) == 0 else np.asarray(h, float)
+        self.E, self.h, self.J, self.meanfield, self.nsteps = E, hv, J, meanfield, nsteps
         deg = np.diff(ptr)
         self.groups = []
         for d in np.unique(deg):
             es = np.nonzero(deg == d)[0]
             nbr = np.array([idx[ptr[e]:ptr[e + 1]] for e in es])
             cfg = ((np.arange(2 ** d)[:, None] >> np.arange(d)) & 1).astype(np.float64)
-            sig = 1.0 / (1.0 + np.exp(-(h + J * cfg.sum(1))))
+            sig = 1.0 / (1.0 + np.exp(-(hv[es][:, None] + J * cfg.sum(1)[None, :])))   # (n_e, 2^d)
             self.groups.append((es, nbr, cfg, sig))
         self.p = q0.copy()
         self.ops = np.zeros(5, np.int64)
@@ -93,11 +97,11 @@ class FF2:
         for es, nbr, cfg, sig in self.groups:
             pn = p[nbr]                                   # (n_e, d)
             if self.meanfield:
-                out[es] = 1.0 / (1.0 + np.exp(-(self.h + self.J * pn.sum(1))))
+                out[es] = 1.0 / (1.0 + np.exp(-(self.h[es] + self.J * pn.sum(1))))
                 self.ops[0] += pn.size; self.ops[3] += len(es)
             else:
                 w = np.prod(np.where(cfg[None, :, :] > 0, pn[:, None, :], 1 - pn[:, None, :]), axis=2)
-                out[es] = w @ sig
+                out[es] = (w * sig).sum(1)
                 self.ops[0] += len(es) * cfg.shape[0] * (cfg.shape[1] + 1)
         return out
 
@@ -122,10 +126,22 @@ class FF2:
         self.ops[3] += len(on); self.ops[0] += 3 * len(on)
 
 
+def calibrated_h(g, J, q, meanfield=False):
+    """Per-edge fields with phi_e(q; h_e) = q_e: the factored closure is then stationary at the Ising
+    prior marginals (bisection; phi_e increases with h_e)."""
+    lo = np.full(g['E'], -30.0); hi = np.full(g['E'], 30.0)
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        f = FF2(g, mid, J, q, meanfield=meanfield).phi(q)
+        up = f > q
+        hi = np.where(up, mid, hi); lo = np.where(up, lo, mid)
+    return 0.5 * (lo + hi)
+
+
 def split_name(m):
     greedy = m.endswith('g')
     base = m[:-1] if greedy else m
-    for pre in ('WGind', 'WGg', 'WG', 'CG', 'PFX', 'FFmf', 'FF'):
+    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
         if base.startswith(pre):
             rest = base[len(pre):]
             return pre, (int(rest) if rest else None), greedy
@@ -170,21 +186,29 @@ def run(n, J, snr, rho, inst, methods, T):
         for t in range(T):
             rng = np.random.RandomState([3, inst, t])
             nb_seed(int(np.random.RandomState([4, inst, t]).randint(2 ** 31 - 1)))
-            if kind in ('FF', 'FFmf'):
+            if kind in ('FF', 'FFmf', 'FFcal', 'FFmfcal'):
                 if t == 0:
-                    st['ff'] = FF2(g, h, J, q, meanfield=(kind == 'FFmf'))
+                    mf = kind in ('FFmf', 'FFmfcal')
+                    hh = calibrated_h(g, J, q, mf) if kind.endswith('cal') else h
+                    st['ff'] = FF2(g, hh, J, q, meanfield=mf)
                 else:
                     st['ff'].predict(rho)
                 mhat = st['ff'].p.copy()
                 xsmp = (rng.random_sample(E) < mhat).astype(np.int8)
                 ops[1] += E
-            elif kind in ('WG', 'WGg', 'WGind', 'CG'):
+            elif kind in CHAIN_KINDS:
                 if t == 0:
                     st['D'] = np.zeros(E)
                     st['x'] = (rng.random_sample(E) < q).astype(np.int8)
                     ops[1] += E
+                    if kind.startswith('HY'):
+                        st['hp'] = HyPredictor(lambda m0, mf: FF2(g, h, J, m0, meanfield=mf), q, J, A, rho)
+                        st['hpkind'] = 'LRmf' if kind.startswith('HYmf') else 'LR'
+                        st['mpost'] = q.copy()
                 else:
-                    if kind == 'WGg':
+                    if kind.startswith('HY'):
+                        st['D'] = st['hp'].predict(st['hpkind'], st['D'], st['mpost'])
+                    elif kind == 'WGg':
                         st['D'] = gam * st['D']; ops[3] += E
                     else:
                         st['D'] = predict_field_refresh(st['D'], q, gam)
@@ -199,7 +223,7 @@ def run(n, J, snr, rho, inst, methods, T):
                     rb += 1.0 / (1.0 + np.exp(-np.clip(Hf + J * (A @ st['x']), -500, 500)))
                     ops[3] += E; ops[0] += int(A.sum())
                 mhat = rb / k
-                if kind == 'WGind':
+                if kind in ('WGind', 'HYind', 'HYmfind'):
                     xsmp = (rng.random_sample(E) < mhat).astype(np.int8)
                 else:
                     xsmp = st['x'].copy()
@@ -230,14 +254,19 @@ def run(n, J, snr, rho, inst, methods, T):
             nobs += len(on)
             y = mus[t, on] + noise[t, on]
             dH = obs_field(y, t0[on], a, s)
-            if kind in ('FF', 'FFmf'):
+            if kind in ('FF', 'FFmf', 'FFcal', 'FFmfcal'):
                 st['ff'].update(on, dH)
-            elif kind in ('WG', 'WGg', 'WGind', 'CG'):
+            elif kind in CHAIN_KINDS:
                 st['D'] = st['D'].copy(); st['D'][on] += dH; ops[0] += len(on)
+                if kind.startswith('HY'):           # posterior marginals: RB marginals, observed edges updated
+                    mp = mhat.copy(); mp[on] = _sig(_logit(mhat[on]) + dH); st['mpost'] = mp
+                    ops[0] += 3 * len(on)
             elif kind == 'PFX':
                 st['pf'].update(on, dH, rng)
-        if kind in ('FF', 'FFmf'):
+        if kind in ('FF', 'FFmf', 'FFcal', 'FFmfcal'):
             ops = st['ff'].ops + ops
+        if kind.startswith('HY'):
+            ops = st['hp'].ops + ops
         if kind == 'PFX':
             ops = st['pf'].ops + ops
         rec = dict(Rmean=float(regret.mean()), R2=float(regret[T // 2:].mean()), brier=float(brier.mean()),
