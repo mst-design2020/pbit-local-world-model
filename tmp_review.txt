@@ -1,0 +1,278 @@
+個人の研究者（日本、無所属、p-bitやエネルギーベースモデルの個人研究）が、自分の研究を見つけてもらいやすくするための3つの文書の案です。公開前に厳しく点検してください。
+
+点検してほしいこと：
+(1) 事実の誤り・言い過ぎ（実験の数字は技術報告 https://github.com/mst-design2020/pbit-local-world-model/blob/main/report/ts/report.pdf と同じはず）
+(2) 研究者から見て不自然な用語・言い回し（日本語・英語とも、研究者が普通に使う言葉か）
+(3) GitHub の Topics・説明文として適切か、Google Scholar の掲載基準（https://scholar.google.com/intl/en/scholar/inclusion.html）に合っているか、meta タグに誤りはないか
+(4) Qiita の記事として：コードの正しさ（特に事後分布の外場の更新式と熱浴法の更新）、Qiitaの読者に役立つか、宣伝に見えないか
+最後に、文書ごとに ready / minor / major の判定を付けてください。
+
+===== A. GitHub の説明と Topics の案 =====
+# GitHub の説明（About）と Topics の案（12-27）
+
+## pbit-local-world-model
+今の説明（最初の迷路のまま）：
+A p-bit (Boltzmann) local world model: learns a sliding-ball maze from a 3x3 view in 8x8 rooms, plans without retraining in 16x16 and 32x32 rooms, compared fairly with MLPs (a tie). NumPy only.
+
+新しい説明（案）：
+Reproducible CPU experiments with stochastic binary networks of the kind used in p-bit hardware, simulated in software (Gibbs sampling): learning and planning in gridworlds, Gibbs sampling for congestion games, and Thompson sampling with Ising-type posteriors. Negative results included; three technical reports.
+
+今の Topics：boltzmann-machine, energy-based-model, numpy, p-bit, planning, world-model
+足す Topics（案）：probabilistic-computing, ising-model, gibbs-sampling, mcmc, thompson-sampling, restricted-boltzmann-machine, gridworld, python, numba
+（足したあと15個。GitHub の上限は20個）
+
+README：題名の下（DOIバッジの下）に、構成図 figures/akane_architecture_en.png（日本語版は _ja）を1枚置く。今は53行目まで図がない。構想の全体が実装済みに見えないよう、今の53行目と同じ説明「AKANE Architecture system diagram (concept). The part tested here is outlined in red.」を図の直下に文字でも付ける。本文は変えない。
+
+## akane-e2-experiments
+説明・Topics（12個）とも今の中身に合っているので変えない。
+
+===== B. HP（研究ページ）担当に渡す、Google Scholar 用のページを作る指示文（要旨の本文は省略） =====
+研究ページ（https://mst-design.jp/research/）に、英語の技術報告3本を Google Scholar（研究者が論文を探す検索）に拾ってもらうための「報告ごとのページ」を作ってください。Google Scholar の掲載の決まり（https://scholar.google.com/intl/ja/scholar/inclusion.html）に合わせた形です。公開する前に、作ったページを見せてください。
+
+決まりの要点（なぜこの形にするか）
+・1本の報告に1つのURL（1ページに複数の報告を載せると拾われない）。
+・ページの<head>に citation_ で始まる meta タグ（題名・著者・日付・PDFの場所）を入れる。
+・英語の要旨（abstract）全文を、ログインやクリックなしでページに表示する。
+・PDFは、そのページと同じフォルダに置き、ページからリンクする（掲載基準で勧められている形）。
+・Zenodo にも同じ報告がある2本は、DOI をページに書き、citation_doi も入れる（同じ報告として扱ってもらいやすくするため）。
+・トップページから10回以内のリンクでたどれる（研究ページからリンクすればよい）。robots.txt で止めない。
+・載るまでには数週間かかります。
+
+作るもの（3ページ）
+
+━━━━━━━━━━━━━━━━━━━━
+1. Adaptive stopping for replanning with a p-bit-inspired stochastic binary network in a changing gridworld: held-out evaluation and an operation-count comparison with standard MDP planners
+
+・ページのURL：https://mst-design.jp/research/papers/fu7-adaptive-stopping/
+・PDF：https://mst-design.jp/research/papers/fu7-adaptive-stopping/fu7-adaptive-stopping.pdf（PDFは次からダウンロードして、このファイル名で置いてください：https://github.com/mst-design2020/pbit-local-world-model/raw/main/report/report.pdf ）
+・<head> に入れる meta タグ（このまま）：
+<meta name="citation_title" content="Adaptive stopping for replanning with a p-bit-inspired stochastic binary network in a changing gridworld: held-out evaluation and an operation-count comparison with standard MDP planners">
+<meta name="citation_author" content="Kato, Masaya">
+<meta name="citation_publication_date" content="2026/12/24">
+<meta name="citation_language" content="en">
+<meta name="citation_pdf_url" content="https://mst-design.jp/research/papers/fu7-adaptive-stopping/fu7-adaptive-stopping.pdf">
+<meta name="citation_abstract_html_url" content="https://mst-design.jp/research/papers/fu7-adaptive-stopping/">
+<meta name="citation_doi" content="10.5281/zenodo.25604251">
+・ページの<title>：Adaptive stopping for replanning with a p-bit-inspired stochastic binary network in a changing gridworld: held-out evaluation and an operation-count comparison with standard MDP planners
+・ページの本文（英語のまま、この順で）：
+  見出し（h1）：Adaptive stopping for replanning with a p-bit-inspired stochastic binary network in a changing gridworld: held-out evaluation and an operation-count comparison with standard MDP planners
+  著者：Masaya Kato (independent researcher, ORCID 0009-0001-6803-654X)
+  Technical report, 2026-12-24. Software simulations on a CPU; no p-bit hardware was used.
+  見出し（h2）：Abstract
+  要旨（段落ごとに <p>）：
+  （技術報告のAbstractをそのまま貼る。省略）
+  リンク：PDF（fu7-adaptive-stopping.pdf）／DOI: https://doi.org/10.5281/zenodo.25604251（Zenodo）／Code and data: https://github.com/mst-design2020/pbit-local-world-model
+
+━━━━━━━━━━━━━━━━━━━━
+2. Sampling and learning with the Gibbs distribution of a finite-population congestion game, with a preliminary decision-screening experiment: a small-scale computational study
+
+・ページのURL：https://mst-design.jp/research/papers/congestion-game-gibbs/
+・PDF：https://mst-design.jp/research/papers/congestion-game-gibbs/congestion-game-gibbs.pdf（PDFは次からダウンロードして、このファイル名で置いてください：https://github.com/mst-design2020/pbit-local-world-model/raw/main/report/crowd/report.pdf ）
+・<head> に入れる meta タグ（このまま）：
+<meta name="citation_title" content="Sampling and learning with the Gibbs distribution of a finite-population congestion game, with a preliminary decision-screening experiment: a small-scale computational study">
+<meta name="citation_author" content="Kato, Masaya">
+<meta name="citation_publication_date" content="2026/12/25">
+<meta name="citation_language" content="en">
+<meta name="citation_pdf_url" content="https://mst-design.jp/research/papers/congestion-game-gibbs/congestion-game-gibbs.pdf">
+<meta name="citation_abstract_html_url" content="https://mst-design.jp/research/papers/congestion-game-gibbs/">
+<meta name="citation_doi" content="10.5281/zenodo.25618758">
+・ページの<title>：Sampling and learning with the Gibbs distribution of a finite-population congestion game, with a preliminary decision-screening experiment: a small-scale computational study
+・ページの本文（英語のまま、この順で）：
+  見出し（h1）：Sampling and learning with the Gibbs distribution of a finite-population congestion game, with a preliminary decision-screening experiment: a small-scale computational study
+  著者：Masaya Kato (independent researcher, ORCID 0009-0001-6803-654X)
+  Technical report, 2026-12-25. Software simulations on a CPU; no p-bit hardware was used.
+  見出し（h2）：Abstract
+  要旨（段落ごとに <p>）：
+  （技術報告のAbstractをそのまま貼る。省略）
+  リンク：PDF（congestion-game-gibbs.pdf）／DOI: https://doi.org/10.5281/zenodo.25618758（Zenodo）／Code and data: https://github.com/mst-design2020/pbit-local-world-model
+
+━━━━━━━━━━━━━━━━━━━━
+3. Thompson sampling with Ising-type posteriors on a road network: exact and approximate p-bit-compatible samplers under equal operation budgets
+
+・ページのURL：https://mst-design.jp/research/papers/thompson-sampling-ising/
+・PDF：https://mst-design.jp/research/papers/thompson-sampling-ising/thompson-sampling-ising.pdf（PDFは次からダウンロードして、このファイル名で置いてください：https://github.com/mst-design2020/pbit-local-world-model/raw/main/report/ts/report.pdf ）
+・<head> に入れる meta タグ（このまま）：
+<meta name="citation_title" content="Thompson sampling with Ising-type posteriors on a road network: exact and approximate p-bit-compatible samplers under equal operation budgets">
+<meta name="citation_author" content="Kato, Masaya">
+<meta name="citation_publication_date" content="2026/12/26">
+<meta name="citation_language" content="en">
+<meta name="citation_pdf_url" content="https://mst-design.jp/research/papers/thompson-sampling-ising/thompson-sampling-ising.pdf">
+<meta name="citation_abstract_html_url" content="https://mst-design.jp/research/papers/thompson-sampling-ising/">
+・ページの<title>：Thompson sampling with Ising-type posteriors on a road network: exact and approximate p-bit-compatible samplers under equal operation budgets
+・ページの本文（英語のまま、この順で）：
+  見出し（h1）：Thompson sampling with Ising-type posteriors on a road network: exact and approximate p-bit-compatible samplers under equal operation budgets
+  著者：Masaya Kato (independent researcher, ORCID 0009-0001-6803-654X)
+  Technical report, 2026-12-26. Software simulations on a CPU; no p-bit hardware was used.
+  見出し（h2）：Abstract
+  要旨（段落ごとに <p>）：
+  （技術報告のAbstractをそのまま貼る。省略）
+  リンク：PDF（thompson-sampling-ising.pdf）／Code and data: https://github.com/mst-design2020/pbit-local-world-model
+
+━━━━━━━━━━━━━━━━━━━━
+研究ページの側
+・研究ページの迷路の実験の欄の「技術報告」に、上の3ページへのリンクを足してください（今あるGitHub・Zenodoへのリンクはそのまま残してください）。日本語の説明は「英語の技術報告のページ」で十分です。
+・3ページの言葉は英語のままにして、日本語に訳したり言い換えたりしないでください。
+・サイト全体のメニューやデザインは今のものに合わせてかまいません。ただし、要旨はページを開いてすぐ読めるようにしてください（折りたたみやクリックで開く形にしない）。
+・robots.txt や noindex で、これらのページとPDFを止めないでください。
+・公開したら、3つのページのURLを教えてください。
+
+===== C. Qiita の記事の原稿 =====
+# Qiita 原稿 v2（12-27）
+
+# 題（案）
+NumPyで書く、イジング型の事後分布からのトンプソンサンプリング：前日の状態から続けるギブスサンプリングで道を選ぶ
+
+# タグ（案）
+Python, NumPy, MCMC, 機械学習, バンディット
+
+---
+
+混雑が互いに相関している道路で、毎日1本の経路を選び、通った区間の所要時間だけが分かる、という問題を考えます。混雑を二値の変数で表し、事前分布をイジングモデルにすると、観測のあとの事後分布もイジングモデルのままです。そこで、事後分布からサンプルを1つ引き、そのサンプルで最短の経路を選ぶ「トンプソンサンプリング」（Russo ほか 2018）を、熱浴法のギブスサンプリングで動かせます。
+
+この記事では、その最小の実装を NumPy だけで示します（約90行）。後半で、同じ問題をもっと大きく比べた実験の結果を短くまとめます。
+
+## 問題の形
+
+- n×n の格子の各辺 $e$ を道路の区間とし、混雑 $x_e \in \{0,1\}$ を持たせます。出発地は左上、目的地は右下です。
+- 事前分布は、辺どうしが頂点を共有すればつながる「線グラフ」の上の強磁性イジングモデルです。
+
+$$
+p(x) \propto \exp\Big(\sum_e h\,x_e + J \sum_{(e,f)} x_e x_f\Big)
+$$
+
+- 観測：通った辺だけ $y_e = t^0_e(1 + a\,x_e) + \varepsilon,\ \varepsilon \sim N(0, \sigma^2)$。
+- $x_e=1$ のときと $x_e=0$ のときの対数尤度の差を、その辺の外場 $H_e$（初期値は $h$）に足すだけで事後分布になります。
+
+$$
+H_e \leftarrow H_e + \frac{(y_e - t^0_e)^2 - (y_e - t^0_e(1+a))^2}{2\sigma^2}
+$$
+
+## 実装の要点
+
+- **熱浴法のギブス更新**：変数 $e$ を、確率 $\sigma(H_e + J\sum_{f \sim e} x_f)$ で1にします（$\sigma$ はシグモイド関数）。
+- **彩色ギブスサンプリング（chromatic Gibbs sampling）**：線グラフを貪欲法で彩色すると、同じ色の変数は互いに隣接しないので、まとめて更新できます（Gonzalez ほか 2011）。1スイープは「全部の色を1回ずつ」です。
+- **ウォームスタート**：毎日、前日の状態から k スイープだけ回して、その状態をその日のサンプルとして使います。世界が変わらない設定なので、前日の事後分布と今日の事後分布は近く、少ないスイープで済むことを期待しています。ただし k スイープでは連鎖が十分に混ざらないので、これは事後分布からの近似的なサンプルで、日ごとのサンプルは互いに相関します（結合が強いと、混ざるのに数百スイープ以上かかることがあります）。
+
+```python
+import numpy as np
+import heapq
+
+def grid_edges(n):
+    """n×n 格子の辺（頂点の組）の一覧"""
+    E = []
+    for i in range(n):
+        for j in range(n):
+            v = i * n + j
+            if j + 1 < n: E.append((v, v + 1))
+            if i + 1 < n: E.append((v, v + n))
+    return E
+
+def line_graph(E):
+    """辺どうしが頂点を共有すれば隣接（線グラフ）"""
+    by_v = {}
+    for k, (a, b) in enumerate(E):
+        by_v.setdefault(a, []).append(k); by_v.setdefault(b, []).append(k)
+    nb = [set() for _ in E]
+    for ks in by_v.values():
+        for k in ks:
+            nb[k].update(x for x in ks if x != k)
+    return [sorted(s) for s in nb]
+
+def greedy_coloring(nb):
+    """同じ色の変数は互いに隣接しないので、同時に更新できる"""
+    color = -np.ones(len(nb), int)
+    for k in range(len(nb)):
+        used = {color[m] for m in nb[k]}
+        c = 0
+        while c in used: c += 1
+        color[k] = c
+    return [np.flatnonzero(color == c) for c in range(color.max() + 1)]
+
+def gibbs_sweeps(x, H, J, nb, classes, k, rng):
+    """{0,1} イジング p(x) ∝ exp(Σ H_e x_e + J Σ x_e x_f) の熱浴法ギブス。k スイープ"""
+    for _ in range(k):
+        for cls in classes:
+            field = H[cls] + J * np.array([x[nb[e]].sum() for e in cls])
+            x[cls] = (rng.random(len(cls)) < 1.0 / (1.0 + np.exp(-field))).astype(np.int8)
+    return x
+
+def shortest_path(n, E, w):
+    """左上から右下までのダイクストラ。通った辺の番号を返す"""
+    adj = {}
+    for k, (a, b) in enumerate(E):
+        adj.setdefault(a, []).append((b, k)); adj.setdefault(b, []).append((a, k))
+    s, g = 0, n * n - 1
+    dist, prev, pq = {s: 0.0}, {}, [(0.0, s)]
+    while pq:
+        d, v = heapq.heappop(pq)
+        if v == g: break
+        if d > dist[v]: continue
+        for u, k in adj[v]:
+            nd = d + w[k]
+            if nd < dist.get(u, np.inf):
+                dist[u], prev[u] = nd, (v, k); heapq.heappush(pq, (nd, u))
+    path, v = [], g
+    while v != s:
+        v, k = prev[v]; path.append(k)
+    return path
+
+def run(n=8, J=1.0, h=-2.0, a=0.5, sigma=1.0, T=300, k=16, seed=0):
+    rng = np.random.default_rng(seed)
+    E = grid_edges(n); nb = line_graph(E); classes = greedy_coloring(nb)
+    m = len(E)
+    # 真の混雑を事前分布から1つ引く（長いギブス連鎖で近似）
+    x_true = gibbs_sweeps(np.zeros(m, np.int8), np.full(m, h), J, nb, classes, 500, rng)
+    t0 = rng.uniform(1, 2, m)
+    true_time = t0 * (1 + a * x_true)
+    best = true_time[shortest_path(n, E, true_time)].sum()
+    H = np.full(m, h)            # 事後分布の外場（観測で足されていく）
+    x = np.zeros(m, np.int8)     # 前日の状態から続ける（ウォームスタート）
+    regret = 0.0
+    for t in range(T):
+        x = gibbs_sweeps(x, H, J, nb, classes, k, rng)   # 事後分布から1つ引く
+        path = shortest_path(n, E, t0 * (1 + a * x))     # その世界で最短の経路
+        regret += true_time[path].sum() - best
+        y = true_time[path] + rng.normal(0, sigma, len(path))
+        # 観測 y ~ N(t0(1+a x), σ²) の対数尤度比を、通った辺の外場に足す
+        H[path] += ((y - t0[path]) ** 2 - (y - t0[path] * (1 + a)) ** 2) / (2 * sigma ** 2)
+    return regret
+
+if __name__ == "__main__":
+    for k in (1, 4, 16):
+        r = [run(k=k, seed=s) for s in range(5)]
+        print(f"k={k:2d}  平均リグレット {np.mean(r):7.1f}")
+```
+
+手元（CPU 1コア）で約14秒でした。出力の一例です。
+
+```
+k= 1  平均リグレット   128.9
+k= 4  平均リグレット   106.6
+k=16  平均リグレット   100.3
+```
+
+これは8×8・300日・乱数シード5つだけの例で、スイープ数による違いを示すためのものです。この数字から手法の優劣は言えません。また、この例では外場 $h$ を較正せずに置き、真の混雑も長いギブス連鎖で近似的に引いています。
+
+## 大きく比べた実験の結果（まとめ）
+
+同じ形の問題（16×16 までの格子、300〜1000日、インスタンス数十〜96個）で、サンプラーを比べた実験をしました。演算（積和・乱数・比較・exp/log・メモリの読み書き）を数えて、同じ演算数で比べています。演算数は実装によらない会計上の代理量で、実行時間やエネルギーを測ったものではありません。
+
+- 相関をモデルに入れると、16×16・結合が強い条件で、独立モデル（較正した階層型の独立モデルを含む）の0.45〜0.70倍のリグレットでした。ただし事前に決めた判定基準を満たしたのは4条件中2つでした。
+- 単調 coupling from the past（Propp & Wilson 1996）による厳密サンプリングは、同じ演算数のもとでは、安い近似（少ない粒子の SMC、平均場近似など）よりリグレットが小さくなりませんでした（探索的な比較）。事後分布の正確さと決定の良さは別のもの、という指摘（Phan ほか 2019）と合っています。
+- 1日16スイープのウォームスタートのギブス連鎖は、16×16・J = 1.2 の条件で、演算数が同じかそれ以下の手法から選んだ比較相手（4スイープの Swendsen–Wang）より良く、新しいインスタンスでの事前に決めた確認的検定も通りました（この1条件だけです）。
+- 1日1スイープでは足りませんでした（判定基準を満たさず）。
+
+すべて CPU 上のシミュレーションで、p-bit などのハードウェアは使っていません。
+
+詳しい記事、技術報告、コード：
+- Zenn：https://zenn.dev/mst_design2020/articles/554a26a9959920
+- 技術報告（英語、PDF）：https://github.com/mst-design2020/pbit-local-world-model/blob/main/report/ts/report.pdf
+- GitHub：https://github.com/mst-design2020/pbit-local-world-model
+
+## 参考文献
+
+- Russo, D. et al. (2018). A tutorial on Thompson sampling. *Foundations and Trends in Machine Learning* 11(1).
+- Propp, J. G., & Wilson, D. B. (1996). Exact sampling with coupled Markov chains and applications to statistical mechanics. *Random Structures & Algorithms* 9(1–2).
+- Swendsen, R. H., & Wang, J.-S. (1987). Nonuniversal critical dynamics in Monte Carlo simulations. *Physical Review Letters* 58.
+- Gonzalez, J., Low, Y., Gretton, A., & Guestrin, C. (2011). Parallel Gibbs sampling: From colored fields to thin junction trees. *AISTATS*.
+- Phan, M., Abbasi-Yadkori, Y., & Domke, J. (2019). Thompson sampling and approximate inference. *NeurIPS*.
