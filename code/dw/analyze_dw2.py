@@ -6,7 +6,7 @@ import numpy as np
 from scipy import stats
 D = sys.argv[1]; mode = sys.argv[2] if len(sys.argv) > 2 else 'sel'
 R = collections.defaultdict(dict)
-for f in glob.glob(os.path.join(D, '*.json')):
+for f in glob.glob(os.path.join(D, 'base_*.json')) + glob.glob(os.path.join(D, 'pfx_*.json')):
     d = json.load(open(f))
     for m, r in d['methods'].items():
         R[(d['rho'], m)][d['inst']] = r

@@ -5,7 +5,7 @@ import json, glob, os, sys, collections
 import numpy as np
 D = sys.argv[1]
 R = collections.defaultdict(dict)
-for f in glob.glob(os.path.join(D, '*.json')):
+for f in glob.glob(os.path.join(D, 'base_*.json')) + glob.glob(os.path.join(D, 'pfx_*.json')):
     d = json.load(open(f))
     for m, r in d['methods'].items():
         R[(d['rho'], m)][d['inst']] = r['Rmean']
