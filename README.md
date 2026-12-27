@@ -4,6 +4,10 @@
 
 English | [日本語](README_ja.md)
 
+![AKANE Architecture system diagram (concept). The part tested here is outlined in red.](figures/akane_architecture_en.png)
+
+*AKANE Architecture system diagram (concept). The part tested here is outlined in red.*
+
 **Summary:** a small, fully reproducible experiment (NumPy only, CPU). A p-bit-style conditional restricted Boltzmann machine (conditional RBM, Gibbs sampling simulated in software) learns a one-step transition model of a maze with inertia (the agent slides until it hits an obstacle) from random-action trajectories, with no hand-written transition rules and no absolute position. Planning propagates stochastic reachability indicators backward from the goal on the learned transition table: the iteration at which a state first becomes reachable, averaged over replicas, is used as its estimated distance to the goal (backward search / the wavefront method, carried out by sampling Bernoulli units). The model is trained on 8×8 maps and used without retraining on unseen 8×8, 16×16 and 32×32 maps.
 
 **Background in brief.** A *p-bit* (probabilistic bit) is a device that keeps switching between 0 and 1 at random, with a probability set by its inputs; coupled p-bits sample from a Boltzmann distribution, visiting low-energy states with high probability. The AKANE Architecture (Adaptive Kinetic Attractor for Nonlinear Emergence, https://mst-design.jp/research/) is a design concept in which a small language model handles language input and output, while a p-bit network performs world-model learning, prediction and planning through physical stochastic dynamics. This experiment tests the smallest instance of that planning module ([Background](#background-p-bits-and-the-akane-architecture)). It is separate from the TADORI experiments in [akane-e2-experiments](https://github.com/mst-design2020/akane-e2-experiments).
