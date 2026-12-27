@@ -11,6 +11,7 @@ for f in glob.glob(os.path.join(D, '*.json')):
     for m, r in d['methods'].items():
         R[(d['rho'], m)][d['inst']] = r
 PRIM = [0.003, 0.01, 0.03, 0.1]
+FROZEN = {'TS': 'FF', 'greedy': 'FF'}   # fixed on the selection half (plan v5)
 insts = sorted(set(i for v in R.values() for i in v))
 def reg(rho, m):
     return np.array([R[(rho, m)][i]['Rmean'] if i in R.get((rho, m), {}) else np.nan for i in insts])
@@ -30,8 +31,8 @@ for pol, suf in (('TS', ''), ('greedy', 'g')):
     for r in rhos:
         print('%-7g ' % r + ' '.join('%9.3f' % np.nanmean(reg(r, c + suf)) if (r, c + suf) in R else '        -' for c in cols))
     ffc = {c: float(np.nanmean([np.log(np.nanmean(reg(r, c + suf))) for r in PRIM])) for c in ('FF', 'FFmf')}
-    ffstar = min(ffc, key=ffc.get)
-    print('FF* choice (mean log regret over primary rho):', ffc, '->', ffstar)
+    ffstar = min(ffc, key=ffc.get) if mode == 'sel' else FROZEN[pol]
+    print('FF* (selection-frozen in eval):', ffc, '->', ffstar)
     di = d_i('WG16' + suf, ffstar + suf)
     m, lo, hi, sd, n = tint(di)
     sd_up = sd * np.sqrt((n - 1) / stats.chi2.ppf(0.20, n - 1))
