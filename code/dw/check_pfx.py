@@ -44,7 +44,7 @@ def run_pf(kind, R, L, M, seed):
     if kind == 'PFX':
         pf = PFX(R, L, M, rho, h, J, g, X0)
     P = X0.copy()
-    marg = np.zeros((T, E)); tvs = np.zeros(T); t1 = time.time()
+    marg = np.zeros((T, E)); tvs = np.zeros(T); pcs = np.zeros(T); t1 = time.time()
     for t in range(T):
         if kind == 'PFX':
             if t > 0:
@@ -56,7 +56,9 @@ def run_pf(kind, R, L, M, seed):
                     glauber_random(P[r], rho * E, h, J, g['ptr'], g['idx'], ops)
             X = P
         marg[t] = X.mean(0)
-        tvs[t] = 0.5 * np.abs(SS.law_of_samples(X) - exl[t]).sum()
+        lawx = SS.law_of_samples(X)
+        tvs[t] = 0.5 * np.abs(lawx - exl[t]).sum()
+        pcs[t] = np.abs(SS.paircov(lawx) - SS.paircov(exl[t])).mean()
         on, dH = hist[t]
         if kind == 'PFX':
             pf.update(on, dH, rng)
@@ -64,7 +66,7 @@ def run_pf(kind, R, L, M, seed):
             ll = P[:, on] @ dH; w = np.exp(ll - ll.max()); w /= w.sum()
             c = np.cumsum(w); c[-1] = 1
             P = P[np.searchsorted(c, (rng.random_sample() + np.arange(R)) / R)].copy()
-    out = dict(sec=time.time() - t1, tv=float(tvs.mean()), me=float(np.abs(marg - exm).mean()))
+    out = dict(sec=time.time() - t1, tv=float(tvs.mean()), pc=float(pcs.mean()), me=float(np.abs(marg - exm).mean()))
     if kind == 'PFX':
         out['over'] = int(pf.over); out['ess'] = float(np.mean(pf.ess)); out['C'] = pf.C
     return marg, out
@@ -72,15 +74,16 @@ def run_pf(kind, R, L, M, seed):
 
 def run_iid(R, seed):
     rng = np.random.RandomState(seed)
-    marg = np.zeros((T, E)); tvs = np.zeros(T)
+    marg = np.zeros((T, E)); tvs = np.zeros(T); pcs = np.zeros(T)
     for t in range(T):
         X = SS.X[rng.choice(SS.S, size=R, p=exl[t])]
-        marg[t] = X.mean(0); tvs[t] = 0.5 * np.abs(SS.law_of_samples(X) - exl[t]).sum()
-    return marg, dict(sec=0.0, tv=float(tvs.mean()), me=float(np.abs(marg - exm).mean()))
+        lawx = SS.law_of_samples(X)
+        marg[t] = X.mean(0); tvs[t] = 0.5 * np.abs(lawx - exl[t]).sum(); pcs[t] = np.abs(SS.paircov(lawx) - SS.paircov(exl[t])).mean()
+    return marg, dict(sec=0.0, tv=float(tvs.mean()), pc=float(pcs.mean()), me=float(np.abs(marg - exm).mean()))
 
 
 res = dict(J=J, snr=snr, rho=rho, inst=inst, T=T, nflip=nflip, runs={})
-L = int(np.ceil(3.0 / rho)) if rho > 0 else 1
+L = int(np.ceil(float(os.environ.get("DW2_LMULT", "3")) / rho)) if rho > 0 else 1
 NREP = 8
 for kind, R, Lw, M in [('IID', 256, 0, 0), ('PF', 256, 0, 0), ('PFX', 256, L, 1), ('PFX', 256, L, 3), ('IID', 1024, 0, 0), ('PF', 1024, 0, 0), ('PFX', 1024, L, 1)]:
     margs = []
@@ -91,9 +94,10 @@ for kind, R, Lw, M in [('IID', 256, 0, 0), ('PF', 256, 0, 0), ('PFX', 256, L, 1)
     mbar = np.mean(margs, 0)
     key = '%s_R%d_L%d_M%d' % (kind, R, Lw, M)
     res['runs'][key + '_avgN_me'] = float(np.abs(mbar - exm).mean())
+    res['runs'][key + '_avgN_me_late'] = float(np.abs(mbar[T // 2:] - exm[T // 2:]).mean())
     print(key, 'me single %.4f' % np.mean([o['me'] for o in res['runs'][key]]),
-          'me avg%d %.4f' % (NREP, res['runs'][key + '_avgN_me']),
-          'tv %.3f' % np.mean([o['tv'] for o in res['runs'][key]]),
+          'me avg%d %.4f' % (NREP, res['runs'][key + '_avgN_me']), 'late avg %.4f' % res['runs'][key + '_avgN_me_late'],
+          'tv %.3f' % np.mean([o['tv'] for o in res['runs'][key]]), 'pc %.4f' % np.mean([o['pc'] for o in res['runs'][key]]),
           'sec %.1f' % np.mean([o['sec'] for o in res['runs'][key]]),
           {k: v for k, v in res['runs'][key][0].items() if k in ('over', 'ess', 'C')}, flush=True)
 json.dump(res, open(outp, 'w'), indent=1)

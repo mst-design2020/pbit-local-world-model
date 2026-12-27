@@ -1,0 +1,264 @@
+"""DW1 stage 2 runner (8x8 / 16x16, no exact filter). Plan: PLAN_DW1_stage2_v4.md.
+
+usage: python dw2run.py N J snr rho inst out.json [methods=all] [T=1000]
+Methods: beliefs FF, FFmf, WG16, WG1, WG64, CG1, WGg16 (forgetting control), WGind16 (TS only),
+PFX<R> (rho>0); suffix 'g' = greedy (shortest path on posterior-mean costs), otherwise TS.
+"""
+import os, sys, json, time
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dw1core import (make_grid, dijkstra_path, obs_field, SNR, make_world, predict_field_refresh, gibbs_k2,
+                     nb_seed)
+from pfx import PFX
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
+Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
+LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
+ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
+ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
+
+
+def adjacency(g):
+    E, ptr, idx = g['E'], g['ptr'], g['idx']
+    A = np.zeros((E, E))
+    for e in range(E):
+        A[e, idx[ptr[e]:ptr[e + 1]]] = 1.0
+    return A
+
+
+def prior_marginals(n, J, h, g, sweeps=20000, burn=2000, se_tol=0.005, batch=8, max_chains=256):
+    """Per-edge prior marginals by independent Rao-Blackwellised Gibbs chains (cached).
+    Chains are added in batches until the largest per-edge standard error (between-chain sd / sqrt(chains))
+    is below se_tol. Also records the largest deviation between edges related by a grid symmetry."""
+    os.makedirs(Q_DIR, exist_ok=True)
+    f = os.path.join(Q_DIR, 'q_%d_%g.json' % (n, J))
+    if os.path.exists(f):
+        d = json.load(open(f))
+        if 'se_max' in d:
+            return np.array(d['q'])
+    E = g['E']; A = adjacency(g)
+    rs = np.random.RandomState(12345)
+    est = []
+    while True:
+        for _ in range(batch):
+            nb_seed(int(rs.randint(2 ** 31 - 1)))
+            x = (rs.random_sample(E) < 0.3).astype(np.int8)
+            H = np.full(E, h)
+            ops = np.zeros(5, np.int64)
+            acc = np.zeros(E)
+            for it in range(burn + sweeps):
+                gibbs_k2(x, H, J, g['ptr'], g['idx'], g['order'], 1, ops)
+                if it >= burn:
+                    acc += 1.0 / (1.0 + np.exp(-(H + J * (A @ x))))
+            est.append(acc / sweeps)
+        M = np.array(est)
+        se = M.std(0, ddof=1) / np.sqrt(len(M))
+        if se.max() < se_tol or len(M) >= max_chains:
+            break
+    q = M.mean(0)
+    # symmetry check: edges with the same (orientation-free) distance profile to the grid boundary
+    sym = None
+    if 'edges' in g:
+        key = {}
+        for e, (u, v) in enumerate(g['edges']):
+            pts = sorted([(min(c // n, n - 1 - c // n), min(c % n, n - 1 - c % n)) for c in (u, v)])
+            k = tuple(sorted([tuple(sorted(p)) for p in pts]))
+            key.setdefault(k, []).append(e)
+        sym = float(max((q[v].max() - q[v].min()) for v in key.values()))
+    json.dump(dict(q=q.tolist(), se_max=float(se.max()), chains=len(M), sweeps=sweeps, burn=burn, sym_dev=sym),
+              open(f, 'w'))
+    return q
+
+
+class FF2:
+    """Vectorised factored filter (same equations as dw1core.FactoredFilter; RK4, 8 steps/day)."""
+
+    def __init__(self, g, h, J, q0, meanfield=False, nsteps=8):
+        E, ptr, idx = g['E'], g['ptr'], g['idx']
+        self.E, self.h, self.J, self.meanfield, self.nsteps = E, h, J, meanfield, nsteps
+        deg = np.diff(ptr)
+        self.groups = []
+        for d in np.unique(deg):
+            es = np.nonzero(deg == d)[0]
+            nbr = np.array([idx[ptr[e]:ptr[e + 1]] for e in es])
+            cfg = ((np.arange(2 ** d)[:, None] >> np.arange(d)) & 1).astype(np.float64)
+            sig = 1.0 / (1.0 + np.exp(-(h + J * cfg.sum(1))))
+            self.groups.append((es, nbr, cfg, sig))
+        self.p = q0.copy()
+        self.ops = np.zeros(5, np.int64)
+
+    def phi(self, p):
+        out = np.empty(self.E)
+        for es, nbr, cfg, sig in self.groups:
+            pn = p[nbr]                                   # (n_e, d)
+            if self.meanfield:
+                out[es] = 1.0 / (1.0 + np.exp(-(self.h + self.J * pn.sum(1))))
+                self.ops[0] += pn.size; self.ops[3] += len(es)
+            else:
+                w = np.prod(np.where(cfg[None, :, :] > 0, pn[:, None, :], 1 - pn[:, None, :]), axis=2)
+                out[es] = w @ sig
+                self.ops[0] += len(es) * cfg.shape[0] * (cfg.shape[1] + 1)
+        return out
+
+    def predict(self, rho):
+        if rho == 0.0:
+            return
+        dt = 1.0 / self.nsteps
+        p = self.p
+        for _ in range(self.nsteps):
+            k1 = rho * (self.phi(p) - p)
+            k2 = rho * (self.phi(p + 0.5 * dt * k1) - (p + 0.5 * dt * k1))
+            k3 = rho * (self.phi(p + 0.5 * dt * k2) - (p + 0.5 * dt * k2))
+            k4 = rho * (self.phi(p + dt * k3) - (p + dt * k3))
+            p = p + dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+            self.ops[0] += 4 * self.E * 3
+        self.p = np.clip(p, 1e-12, 1 - 1e-12)
+
+    def update(self, on, dH):
+        l = np.exp(np.clip(dH, -700, 700))
+        pe = self.p[on]
+        self.p[on] = l * pe / (1 - pe + l * pe)
+        self.ops[3] += len(on); self.ops[0] += 3 * len(on)
+
+
+def split_name(m):
+    greedy = m.endswith('g')
+    base = m[:-1] if greedy else m
+    for pre in ('WGind', 'WGg', 'WG', 'CG', 'PFX', 'FFmf', 'FF'):
+        if base.startswith(pre):
+            rest = base[len(pre):]
+            return pre, (int(rest) if rest else None), greedy
+    raise ValueError(m)
+
+
+def run(n, J, snr, rho, inst, methods, T):
+    g = make_grid(n)
+    E, V = g['E'], n * n
+    ptr, idx, order = g['ptr'], g['idx'], g['order']
+    A = adjacency(g)
+    h = float(H_PRIOR['%d_%g' % (n, J)])
+    q = prior_marginals(n, J, h, g)
+    t0 = np.random.RandomState(10_000 + inst).uniform(1.0, 2.0, E)
+    a, s = SNR[snr]
+    # initial true state: long Gibbs run of the prior from a seeded start
+    nb_seed(int(np.random.RandomState([5, inst]).randint(2 ** 31 - 1)))
+    x0 = (np.random.RandomState([6, inst]).random_sample(E) < q).astype(np.int8)
+    gibbs_k2(x0, np.full(E, h), J, ptr, idx, order, 1000, np.zeros(5, np.int64))
+    rsw = np.random.RandomState([1, inst])
+    xs, nflip = make_world(g, h, J, rho, T, x0, rsw)
+    noise = np.random.RandomState([2, inst]).normal(0, s, (T, E))        # keyed by (day, edge)
+    aptr, anode, aedge, src, dst = g['aptr'], g['anode'], g['aedge'], g['src'], g['dst']
+
+    def path(w):
+        return dijkstra_path(w, aptr, anode, aedge, src, dst, V)
+
+    mus = t0[None, :] * (1.0 + a * xs)
+    optc = np.array([float(mus[t] @ path(mus[t])) for t in range(T)])
+    gam = float(np.exp(-rho))
+    out = dict(n=n, J=J, snr=snr, rho=rho, inst=inst, T=T, h=h, E=E, nflip=int(nflip), stage='2', methods={})
+    for m in methods:
+        kind, k, greedy = split_name(m)
+        if kind == 'PFX' and rho == 0:
+            continue
+        regret = np.zeros(T); brier = np.zeros(T); logl = np.zeros(T); ent = np.zeros(T)
+        masks = np.zeros((T, E), np.int8)
+        ops = np.zeros(5, np.int64)
+        st = {}
+        nobs = 0
+        t1 = time.time()
+        for t in range(T):
+            rng = np.random.RandomState([3, inst, t])
+            nb_seed(int(np.random.RandomState([4, inst, t]).randint(2 ** 31 - 1)))
+            if kind in ('FF', 'FFmf'):
+                if t == 0:
+                    st['ff'] = FF2(g, h, J, q, meanfield=(kind == 'FFmf'))
+                else:
+                    st['ff'].predict(rho)
+                mhat = st['ff'].p.copy()
+                xsmp = (rng.random_sample(E) < mhat).astype(np.int8)
+                ops[1] += E
+            elif kind in ('WG', 'WGg', 'WGind', 'CG'):
+                if t == 0:
+                    st['D'] = np.zeros(E)
+                    st['x'] = (rng.random_sample(E) < q).astype(np.int8)
+                    ops[1] += E
+                else:
+                    if kind == 'WGg':
+                        st['D'] = gam * st['D']; ops[3] += E
+                    else:
+                        st['D'] = predict_field_refresh(st['D'], q, gam)
+                        ops[3] += 3 * E; ops[0] += 4 * E
+                    if kind == 'CG':
+                        st['x'] = (rng.random_sample(E) < q).astype(np.int8)
+                        ops[1] += E
+                Hf = h + st['D']
+                rb = np.zeros(E)
+                for _ in range(k):
+                    gibbs_k2(st['x'], Hf, J, ptr, idx, order, 1, ops)
+                    rb += 1.0 / (1.0 + np.exp(-np.clip(Hf + J * (A @ st['x']), -500, 500)))
+                    ops[3] += E; ops[0] += int(A.sum())
+                mhat = rb / k
+                if kind == 'WGind':
+                    xsmp = (rng.random_sample(E) < mhat).astype(np.int8)
+                else:
+                    xsmp = st['x'].copy()
+            elif kind == 'PFX':
+                if t == 0:
+                    X0 = np.empty((k, E), np.int8)
+                    for r in range(k):
+                        xr = (rng.random_sample(E) < q).astype(np.int8)
+                        gibbs_k2(xr, np.full(E, h), J, ptr, idx, order, 200, ops)
+                        X0[r] = xr
+                    st['pf'] = PFX(k, int(np.ceil(LMULT / rho)), 1, rho, h, J, g, X0)
+                else:
+                    st['pf'].predict()
+                X = st['pf'].states()
+                mhat = X.mean(0)
+                xsmp = X[rng.randint(k)].copy()
+            else:
+                raise ValueError(m)
+            w = t0 * (1.0 + a * (mhat if greedy else xsmp))
+            mask = path(w)
+            masks[t] = mask
+            regret[t] = float(mus[t] @ mask) - optc[t]
+            pc = np.clip(mhat, 1e-6, 1 - 1e-6)
+            brier[t] = float(((mhat - xs[t]) ** 2).mean())
+            logl[t] = float(-(xs[t] * np.log(pc) + (1 - xs[t]) * np.log(1 - pc)).mean())
+            ent[t] = float(-(pc * np.log(pc) + (1 - pc) * np.log(1 - pc)).mean())
+            on = np.nonzero(mask)[0]
+            nobs += len(on)
+            y = mus[t, on] + noise[t, on]
+            dH = obs_field(y, t0[on], a, s)
+            if kind in ('FF', 'FFmf'):
+                st['ff'].update(on, dH)
+            elif kind in ('WG', 'WGg', 'WGind', 'CG'):
+                st['D'] = st['D'].copy(); st['D'][on] += dH; ops[0] += len(on)
+            elif kind == 'PFX':
+                st['pf'].update(on, dH, rng)
+        if kind in ('FF', 'FFmf'):
+            ops = st['ff'].ops + ops
+        if kind == 'PFX':
+            ops = st['pf'].ops + ops
+        rec = dict(Rmean=float(regret.mean()), R2=float(regret[T // 2:].mean()), brier=float(brier.mean()),
+                   logloss=float(logl.mean()), entropy=float(ent.mean()),
+                   switch=float(np.mean(np.any(masks[1:] != masks[:-1], axis=1))),
+                   obs_per_refresh=float(nobs / (rho * E * T)) if rho > 0 else None,
+                   ops=[int(v) for v in ops], sec=time.time() - t1)
+        if kind == 'PFX':
+            rec['ess'] = float(np.mean(st['pf'].ess)); rec['C'] = st['pf'].C; rec['L'] = st['pf'].L
+            rec.update(st['pf'].summary())
+        out['methods'][m] = rec
+    return out
+
+
+def main():
+    n, J, snr, rho, inst = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3], float(sys.argv[4]), int(sys.argv[5])
+    outp = sys.argv[6]
+    methods = ALL_METHODS if len(sys.argv) <= 7 or sys.argv[7] == 'all' else sys.argv[7].split(',')
+    T = int(sys.argv[8]) if len(sys.argv) > 8 else 1000
+    json.dump(run(n, J, snr, rho, inst, methods, T), open(outp, 'w'))
+
+
+if __name__ == '__main__':
+    main()

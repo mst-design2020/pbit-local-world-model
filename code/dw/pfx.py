@@ -40,13 +40,14 @@ def _val(x0, cnt, tm, bo, r, e, tau):
 
 
 @njit(cache=True)
-def _nsum(x0, cnt, tm, bo, r, e, tau, ptr, idx, skip):
+def _nsum(x0, cnt, tm, bo, r, e, tau, ptr, idx, skip, ops):
     s = 0
     for q in range(ptr[e], ptr[e + 1]):
         f = idx[q]
         if f == skip:
             continue
         s += _val(x0, cnt, tm, bo, r, f, tau)
+        ops[4] += cnt[r, f] + 1          # comparisons in the scan
     return s
 
 
@@ -99,7 +100,7 @@ def resample_copy(ia, x0, cnt, tm, bo):
 
 
 @njit(cache=True)
-def gibbs_outcomes(x0, cnt, tm, bo, r, s0, tend, obs_t, obs_dH, h, J, ptr, idx, ops):
+def gibbs_outcomes(x0, cnt, tm, bo, r, s0, tend, obs_t, cum, h, J, ptr, idx, ops):
     """(a) one systematic sweep of Gibbs updates over all event outcomes of particle r."""
     E = x0.shape[1]
     nobs = obs_t.shape[0]
@@ -108,7 +109,7 @@ def gibbs_outcomes(x0, cnt, tm, bo, r, s0, tend, obs_t, obs_dH, h, J, ptr, idx, 
             tk = tm[r, e, k]
             tn = tm[r, e, k + 1] if k + 1 < cnt[r, e] else tend + 1.0
             lp = np.zeros(2)
-            f = h[e] + J * _nsum(x0, cnt, tm, bo, r, e, tk, ptr, idx, -1)
+            f = h[e] + J * _nsum(x0, cnt, tm, bo, r, e, tk, ptr, idx, -1, ops)
             pe = _sig(f)
             lp[1] += np.log(pe + 1e-300); lp[0] += np.log(1.0 - pe + 1e-300)
             ops[0] += ptr[e + 1] - ptr[e]; ops[3] += 1
@@ -121,17 +122,20 @@ def gibbs_outcomes(x0, cnt, tm, bo, r, s0, tend, obs_t, obs_dH, h, J, ptr, idx, 
                         continue
                     if tj >= tn:
                         break
-                    base = h[g] + J * _nsum(x0, cnt, tm, bo, r, g, tj, ptr, idx, e)
+                    base = h[g] + J * _nsum(x0, cnt, tm, bo, r, g, tj, ptr, idx, e, ops)
                     bg = bo[r, g, j]
                     for b in range(2):
                         pg = _sig(base + J * b)
                         lp[b] += np.log((pg if bg == 1 else 1.0 - pg) + 1e-300)
                     ops[0] += ptr[g + 1] - ptr[g]; ops[3] += 2
-            # observations of e at times in [tk, tn)
-            for i in range(nobs):
-                to = obs_t[i]
-                if to >= tk and to < tn:
-                    lp[1] += obs_dH[i, e]
+            # observations of e at integer times in [tk, tn): obs_t are consecutive days, cum = prefix sums
+            if nobs > 0:
+                first = obs_t[0]
+                i0 = int(np.ceil(tk - first))
+                i1 = int(np.ceil(tn - first))
+                i0 = min(max(i0, 0), nobs); i1 = min(max(i1, 0), nobs)
+                lp[1] += cum[i1, e] - cum[i0, e]
+                ops[0] += 1
             m = max(lp[0], lp[1])
             p1 = np.exp(lp[1] - m) / (np.exp(lp[0] - m) + np.exp(lp[1] - m))
             bo[r, e, k] = 1 if np.random.random() < p1 else 0
@@ -171,7 +175,7 @@ def refresh_times(x0, cnt, tm, bo, r, s0, tend, rho, h, J, ptr, idx, C, ops):
                 else:
                     over += 1
                 cur = rb[ir]; ir += 1
-            f = h[e] + J * _nsum(x0, cnt, tm, bo, r, e, tau, ptr, idx, -1)
+            f = h[e] + J * _nsum(x0, cnt, tm, bo, r, e, tau, ptr, idx, -1, ops)
             p1 = _sig(f)
             pk = p1 if cur == 1 else 1.0 - p1
             ops[0] += ptr[e + 1] - ptr[e]; ops[3] += 1
@@ -218,7 +222,7 @@ class PFX:
         self.h = np.full(self.E, h) if np.ndim(h) == 0 else np.asarray(h, float)
         self.ptr, self.idx = g['ptr'], g['idx']
         lam = rho * (L + 1)
-        self.C = C or int(np.ceil(2 * lam + 12 * np.sqrt(lam + 1) + 12))
+        self.C = C or int(np.ceil(2 * lam + 12 * np.sqrt(2 * lam + 1) + 16))
         self.x0 = X0.astype(np.int8).copy()
         self.cnt = np.zeros((R, self.E), np.int32)
         self.tm = np.zeros((R, self.E, self.C))
@@ -229,11 +233,17 @@ class PFX:
         self.ops = np.zeros(5, np.int64)
         self.over = 0
         self.ess = []
+        self.diag = dict(frozen=[], uniq_x0=[], uniq_now=[], moved=[])
 
     def predict(self):
         self.over += propagate_day(self.x0, self.cnt, self.tm, self.bo, self.t, self.rho, self.h, self.J,
                                    self.ptr, self.idx, self.C, self.ops)
+        if self.over:
+            raise RuntimeError('PFX event capacity overflow (C=%d)' % self.C)
         self.t += 1.0
+
+    def summary(self):
+        return {k: float(np.mean(v)) if v else None for k, v in self.diag.items()}
 
     def states(self):
         return state_at(self.x0, self.cnt, self.tm, self.bo, self.t)
@@ -249,13 +259,23 @@ class PFX:
         row = np.zeros(self.E); row[on] = dH
         self.obs_t = np.append(self.obs_t, self.t)
         self.obs_dH = np.vstack([self.obs_dH, row[None, :]])
+        cum = np.vstack([np.zeros((1, self.E)), np.cumsum(self.obs_dH, axis=0)])
+        Xb = self.states()
         if self.rho > 0:
             for r in range(self.R):
                 for _ in range(self.M):
                     self.over += refresh_times(self.x0, self.cnt, self.tm, self.bo, r, self.s0, self.t, self.rho,
                                                self.h, self.J, self.ptr, self.idx, self.C, self.ops)
-                    gibbs_outcomes(self.x0, self.cnt, self.tm, self.bo, r, self.s0, self.t, self.obs_t, self.obs_dH,
+                    gibbs_outcomes(self.x0, self.cnt, self.tm, self.bo, r, self.s0, self.t, self.obs_t, cum,
                                    self.h, self.J, self.ptr, self.idx, self.ops)
+        if self.over:
+            raise RuntimeError('PFX event capacity overflow (C=%d)' % self.C)
+        Xa = self.states()
+        d = self.diag
+        d['moved'].append(float(np.mean(np.any(Xa != Xb, axis=1))))
+        d['frozen'].append(float(np.mean(self.cnt == 0)))
+        d['uniq_x0'].append(len(np.unique(self.x0, axis=0)) / self.R)
+        d['uniq_now'].append(len(np.unique(Xa, axis=0)) / self.R)
         # keep at most L days in the window
         if self.t - self.s0 > self.L:
             ns = self.t - self.L
