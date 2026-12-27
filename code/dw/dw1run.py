@@ -227,13 +227,32 @@ def project_field(SS, h, D, rho, g):
     ff = FactoredFilter(g, h, SS.J, m)
     ff.predict(rho)
     target = np.clip(ff.p, 1e-9, 1 - 1e-9)
+    # Newton iteration on the exponential family: d marg / dD = Cov(x) (exact by enumeration);
+    # backtracking keeps the logit-marginal residual decreasing (plain fixed-point steps diverge for J>0)
+    lt = np.log(target / (1 - target))
     Dn = D.copy()
-    for _ in range(200):
-        cur = np.clip(SS.marg(SS.ising(h + Dn)), 1e-12, 1 - 1e-12)
-        step = np.log(target / (1 - target)) - np.log(cur / (1 - cur))
-        Dn = Dn + step
-        if np.abs(step).max() < 1e-8:
+
+    def resid(Dv):
+        q = SS.ising(h + Dv)
+        cur = np.clip(SS.marg(q), 1e-12, 1 - 1e-12)
+        return q, lt - np.log(cur / (1 - cur)), cur
+
+    q, r, cur = resid(Dn)
+    for _ in range(100):
+        if np.abs(r).max() < 1e-8:
             break
+        C = (SS.Xf * q[:, None]).T @ SS.Xf - np.outer(cur, cur)
+        # residual in logit units -> marginal units via the diagonal derivative
+        dm = r * cur * (1 - cur)
+        step = np.linalg.solve(C + 1e-12 * np.eye(len(cur)), dm)
+        a = 1.0
+        while a > 1e-4:
+            q2, r2, cur2 = resid(Dn + a * step)
+            if np.abs(r2).max() < np.abs(r).max():
+                break
+            a *= 0.5
+        Dn = Dn + a * step
+        q, r, cur = q2, r2, cur2
     return Dn
 
 
