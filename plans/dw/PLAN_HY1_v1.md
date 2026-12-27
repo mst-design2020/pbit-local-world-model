@@ -31,3 +31,9 @@ FF drifts from the prior without data; stage 2 compared against this published f
 - Chain-level 3x3 (results/dw/hy0b, 16 sweeps): with posterior marginals from the pre-evidence RB marginals updated on the observed edges (no extra sweeps), marginal error vs exact is 15–25% lower than WG16 (REF) at every ρ for both LR and LRmf; using 2 extra post-evidence sweeps instead is worse (noise). Chosen: HY16 = LR with diagonal-updated posterior marginals; HYmf16 = LRmf, same.
 - Cost (8x8): HY16 ≈ 29× WG16's counted operations (the exact closure), HYmf16 ≈ 1.9×. Cost-matched WG arms: WGm464 (for HY16) and WGm32 (for HYmf16).
 - Selection instances 1001–1008, evaluation 1101–(1100+N), 16x16 replication 1201–.
+
+## Selection half (8 instances, 1001–1008), frozen before evaluation (2026-12-28 06:50 JST)
+- Descriptive only (n=8). TS: HY16/FF 1.07, HY16/WG16 at fast ρ 1.05, HYmf16/FF 0.93, HYmf16/WGm32 0.86, HYmf16/WG16 at fast ρ 0.88. Greedy: HY16/FF 0.84, HYmf16/FF 0.82 (wide intervals).
+- Warning seen before evaluation: on 8×8 the hybrid's Brier score is worse than WG16's at ρ ≥ 0.03 (e.g. ρ=0.1 TS: HY16 0.178, HYmf16 0.176, WG16 0.138, WGm464 0.117). The 3×3 accuracy gain did not carry over. Where HYmf16 lowers TS regret, it does so with worse calibration, so a regret gain would not by itself show better prediction.
+- FF-cal is not stronger than FF here (TS ratio WG16/FF-cal 1.08 vs WG16/FF 1.07).
+- No rule or method is changed. Evaluation: instances 1101–1196 (N = 96, the cap), all methods except FF-mf-cal, same analysis as above (ratio of instance means, bootstrap), Holm as written in step 1.
