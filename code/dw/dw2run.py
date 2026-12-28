@@ -4,7 +4,7 @@ usage: python dw2run.py N J snr rho inst out.json [methods=all] [T=1000]
 Methods: beliefs FF, FFmf, WG16, WG1, WG64, CG1, WGg16 (forgetting control), WGind16 (TS only),
 PFX<R> (rho>0); suffix 'g' = greedy (shortest path on posterior-mean costs), otherwise TS.
 Later additions: WGt (temperature, Q1), WGm, HY*, and the EX1 arms WGd, WGw, WGl, WGs, WGc, WGe (plan
-plans/dw/PLAN_EX1_v6.md; environment DW_WIN, DW_SHADOW, DW_ISCALE, DW_EPS).
+plans/dw/PLAN_EX1_v7.md; environment DW_WIN, DW_SHADOW, DW_ISCALE, DW_EPS).
 """
 import os, sys, json, time
 import numpy as np
@@ -233,7 +233,7 @@ def run(n, J, snr, rho, inst, methods, T):
                         P[j] = pj
                     ops[3] += E; ops[0] += int(A.sum())
                 mhat = rb / k
-                # EX1 (plan v6). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
+                # EX1 (plan v7). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
                 # for the greedy decision differs (prediction scores always use the k-sweep mean). B = means of the
                 # k/W consecutive blocks of W sweeps; block draws use RandomState([7, inst, t]), separate from the
                 # chain's random numbers and the same for every arm:

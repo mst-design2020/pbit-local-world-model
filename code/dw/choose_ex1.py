@@ -1,4 +1,4 @@
-"""EX1 (plan v6): fix DW_ISCALE (c for WGc) and DW_EPS (eps for WGe) per rho from the selection set only,
+"""EX1 (plan v7): fix DW_ISCALE (c for WGc) and DW_EPS (eps for WGe) per rho from the selection set only,
 and report the bootstrap SD used for the power statement. Not used for any judgement.
 
 usage: python choose_ex1.py SEL_DIR OUT_JSON

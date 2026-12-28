@@ -1,4 +1,4 @@
-"""EX1 (plan v6) analysis, run once on the evaluation set. Writes every interval and judgement of the plan.
+"""EX1 (plan v7) analysis, run once on the evaluation set. Writes every interval and judgement of the plan.
 
 usage: python analyze_ex1.py EVAL_DIR EVAL_CFG_JSON OUT_JSON
 """
@@ -46,18 +46,23 @@ def ratio_boot(M, insts, a, b):
     rs = np.random.RandomState(SEED); ix = rs.randint(len(insts), size=(B, len(insts)))
     den = y[ix].mean(1)
     with np.errstate(divide='ignore', invalid='ignore'):
-        r = np.where(den > 0, x[ix].mean(1) / np.where(den > 0, den, 1), np.inf)   # 0 denominator: +inf (counted)
-    r_q = np.where(np.isfinite(r), r, np.finfo(float).max)   # +inf ranks above every line; keeps quantiles finite
+        num = x[ix].mean(1)
+        r = np.where(den > 0, num / np.where(den > 0, den, 1), np.where(num > 0, np.inf, np.nan))  # 0 den: +inf, 0/0: nan
+    undef = float(np.mean(np.isnan(r)))
+    r_q = np.where(np.isfinite(r), r, np.finfo(float).max)   # +inf (and nan) rank above every line; quantiles stay finite
     q = lambda p: float(np.quantile(r_q, p))   # numpy default 'linear'
     lr = np.log(r[np.isfinite(r) & (r > 0)])
+    BIG = np.finfo(float).max
     skew = float(((lr - lr.mean()) ** 3).mean() / lr.std() ** 3) if lr.std() > 0 else 0.0
     return dict(ratio=float(x.mean() / y.mean()) if y.mean() > 0 else float('inf'), n=len(insts),
                 q0125=q(.0125), q025=q(.025), q05=q(.05), q95=q(.95), q975=q(.975), q9875=q(.9875),
-                frac_inf=float(np.mean(~np.isfinite(r))), skew_log=skew,
+                frac_inf=float(np.mean(np.isinf(r))), frac_undefined=undef, skew_log=skew,
                 sd_log_x_sqrtN=float(lr.std() * np.sqrt(len(insts))))
 
 
 def judge_lt(R, line, lo, hi):          # supported if upper bound < line, refuted if lower bound > line
+    if R['frac_undefined'] > 0 or R[lo] >= np.finfo(float).max or R[hi] >= np.finfo(float).max:
+        return 'undetermined'            # plan: 0/0 anywhere, or +inf at a quantile used -> cannot judge
     return 'support' if R[hi] < line else ('refute' if R[lo] > line else 'undetermined')
 
 

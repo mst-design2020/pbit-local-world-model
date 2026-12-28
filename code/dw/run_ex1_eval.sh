@@ -1,5 +1,5 @@
 #!/bin/bash
-# EX1 (plan v6) evaluation set: seeds 1801-1992 (N = 192), rho 0.003 and 0.1. c and eps per rho come from
+# EX1 (plan v7) evaluation set: seeds 1801-1992 (N = 192), rho 0.003 and 0.1. c and eps per rho come from
 # results/dw/ex1/eval_cfg.json (fixed on the selection set before registration). Re-running skips finished files;
 # every start and failure is appended to eval/attempts.log (plan: at most two re-runs per file).
 cd "$(dirname "$0")"; O=../../results/dw/ex1/eval; CFG=../../results/dw/ex1/eval_cfg.json; mkdir -p $O
