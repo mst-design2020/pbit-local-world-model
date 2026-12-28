@@ -13,12 +13,13 @@ from dw1core import (make_grid, dijkstra_path, obs_field, SNR, make_world, predi
                      nb_seed)
 from pfx import PFX
 from fastchain import wg_day
+from ex2rule import ex2_decide, ex2_observe, ex2_record
 from hyfield import HyPredictor, _logit, _sig
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
 Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
-CHAIN_KINDS = ('WG', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
+CHAIN_KINDS = ('WGD', 'WG', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
 LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
 ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
 ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
@@ -144,7 +145,7 @@ def calibrated_h(g, J, q, meanfield=False):
 def split_name(m):
     greedy = m.endswith('g')
     base = m[:-1] if greedy else m
-    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
+    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGD', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
         if base.startswith(pre):
             rest = base[len(pre):]
             return pre, (int(rest) if rest else None), greedy
@@ -223,9 +224,9 @@ def run(n, J, snr, rho, inst, methods, T):
                 tau = float(os.environ['DW_TAU']) if kind == 'WGt' else 1.0
                 Hf = tau * (h + st['D']); Jt = tau * J
                 rb = np.zeros(E)
-                keep = kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe')
+                keep = kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD')
                 if keep:
-                    W = int(os.environ['DW_WIN']); P = np.empty((k, E))
+                    W = int(os.environ['DW_WIN']) if kind != 'WGD' else k; P = np.empty((k, E))
                 rb = wg_day(st['x'], Hf, Jt, ptr, idx, order, k, ops, P if keep else np.empty((1, 1)), keep)
                 mhat = rb / k
                 # EX1 (plan v7). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
@@ -244,7 +245,9 @@ def run(n, J, snr, rho, inst, methods, T):
                 #  WGd: WG-k greedy plus a shadow chain (a copy of the state after the k sweeps, DW_SHADOW sweeps)
                 #       to record the error of the k-sweep mean against a long run; decisions unchanged.
                 mhat_dec = None
-                if keep:
+                if kind == 'WGD':
+                    mhat_dec = ex2_decide(st, t, inst, k, P, mhat, path, t0, a)
+                elif keep:
                     mfull = mhat
                     rs7 = np.random.RandomState([7, inst, t])
                     B = P[: (k // W) * W].reshape(k // W, W, E).mean(1)
@@ -292,7 +295,7 @@ def run(n, J, snr, rho, inst, methods, T):
                 xsmp = X[rng.randint(k)].copy()
             else:
                 raise ValueError(m)
-            dec = mhat_dec if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe') else None
+            dec = mhat_dec if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD') else None
             w = t0 * (1.0 + a * ((mhat if dec is None else dec) if greedy else xsmp))
             mask = path(w)
             masks[t] = mask
@@ -308,6 +311,8 @@ def run(n, J, snr, rho, inst, methods, T):
             if kind in ('FF', 'FFmf', 'FFcal', 'FFmfcal'):
                 st['ff'].update(on, dH)
             elif kind in CHAIN_KINDS:
+                if kind == 'WGD':
+                    ex2_observe(st, on, y, mhat, mask, t0, a, s)
                 st['D'] = st['D'].copy(); st['D'][on] += dH; ops[0] += len(on)
                 if kind.startswith('HY'):           # posterior marginals: RB marginals, observed edges updated
                     mp = mhat.copy(); mp[on] = _sig(_logit(mhat[on]) + dH); st['mpost'] = mp
@@ -343,6 +348,8 @@ def run(n, J, snr, rho, inst, methods, T):
             rec['err_ac1'] = float(np.mean([np.corrcoef(Er[1:, e], Er[:-1, e])[0, 1] for e in range(E) if Er[:, e].std() > 0]))
             ii, jj = np.nonzero(np.triu(A))
             rec['err_nbcorr'] = float(np.corrcoef(Er[:, ii].ravel(), Er[:, jj].ravel())[0, 1])
+        if kind == 'WGD':
+            rec['ex2'] = ex2_record(st)
         if kind == 'PFX':
             rec['ess'] = float(np.mean(st['pf'].ess)); rec['C'] = st['pf'].C; rec['L'] = st['pf'].L
             rec.update(st['pf'].summary())
