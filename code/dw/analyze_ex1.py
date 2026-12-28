@@ -19,7 +19,16 @@ def load(rho):
     D, envbad = {}, []
     for kind in ('main', 'gc', 'ge'):
         for f in glob.glob(os.path.join(ev, f'{kind}_r{rho}_i*.json')):
-            J = json.load(open(f)); D.setdefault(J['inst'], {}).update(J['methods'])
+            J = json.load(open(f))
+            # file name, rho, T and inst must agree with the plan; otherwise stop (plan: stop and investigate)
+            fi = int(os.path.basename(f).split('_i')[1].split('.')[0])
+            if fi != J['inst'] or abs(J['rho'] - float(rho)) > 1e-12 or J['T'] != 1000:
+                raise SystemExit(f'inconsistent file {f}')
+            for arm, m in J['methods'].items():
+                env = m.get('env')
+                if env is not None and (env['DW_WIN'] != '16' or env['DW_SHADOW'] != '1024'):
+                    raise SystemExit(f'DW_WIN/DW_SHADOW mismatch in {f} {arm}')
+            D.setdefault(J['inst'], {}).update(J['methods'])
     for i, m in D.items():                      # the recorded environment must match eval_cfg
         for arm, key in (('WGc1024g', 'DW_ISCALE'), ('WGe1024g', 'DW_EPS')):
             if arm in m and abs(float(m[arm]['env'][key]) - float(CFG[rho][key])) > 1e-9:
@@ -38,7 +47,8 @@ def ratio_boot(M, insts, a, b):
     den = y[ix].mean(1)
     with np.errstate(divide='ignore', invalid='ignore'):
         r = np.where(den > 0, x[ix].mean(1) / np.where(den > 0, den, 1), np.inf)   # 0 denominator: +inf (counted)
-    q = lambda p: float(np.quantile(r, p))     # numpy default 'linear'
+    r_q = np.where(np.isfinite(r), r, np.finfo(float).max)   # +inf ranks above every line; keeps quantiles finite
+    q = lambda p: float(np.quantile(r_q, p))   # numpy default 'linear'
     lr = np.log(r[np.isfinite(r) & (r > 0)])
     skew = float(((lr - lr.mean()) ** 3).mean() / lr.std() ** 3) if lr.std() > 0 else 0.0
     return dict(ratio=float(x.mean() / y.mean()) if y.mean() > 0 else float('inf'), n=len(insts),
@@ -59,6 +69,8 @@ def med(M, insts, arm, key):
 res = {}
 for rho in ('0.003', '0.1'):
     M, miss, envbad, Dall = load(rho); I = sorted(M)
+    if envbad:
+        raise SystemExit(f'DW_ISCALE/DW_EPS differ from eval_cfg: {envbad}')   # plan: stop and investigate
     r = {'N': len(I), 'N_planned': len(SEEDS), 'missing': miss, 'env_mismatch': envbad,
          'G16d_equals_G16': bool(all(abs(M[i]['WGd16g']['Rmean'] - M[i]['WG16g']['Rmean']) < 1e-12 for i in I))}
     pairs = {'Gw/G1024': ('WGw1024g', 'WG1024g'), 'G16/G1024': ('WG16g', 'WG1024g'), 'Gw/Gs': ('WGw1024g', 'WGs1024g'),
@@ -66,6 +78,8 @@ for rho in ('0.003', '0.1'):
              'Gl/G1024': ('WGl1024g', 'WG1024g'), 'Ge/G1024': ('WGe1024g', 'WG1024g'), 'T1024/G1024': ('WG1024', 'WG1024g'),
              'T16/G1024': ('WG16', 'WG1024g'), 'G16d/G16': ('WGd16g', 'WG16g')}
     r['ratios'] = {k: ratio_boot(M, I, a, b) for k, (a, b) in pairs.items()}
+    if not r['G16d_equals_G16']:
+        raise SystemExit('G16d decisions differ from G16')                 # plan: stop and investigate
     R = r['ratios']
     # plan (failures): also every ratio over all seeds that have both of its arms, without dropping on other arms
     r['ratios_pairwise'] = {k: ratio_boot(Dall, sorted(Dall), a, b) for k, (a, b) in pairs.items()}

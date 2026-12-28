@@ -40,6 +40,10 @@ for rho in sorted({os.path.basename(f).split('_r')[1].split('_i')[0] for f in gl
         common = [i for i in insts if i in C]
         if len(common) != len(insts):
             raise SystemExit(f'missing Gc runs: rho {rho} c {c:g} has {len(common)}/{len(insts)}')
+        for i in insts:        # files written after the env record was added must carry the same c
+            env = C[i]['WGc1024g'].get('env')
+            if env is not None and abs(float(env['DW_ISCALE']) - c) > 1e-9:
+                raise SystemExit(f'DW_ISCALE mismatch: rho {rho} c {c:g} inst {i}')
         curve.append(float(np.mean([C[i]['WGc1024g']['diff_rate'] for i in insts])))
     # piecewise-linear in c; the first c at which the curve reaches the target; no extrapolation
     chosen, fail = None, False
