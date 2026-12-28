@@ -15,7 +15,7 @@ from hyfield import HyPredictor, _logit, _sig
 HERE = os.path.dirname(os.path.abspath(__file__))
 H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
 Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
-CHAIN_KINDS = ('WG', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
+CHAIN_KINDS = ('WG', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
 LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
 ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
 ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
@@ -141,7 +141,7 @@ def calibrated_h(g, J, q, meanfield=False):
 def split_name(m):
     greedy = m.endswith('g')
     base = m[:-1] if greedy else m
-    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
+    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WGt', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
         if base.startswith(pre):
             rest = base[len(pre):]
             return pre, (int(rest) if rest else None), greedy
@@ -216,11 +216,13 @@ def run(n, J, snr, rho, inst, methods, T):
                     if kind == 'CG':
                         st['x'] = (rng.random_sample(E) < q).astype(np.int8)
                         ops[1] += E
-                Hf = h + st['D']
+                # WGt: tempered WG, field and coupling multiplied by tau (env DW_TAU, chosen on the selection half)
+                tau = float(os.environ['DW_TAU']) if kind == 'WGt' else 1.0
+                Hf = tau * (h + st['D']); Jt = tau * J
                 rb = np.zeros(E)
                 for _ in range(k):
-                    gibbs_k2(st['x'], Hf, J, ptr, idx, order, 1, ops)
-                    rb += 1.0 / (1.0 + np.exp(-np.clip(Hf + J * (A @ st['x']), -500, 500)))
+                    gibbs_k2(st['x'], Hf, Jt, ptr, idx, order, 1, ops)
+                    rb += 1.0 / (1.0 + np.exp(-np.clip(Hf + Jt * (A @ st['x']), -500, 500)))
                     ops[3] += E; ops[0] += int(A.sum())
                 mhat = rb / k
                 if kind in ('WGind', 'HYind', 'HYmfind'):
@@ -272,6 +274,7 @@ def run(n, J, snr, rho, inst, methods, T):
         rec = dict(Rmean=float(regret.mean()), R2=float(regret[T // 2:].mean()), brier=float(brier.mean()),
                    logloss=float(logl.mean()), entropy=float(ent.mean()),
                    switch=float(np.mean(np.any(masks[1:] != masks[:-1], axis=1))),
+                   uniq_obs=int(np.count_nonzero(masks.any(0))),
                    obs_per_refresh=float(nobs / (rho * E * T)) if rho > 0 else None,
                    ops=[int(v) for v in ops], sec=time.time() - t1)
         if kind == 'PFX':
