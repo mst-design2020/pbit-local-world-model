@@ -15,7 +15,7 @@ from hyfield import HyPredictor, _logit, _sig
 HERE = os.path.dirname(os.path.abspath(__file__))
 H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
 Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
-CHAIN_KINDS = ('WG', 'WGd', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
+CHAIN_KINDS = ('WG', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
 LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
 ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
 ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
@@ -141,7 +141,7 @@ def calibrated_h(g, J, q, meanfield=False):
 def split_name(m):
     greedy = m.endswith('g')
     base = m[:-1] if greedy else m
-    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
+    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
         if base.startswith(pre):
             rest = base[len(pre):]
             return pre, (int(rest) if rest else None), greedy
@@ -220,7 +220,7 @@ def run(n, J, snr, rho, inst, methods, T):
                 tau = float(os.environ['DW_TAU']) if kind == 'WGt' else 1.0
                 Hf = tau * (h + st['D']); Jt = tau * J
                 rb = np.zeros(E)
-                keep = kind in ('WGw', 'WGs', 'WGc', 'WGe')
+                keep = kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe')
                 if keep:
                     W = int(os.environ['DW_WIN']); P = np.empty((k, E))
                 for j in range(k):
@@ -247,18 +247,23 @@ def run(n, J, snr, rho, inst, methods, T):
                 if keep:
                     mfull = mhat
                     rs7 = np.random.RandomState([7, inst, t])
+                    B = P[: (k // W) * W].reshape(k // W, W, E).mean(1)
                     if kind == 'WGw':
+                        mhat_dec = B[rs7.randint(k // W)]
+                    elif kind == 'WGl':                 # last block: carries the chain's day-to-day persistence
                         mhat_dec = P[k - W:].mean(0)
                     elif kind in ('WGs', 'WGc'):
-                        B = P[: (k // W) * W].reshape(k // W, W, E).mean(1)
                         pick = B[rs7.randint(k // W, size=E), np.arange(E)]
                         c = float(os.environ['DW_ISCALE']) if kind == 'WGc' else 1.0
-                        mhat_dec = np.clip(mfull + c * (pick - mfull), 0.0, 1.0)
+                        raw = mfull + c * (pick - mfull)
+                        st['nclip'] = st.get('nclip', 0) + int(np.count_nonzero((raw < 0) | (raw > 1)))
+                        mhat_dec = np.clip(raw, 0.0, 1.0)
                     else:
                         mhat_dec = mfull
                         if rs7.random_sample() < float(os.environ['DW_EPS']):
                             st['erand'] = st.get('erand', 0) + 1
                             mhat_dec = rs7.random_sample(E)
+                    st.setdefault('err', []).append(mhat_dec - mfull)
                     if greedy:
                         pf = path(t0 * (1.0 + a * mfull)); pd = path(t0 * (1.0 + a * mhat_dec))
                         st['ndiff'] = st.get('ndiff', 0) + int(np.any(pf != pd))
@@ -287,7 +292,7 @@ def run(n, J, snr, rho, inst, methods, T):
                 xsmp = X[rng.randint(k)].copy()
             else:
                 raise ValueError(m)
-            dec = mhat_dec if kind in ('WGw', 'WGs', 'WGc', 'WGe') else None
+            dec = mhat_dec if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe') else None
             w = t0 * (1.0 + a * ((mhat if dec is None else dec) if greedy else xsmp))
             mask = path(w)
             masks[t] = mask
@@ -321,11 +326,18 @@ def run(n, J, snr, rho, inst, methods, T):
                    uniq_obs=int(np.count_nonzero(masks.any(0))),
                    obs_per_refresh=float(nobs / (rho * E * T)) if rho > 0 else None,
                    ops=[int(v) for v in ops], sec=time.time() - t1)
-        if kind in ('WGw', 'WGs', 'WGc', 'WGe'):
+        if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe'):
             rec['diff_rate'] = st.get('ndiff', 0) / T; rec['erand_rate'] = st.get('erand', 0) / T
-        if kind == 'WGd':
+        if kind == 'WGc':
+            rec['clip_frac'] = st.get('nclip', 0) / (T * E)
+        if kind in ('WGd', 'WGl', 'WGw', 'WGs', 'WGc'):
+            # error of the decision estimate against the long-run mean: size, bias, day-to-day autocorrelation,
+            # correlation between neighbouring edges (pooled over days and neighbour pairs)
             Er = np.array(st['err']); rec['err_abs'] = float(np.abs(Er).mean()); rec['err_bias'] = float(Er.mean())
+            rec['err_rms'] = float(np.sqrt((Er ** 2).mean()))
             rec['err_ac1'] = float(np.mean([np.corrcoef(Er[1:, e], Er[:-1, e])[0, 1] for e in range(E) if Er[:, e].std() > 0]))
+            ii, jj = np.nonzero(np.triu(A))
+            rec['err_nbcorr'] = float(np.corrcoef(Er[:, ii].ravel(), Er[:, jj].ravel())[0, 1])
         if kind == 'PFX':
             rec['ess'] = float(np.mean(st['pf'].ess)); rec['C'] = st['pf'].C; rec['L'] = st['pf'].L
             rec.update(st['pf'].summary())
