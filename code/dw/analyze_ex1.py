@@ -26,6 +26,8 @@ def load(rho):
                 raise SystemExit(f'inconsistent file {f}')
             for arm, m in J['methods'].items():
                 env = m.get('env')
+                if arm.startswith(('WGd', 'WGw', 'WGl', 'WGs', 'WGc', 'WGe')) and env is None:
+                    raise SystemExit(f'no env record in {f} {arm}')
                 if env is not None and (env['DW_WIN'] != '16' or env['DW_SHADOW'] != '1024'):
                     raise SystemExit(f'DW_WIN/DW_SHADOW mismatch in {f} {arm}')
             D.setdefault(J['inst'], {}).update(J['methods'])
@@ -52,16 +54,16 @@ def ratio_boot(M, insts, a, b):
     r_q = np.where(np.isfinite(r), r, np.finfo(float).max)   # +inf (and nan) rank above every line; quantiles stay finite
     q = lambda p: float(np.quantile(r_q, p))   # numpy default 'linear'
     lr = np.log(r[np.isfinite(r) & (r > 0)])
-    BIG = np.finfo(float).max
+    mf = float(r[np.isfinite(r)].max()) if np.isfinite(r).any() else 0.0   # a quantile above this touches +inf
     skew = float(((lr - lr.mean()) ** 3).mean() / lr.std() ** 3) if lr.std() > 0 else 0.0
     return dict(ratio=float(x.mean() / y.mean()) if y.mean() > 0 else float('inf'), n=len(insts),
                 q0125=q(.0125), q025=q(.025), q05=q(.05), q95=q(.95), q975=q(.975), q9875=q(.9875),
-                frac_inf=float(np.mean(np.isinf(r))), frac_undefined=undef, skew_log=skew,
+                frac_inf=float(np.mean(np.isinf(r))), frac_undefined=undef, max_finite=mf, skew_log=skew,
                 sd_log_x_sqrtN=float(lr.std() * np.sqrt(len(insts))))
 
 
 def judge_lt(R, line, lo, hi):          # supported if upper bound < line, refuted if lower bound > line
-    if R['frac_undefined'] > 0 or R[lo] >= np.finfo(float).max or R[hi] >= np.finfo(float).max:
+    if R['frac_undefined'] > 0 or not (R[lo] < R['max_finite'] * (1 + 1e-12)) or not (R[hi] < R['max_finite'] * (1 + 1e-12)):
         return 'undetermined'            # plan: 0/0 anywhere, or +inf at a quantile used -> cannot judge
     return 'support' if R[hi] < line else ('refute' if R[lo] > line else 'undetermined')
 
@@ -77,7 +79,7 @@ for rho in ('0.003', '0.1'):
     if envbad:
         raise SystemExit(f'DW_ISCALE/DW_EPS differ from eval_cfg: {envbad}')   # plan: stop and investigate
     r = {'N': len(I), 'N_planned': len(SEEDS), 'missing': miss, 'env_mismatch': envbad,
-         'G16d_equals_G16': bool(all(abs(M[i]['WGd16g']['Rmean'] - M[i]['WG16g']['Rmean']) < 1e-12 for i in I))}
+         'G16d_equals_G16': bool(all(all(M[i]['WGd16g'][k] == M[i]['WG16g'][k] for k in ('Rmean', 'switch', 'uniq_obs')) for i in I))}
     pairs = {'Gw/G1024': ('WGw1024g', 'WG1024g'), 'G16/G1024': ('WG16g', 'WG1024g'), 'Gw/Gs': ('WGw1024g', 'WGs1024g'),
              'Gw/Gc': ('WGw1024g', 'WGc1024g'), 'Gs/G1024': ('WGs1024g', 'WG1024g'), 'Gc/G1024': ('WGc1024g', 'WG1024g'),
              'Gl/G1024': ('WGl1024g', 'WG1024g'), 'Ge/G1024': ('WGe1024g', 'WG1024g'), 'T1024/G1024': ('WG1024', 'WG1024g'),
@@ -91,17 +93,17 @@ for rho in ('0.003', '0.1'):
     if rho == '0.003':
         r['H1'] = judge_lt(R['Gw/G1024'], 0.80, 'q025', 'q975')          # two-sided 95%
         r['H2'] = judge_lt(R['Gw/Gs'], 0.95, 'q0125', 'q9875')           # Bonferroni over H1b, H2: two-sided 97.5%
-        r['H2_Gs_better'] = R['Gw/Gs']['q0125'] > 1
+        r['H2_Gs_better'] = judge_lt(R['Gw/Gs'], 1.0, 'q0125', 'q9875') == 'refute'
         r['desc_Gw_lt_1'] = R['Gw/G1024']['q975'] < 1
         q1 = judge_lt(R['G16/G1024'], 0.80, 'q025', 'q975')
-        r['Q1_diff'] = {'support': 'reproduced', 'refute': 'not_reproduced', 'undetermined': 'not_confirmed'}[q1]
+        r['Q1_diff'] = {'support': 'met_0.80_criterion', 'refute': 'not_met', 'undetermined': 'not_confirmed'}[q1]
         if q1 == 'support':
             r['recovered_fraction'] = float(np.log(R['Gw/G1024']['ratio']) / np.log(R['G16/G1024']['ratio']))
     else:
         h = judge_lt(R['Gw/G1024'], 1.0, 'q0125', 'q9875')
         r['H1b'] = {'support': 'refute', 'refute': 'support', 'undetermined': 'undetermined'}[h]   # H1b says ratio > 1
         q = judge_lt(R['G16/G1024'], 1.0, 'q025', 'q975')                 # Q1 at rho 0.1 said G16 > G1024
-        r['Q1_direction'] = {'refute': 'reproduced', 'support': 'not_reproduced', 'undetermined': 'not_confirmed'}[q]
+        r['Q1_direction'] = {'refute': 'direction_confirmed', 'support': 'direction_reversed', 'undetermined': 'not_confirmed'}[q]
     # error correspondence (per instance, median over instances)
     E = {arm: {k: med(M, I, arm, k) for k in ('err_rms', 'err_edge_bias', 'err_edge_bias_h1', 'err_edge_bias_h2', 'err_nbcorr', 'err_ac1', 'err_bias')
                if k in M[I[0]].get(arm, M[I[0]]['WGw1024g'])} for arm in ('WGd16g', 'WGw1024g', 'WGs1024g', 'WGl1024g', 'WGc1024g')}
@@ -119,6 +121,7 @@ for rho in ('0.003', '0.1'):
     corr['frac_inst_nbcorr_ok'] = float(np.mean(np.abs(pi('WGw1024g', 'err_nbcorr') - pi('WGd16g', 'err_nbcorr')) <= 0.1))
     if 'err_edge_bias' in g16:
         corr['frac_inst_edge_bias_ok'] = float(np.mean(np.abs(pi('WGw1024g', 'err_edge_bias') - pi('WGd16g', 'err_edge_bias')) <= pi('WGd16g', 'err_rms') / 4))
+    corr['all_three_ok'] = bool(corr['rms_ok'] and corr['nbcorr_ok'] and corr.get('edge_bias_ok', False))
     r['G16_vs_Gw'] = corr
     gs_ratio = gs['err_rms']['median'] / gw['err_rms']['median']
     r['Gs_vs_Gw_rms_ratio'] = gs_ratio; r['Gs_vs_Gw_rms_ok'] = 0.8 <= gs_ratio <= 1.25

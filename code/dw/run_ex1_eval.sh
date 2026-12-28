@@ -5,6 +5,7 @@
 cd "$(dirname "$0")"; O=../../results/dw/ex1/eval; CFG=../../results/dw/ex1/eval_cfg.json; mkdir -p $O
 export DW_WIN=16 DW_SHADOW=1024
 [ -s $CFG ] || { echo "missing $CFG"; exit 1; }
+python3 -c "import json;c=json.load(open('$CFG'));[float(c[r][k]) for r in ('0.003','0.1') for k in ('DW_ISCALE','DW_EPS')]" || { echo "bad $CFG"; exit 1; }
 get() { python3 -c "import json;print(json.load(open('$CFG'))['$1']['$2'])"; }
 { for i in $(seq 1801 1992); do for r in 0.003 0.1; do
     c=$(get $r DW_ISCALE); e=$(get $r DW_EPS)
