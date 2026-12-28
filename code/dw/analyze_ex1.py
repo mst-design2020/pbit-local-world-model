@@ -126,6 +126,7 @@ for rho in ('0.003', '0.1'):
     gs_ratio = gs['err_rms']['median'] / gw['err_rms']['median']
     r['Gs_vs_Gw_rms_ratio'] = gs_ratio; r['Gs_vs_Gw_rms_ok'] = 0.8 <= gs_ratio <= 1.25
     Ic = [i for i in I if 'WGc1024g' in M[i]]; Ie = [i for i in I if 'WGe1024g' in M[i]]
+    r['zero_regret_insts'] = {arm: int(sum(M[i][arm]['Rmean'] == 0 for i in I if arm in M[i])) for arm in sorted({a for i in I for a in M[i]})}
     r['diff_rate'] = {arm: float(np.mean([M[i][arm]['diff_rate'] for i in I])) for arm in ('WGw1024g', 'WGs1024g', 'WGl1024g')}
     gwd = float(np.mean([M[i]['WGw1024g']['diff_rate'] for i in Ic])); gcd = float(np.mean([M[i]['WGc1024g']['diff_rate'] for i in Ic]))
     r['Gc_match'] = dict(gw_diff=gwd, gc_diff=gcd, ok=abs(gcd / gwd - 1) <= 0.2 if gwd > 0 else False,
