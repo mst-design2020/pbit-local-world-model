@@ -9,7 +9,8 @@ Settings come from environment variables, fixed on the selection seeds (nothing 
   DW_BSTAR, DW_WARM              b_t = DW_BSTAR on days t < DW_WARM
 Cues use information up to the decision on day t:
   A  EWMA of 1{route chosen on the k-sweep mean (before the decision) differs from yesterday's}
-  B  mean over edges of the days since each edge was last observed
+  B  mean, over the edges not observed on the last day, of the days since each was last observed (edges never
+     observed count from day 0, so the cue drifts upward while such edges remain)
   C  EWMA of the mean predictive negative log-likelihood of the observed noisy costs (mixture of the two cost
      levels weighted by the k-sweep mean), updated after each day's observations
   D  short EWMA minus long EWMA of (observed path cost / predicted path cost on the k-sweep mean)
@@ -33,13 +34,15 @@ def ex2_init(st, E, k):
                      bstar=int(os.environ['DW_BSTAR']), warm=int(os.environ['DW_WARM']), lk=int(round(np.log2(k))),
                      age=np.zeros(E), prev=None, b=[], c=[], nsw=0)
     e = st['ex2']
+    if not e['sd'] > 0:
+        raise ValueError('DW_SD must be positive')
     if cue in ('A', 'C', 'D'):
         e['al'] = _alpha(_env('DW_H'))
         e['ew'] = e['mu'] if cue != 'D' else 0.0
     if cue == 'D':
         hl = min(10.0 * _env('DW_H'), _env('DW_HLONG_CAP'))
         e['alL'] = _alpha(hl)
-        e['ewS'] = 1.0; e['ewL'] = 1.0       # ratio observed / predicted starts at 1 (difference starts at 0)
+        e['ewS'] = 1.0 + e['mu']; e['ewL'] = 1.0   # ratio observed / predicted starts at 1; the difference starts at DW_MU
 
 
 def ex2_decide(st, t, inst, k, P, mfull, path, t0, a):
@@ -54,7 +57,8 @@ def ex2_decide(st, t, inst, k, P, mfull, path, t0, a):
     if e['cue'] == 'A' or e['cue'] == 'C':
         c = e['ew']
     elif e['cue'] == 'B':
-        c = float(e['age'].mean())
+        un = e['age'] > 0                      # edges not observed on the last day
+        c = float(e['age'][un].mean()) if un.any() else 0.0
     else:
         c = e['ewS'] - e['ewL']
     e['c'].append(c)
