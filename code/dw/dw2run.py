@@ -4,7 +4,7 @@ usage: python dw2run.py N J snr rho inst out.json [methods=all] [T=1000]
 Methods: beliefs FF, FFmf, WG16, WG1, WG64, CG1, WGg16 (forgetting control), WGind16 (TS only),
 PFX<R> (rho>0); suffix 'g' = greedy (shortest path on posterior-mean costs), otherwise TS.
 Later additions: WGt (temperature, Q1), WGm, HY*, and the EX1 arms WGd, WGw, WGl, WGs, WGc, WGe (plan
-plans/dw/PLAN_EX1_v5.md; environment DW_WIN, DW_SHADOW, DW_ISCALE, DW_EPS).
+plans/dw/PLAN_EX1_v6.md; environment DW_WIN, DW_SHADOW, DW_ISCALE, DW_EPS).
 """
 import os, sys, json, time
 import numpy as np
@@ -233,7 +233,7 @@ def run(n, J, snr, rho, inst, methods, T):
                         P[j] = pj
                     ops[3] += E; ops[0] += int(A.sum())
                 mhat = rb / k
-                # EX1 (plan v5). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
+                # EX1 (plan v6). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
                 # for the greedy decision differs (prediction scores always use the k-sweep mean). B = means of the
                 # k/W consecutive blocks of W sweeps; block draws use RandomState([7, inst, t]), separate from the
                 # chain's random numbers and the same for every arm:
@@ -343,6 +343,8 @@ def run(n, J, snr, rho, inst, methods, T):
             Er = np.array(st['err']); rec['err_abs'] = float(np.abs(Er).mean()); rec['err_bias'] = float(Er.mean())
             rec['err_rms'] = float(np.sqrt((Er ** 2).mean()))
             rec['err_edge_bias'] = float(np.sqrt((Er.mean(0) ** 2).mean()))   # size of each edge's time-mean error
+            hT = len(Er) // 2                                                  # same, first / second half (exploratory)
+            rec['err_edge_bias_h1'] = float(np.sqrt((Er[:hT].mean(0) ** 2).mean())); rec['err_edge_bias_h2'] = float(np.sqrt((Er[hT:].mean(0) ** 2).mean()))
             rec['err_ac1'] = float(np.mean([np.corrcoef(Er[1:, e], Er[:-1, e])[0, 1] for e in range(E) if Er[:, e].std() > 0]))
             ii, jj = np.nonzero(np.triu(A))
             rec['err_nbcorr'] = float(np.corrcoef(Er[:, ii].ravel(), Er[:, jj].ravel())[0, 1])

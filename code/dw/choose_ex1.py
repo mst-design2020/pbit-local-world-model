@@ -1,4 +1,4 @@
-"""EX1 (plan v5): fix DW_ISCALE (c for WGc) and DW_EPS (eps for WGe) per rho from the selection set only,
+"""EX1 (plan v6): fix DW_ISCALE (c for WGc) and DW_EPS (eps for WGe) per rho from the selection set only,
 and report the bootstrap SD used for the power statement. Not used for any judgement.
 
 usage: python choose_ex1.py SEL_DIR OUT_JSON
@@ -7,8 +7,9 @@ import glob, json, os, sys
 import numpy as np
 
 sel, out = sys.argv[1], sys.argv[2]
-# c = 1 is WGs itself (same block draws, no clipping since the result is a convex combination), taken from the main runs
-CGRID = sorted({float(os.path.basename(f).split('_')[0][1:]) for f in glob.glob(os.path.join(sel, 'c*_r*_i*.json'))} | {1.0})
+# grid fixed by the plan; c = 1 is WGs itself (same block draws, no clipping since the result is a convex
+# combination), taken from the main runs. A missing grid point stops the script.
+CGRID = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
 
 def load(prefix, rho):
