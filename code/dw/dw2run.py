@@ -3,6 +3,8 @@
 usage: python dw2run.py N J snr rho inst out.json [methods=all] [T=1000]
 Methods: beliefs FF, FFmf, WG16, WG1, WG64, CG1, WGg16 (forgetting control), WGind16 (TS only),
 PFX<R> (rho>0); suffix 'g' = greedy (shortest path on posterior-mean costs), otherwise TS.
+Later additions: WGt (temperature, Q1), WGm, HY*, and the EX1 arms WGd, WGw, WGl, WGs, WGc, WGe (plan
+plans/dw/PLAN_EX1_v5.md; environment DW_WIN, DW_SHADOW, DW_ISCALE, DW_EPS).
 """
 import os, sys, json, time
 import numpy as np
@@ -231,18 +233,21 @@ def run(n, J, snr, rho, inst, methods, T):
                         P[j] = pj
                     ops[3] += E; ops[0] += int(A.sum())
                 mhat = rb / k
-                # EX1 (plan v2). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
-                # for the greedy decision differs (prediction scores always use the k-sweep mean):
-                #  WGw: Rao-Blackwell mean of the last W sweeps (the sampler's own error at window W, correlated
-                #       between edges);
+                # EX1 (plan v5). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
+                # for the greedy decision differs (prediction scores always use the k-sweep mean). B = means of the
+                # k/W consecutive blocks of W sweeps; block draws use RandomState([7, inst, t]), separate from the
+                # chain's random numbers and the same for every arm:
+                #  WGw: one block drawn at random, the same block for all edges (the sampler's own error at window
+                #       W, correlated between edges);
+                #  WGl: the last block (carries the chain's day-to-day persistence);
                 #  WGs: each edge takes the W-sweep block mean of an independently chosen block of the same day's
                 #       chain (same per-edge error distribution as WGw, correlation between edges removed);
                 #  WGc: as WGs, deviations from the k-sweep mean multiplied by DW_ISCALE (fixed on the selection set
                 #       so that the rate of days whose path differs from the k-sweep path matches WGw);
                 #  WGe: k-sweep mean; with probability DW_EPS (fixed on the selection set) the shortest path on
-                #       uniform random costs.
-                #  WGd: WG-k greedy plus a shadow chain (copy, DW_SHADOW sweeps) to record the error of the
-                #       k-sweep mean against a long run (bias, day-to-day autocorrelation); decisions unchanged.
+                #       costs whose congestion probabilities are replaced by uniform random numbers in [0, 1].
+                #  WGd: WG-k greedy plus a shadow chain (a copy of the state after the k sweeps, DW_SHADOW sweeps)
+                #       to record the error of the k-sweep mean against a long run; decisions unchanged.
                 mhat_dec = None
                 if keep:
                     mfull = mhat
@@ -328,6 +333,8 @@ def run(n, J, snr, rho, inst, methods, T):
                    ops=[int(v) for v in ops], sec=time.time() - t1)
         if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe'):
             rec['diff_rate'] = st.get('ndiff', 0) / T; rec['erand_rate'] = st.get('erand', 0) / T
+        if kind in ('WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe'):
+            rec['env'] = {v: os.environ.get(v) for v in ('DW_WIN', 'DW_SHADOW', 'DW_ISCALE', 'DW_EPS')}
         if kind == 'WGc':
             rec['clip_frac'] = st.get('nclip', 0) / (T * E)
         if kind in ('WGd', 'WGl', 'WGw', 'WGs', 'WGc'):
@@ -335,6 +342,7 @@ def run(n, J, snr, rho, inst, methods, T):
             # correlation between neighbouring edges (pooled over days and neighbour pairs)
             Er = np.array(st['err']); rec['err_abs'] = float(np.abs(Er).mean()); rec['err_bias'] = float(Er.mean())
             rec['err_rms'] = float(np.sqrt((Er ** 2).mean()))
+            rec['err_edge_bias'] = float(np.sqrt((Er.mean(0) ** 2).mean()))   # size of each edge's time-mean error
             rec['err_ac1'] = float(np.mean([np.corrcoef(Er[1:, e], Er[:-1, e])[0, 1] for e in range(E) if Er[:, e].std() > 0]))
             ii, jj = np.nonzero(np.triu(A))
             rec['err_nbcorr'] = float(np.corrcoef(Er[:, ii].ravel(), Er[:, jj].ravel())[0, 1])
