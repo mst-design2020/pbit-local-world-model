@@ -1,31 +1,31 @@
 # EX1 OSF registration — text as entered in the OSF form (before Register)
 
 ## Metadata
-Title: Finite-sample Monte Carlo error of a warm-started Gibbs Ising belief as implicit exploration in greedy route choice on a changing grid
+Title: Finite-sample Monte Carlo error of a warm-started Gibbs estimate of an Ising posterior as implicit exploration in greedy route choice on a changing grid
 
-Description: Follow-up to our registration Q1 (osf.io/4keba). In Q1, raising the sweeps per decision of a warm-started Gibbs Ising belief from k = 16 to k = 1024 improved next-day predictive log loss by about 11%, but greedy regret got worse (G1024/G16 = 1.63 at rho = 0.003, 0.83 at rho = 0.1). We test whether the Monte Carlo error left in the 16-sweep Rao-Blackwell mean acts as implicit exploration, similar to follow-the-perturbed-leader. The belief and chain are those of WG-1024; only the estimate used for the greedy decision changes. Gw uses one random 16-sweep block of the day's chain for all edges. Gs draws a block independently per edge, removing the dependence between edges. Primary: Gw/G1024 at rho = 0.003 against 0.80. Full plan (Japanese) and frozen code: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit c6abcff8364b04773ab681cc0cb6dde1f0729854.
+Description: Follow-up to our registration Q1 (osf.io/4keba). In Q1, raising the sweeps per decision of a warm-started Gibbs sampler for an Ising posterior from k = 16 to k = 1024 improved next-day predictive log loss by about 11%, but greedy regret got worse (G1024/G16 = 1.63 at rho = 0.003, 0.83 at rho = 0.1). We test whether the Monte Carlo error left in the 16-sweep Rao-Blackwellized mean acts as implicit exploration, similar to follow-the-perturbed-leader. The posterior and chain are those of the 1024-sweep sampler; only the estimate used for the greedy decision changes. Gw uses one random 16-sweep block of the day's chain for all edges. Gs draws a block independently per edge, removing the dependence between edges. Primary: Gw/G1024 at rho = 0.003 against 0.80. Full plan (Japanese) and frozen code: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit c6abcff8364b04773ab681cc0cb6dde1f0729854.
 
 License CC BY 4.0. Subjects: Physical Sciences and Mathematics / Computer Sciences. Tags: combinatorial semi-bandit, exploration, Gibbs sampling, Ising model, non-stationary, p-bit.
 
 ## Overview
 ### Research questions or hypotheses
-Background. This follows our registration Q1 (osf.io/4keba). In Q1, raising the sweeps per decision from k = 16 to k = 1024 improved next-day predictive log loss by about 11%, but greedy regret got worse: G1024/G16 was 1.63 at rho = 0.003 and 0.83 at rho = 0.1. At k = 1024 the greedy policy also switched routes less often and observed fewer distinct edges. Hypothesis H: the Monte Carlo error left in the k = 16 Rao-Blackwell mean perturbs the greedy decision each day and acts as implicit exploration, similar to follow-the-perturbed-leader. The belief's field does not depend on k.
+Background. This follows our registration Q1 (osf.io/4keba). In Q1, raising the sweeps per decision from k = 16 to k = 1024 improved next-day predictive log loss by about 11%, but greedy regret got worse: G1024/G16 was 1.63 at rho = 0.003 and 0.83 at rho = 0.1. At k = 1024 the greedy policy also switched routes less often and observed fewer distinct edges. Hypothesis H: the Monte Carlo error left in the k = 16 Rao-Blackwellized mean perturbs the greedy decision each day and acts as implicit exploration, similar to follow-the-perturbed-leader. The model and the fields of the posterior are the same for all k; only the number of sweeps differs.
 
 All ratios below are instance-mean greedy regret, arm / reference. Arms are defined under Research Design.
 
 H1 (primary), rho = 0.003, Gw/G1024.
-- Supported if the 97.5% bootstrap point is below 0.80.
-- Refuted if the 2.5% point is above 0.80.
+- Supported if the 97.5th percentile of the bootstrap distribution is below 0.80.
+- Refuted if the 2.5th percentile is above 0.80.
 - Otherwise inconclusive.
-- The line 0.80 is the rounded geometric midpoint of Q1's 0.61 and 1, so support means that at least about 45% of the Q1 gap (log scale) is reproduced.
+- The line 0.80 is the rounded geometric midpoint of Q1's G16/G1024 = 0.61 and 1, so support means that at least about 45% of the Q1 gap (log scale) is reproduced.
 
 H1b (secondary), rho = 0.1, Gw/G1024 > 1.
-- Supported if the 1.25% point is above 1.
-- Refuted if the 98.75% point is below 1.
+- Supported if the 1.25th percentile is above 1.
+- Refuted if the 98.75th percentile is below 1.
 
 H2 (secondary), rho = 0.003, Gw/Gs < 0.95.
-- Supported if the 98.75% point is below 0.95.
-- Refuted if the 1.25% point is above 0.95.
+- Supported if the 98.75th percentile is below 0.95.
+- Refuted if the 1.25th percentile is above 0.95.
 - Support means only that the dependence-preserving construction beats the dependence-removed one by more than 5%. It does not mean a causal effect of correlation alone.
 
 H1b and H2 use Bonferroni over the two secondary hypotheses, with two-sided 97.5% intervals. The nominal error rates are 5% for H1, 5% for the secondary family and at most 10% overall. Percentile intervals have only approximate coverage, so these rates are nominal.
@@ -37,32 +37,32 @@ Selected: "Data does not yet exist."
 The data used for the confirmatory analysis (evaluation set, instances 1801-1992) will be generated only after this plan is registered.
 - Earlier pilots (one instance, 60 days) and a selection set (instances 1701-1716, rho 0.003 and 0.1) have been run and inspected. The selection set was used only to fix c for Gc and epsilon for Ge, and to report the expected power. It is not used for any confirmatory test, and N was fixed in advance rather than derived from it.
 - In the selection set, Gw/G1024 at rho = 0.003 was 0.63, but this set is small and not confirmatory.
-- The plan went through seven rounds of review (two other AI reviewers and a separate model instance). The design has been unchanged since version 3.
+- The plan went through seven rounds of review (review by AI models only: two other AI systems and a separate instance of the drafting model). The design has been unchanged since version 3.
 - Code frozen at https://github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit c6abcff8364b04773ab681cc0cb6dde1f0729854. Files: code/dw/dw2run.py, choose_ex1.py, run_ex1_eval.sh, analyze_ex1.py, results/dw/ex1/eval_cfg.json. Environment: Python 3.13.18, NumPy 2.5.3.
 - Some selection-set files were made before two record-only fields were added to the code. We re-ran three of them with the frozen code and they matched exactly. The others rely on seed determinism.
-- The analysis script stops on any mismatch in file names, settings or seeds, so the evaluation result cannot be selected after the fact.
+- The analysis script stops on any mismatch in file names, settings or seeds, which guards against selecting among evaluation results after the fact.
 
 ## Research design
 Study type: Simulation study. Causal interpretation: Indirect inference. Blinding: No blinding is involved.
 
 ### Additional blinding
-This is a computer simulation with no human or animal subjects. Blinding of treatments does not apply. Unintended influences are limited as follows: the code, the fixed parameters (c and epsilon in results/dw/ex1/eval_cfg.json) and the analysis script are frozen at commit c6abcff8364b04773ab681cc0cb6dde1f0729854 before the evaluation set is generated; the evaluation seeds (1801-1992) and N are fixed in advance; the analysis is run once; and the analysis script stops on any mismatch in file names, rho, T, recorded settings or seeds, so results cannot be selected after the fact.
+This is a computer simulation with no human or animal subjects. Blinding of treatments does not apply. Unintended influences are limited as follows: the code, the fixed parameters (c and epsilon in results/dw/ex1/eval_cfg.json) and the analysis script are frozen at commit c6abcff8364b04773ab681cc0cb6dde1f0729854 before the evaluation set is generated; the evaluation seeds (1801-1992) and N are fixed in advance; the analysis is run once; and the analysis script stops on any mismatch in file names, rho, T, recorded settings or seeds, which guards against selecting among results after the fact.
 
 ### Study design
 Simulation of a combinatorial semi-bandit on a changing grid. Within-instance (paired) design: every arm is run on every instance with common random numbers.
-- Grid: 8×8 (112 edges), edge-Ising prior with J = 1.2, observation model: observed cost = base cost × (1 + 0.5 × congestion state in {0, 1}) + Gaussian noise with SD 1.0 (the medium signal-to-noise setting of our earlier studies), T = 1000 days, world changes by Glauber dynamics at rate rho in {0.003, 0.1}.
-- Each day the agent chooses a shortest path from estimated congestion probabilities and observes only edges on the path. Each instance has its own world, map costs, observation noise and sampler seed.
-- Belief: warm-started Gibbs sampler (WG-k = k sweeps per day, Rao-Blackwell mean).
+- Grid: 8×8 node grid (112 edges), Ising prior over edge congestion states with J = 1.2, observation model: observed cost = base cost × (1 + 0.5 × congestion state in {0, 1}) + Gaussian noise with SD 1.0 (the medium signal-to-noise setting of our earlier studies), T = 1000 days, world changes by Glauber dynamics at rate rho in {0.003, 0.1}.
+- Each day the agent chooses a shortest path from estimated congestion probabilities and observes only edges on the path. Each instance has its own world, base edge costs, observation noise and sampler seed.
+- Posterior estimate: warm-started Gibbs sampler (WG-k = k sweeps per day, Rao-Blackwellized mean).
 Main arms:
 - G16: WG16, greedy.
 - G16d: same decisions as G16, plus a 1024-sweep shadow chain used only for error diagnostics.
 - G1024: WG1024, greedy.
-- Gw: belief and chain of WG-1024; the greedy decision uses one randomly drawn 16-sweep block of the day's chain, the same block for all edges.
-- Gs: as Gw, but a block is drawn independently for each edge. This keeps each edge's error on the same chain but removes the dependence between edges. It is an artificial control. Because arms observe different edges, their beliefs diverge, so realised error sizes may differ.
+- Gw: posterior and chain of WG1024; the greedy decision uses one randomly drawn 16-sweep block of the day's chain, the same block for all edges.
+- Gs: as Gw, but a block is drawn independently for each edge. This keeps each edge's error on the same chain but removes the dependence between edges. It is an artificial control. Because arms observe different edges, their posteriors diverge, so realised error sizes may differ.
 - Gl: the last 16-sweep block of the day's chain (descriptive).
 - T16 and T1024: Thompson sampling (descriptive).
-Auxiliary arm Gc: Gs deviations from the 1024-sweep mean scaled by c and clipped to [0, 1]. c was chosen on the selection set so that the rate of days on which the chosen path differs from the 1024-mean path matches Gw's (grid c in {0.25, 0.5, 0.75, 1, 1.25, 1.5, 2}, piecewise-linear interpolation, no extrapolation). Fixed values: c = 1.3457 at rho = 0.003 and 1.0615 at rho = 0.1. Gw/Gc is not interpreted if Gc's rate falls outside +/-20% of Gw's.
-Descriptive arm Ge: random-cost path mixture. With probability epsilon the path uses costs whose congestion probabilities are replaced by uniform random numbers. epsilon equals Gw's path-difference rate on the selection set: 0.052 at rho = 0.003 and 0.3449 at rho = 0.1. Ge's realised rate is smaller than epsilon.
+Auxiliary arm Gc: the 1024-sweep mean plus c times Gs's deviation from it, clipped to [0, 1]. c was chosen on the selection set so that the rate of days on which the chosen path differs from the path chosen with the 1024-sweep mean matches Gw's (grid c in {0.25, 0.5, 0.75, 1, 1.25, 1.5, 2}, piecewise-linear interpolation, no extrapolation). Fixed values: c = 1.3457 at rho = 0.003 and 1.0615 at rho = 0.1. Gw/Gc is not interpreted if Gc's rate falls outside +/-20% of Gw's.
+Descriptive arm Ge: random-cost path mixture. With probability epsilon the path uses costs whose congestion probabilities are replaced by uniform random numbers. epsilon equals Gw's path-difference rate on the selection set: 0.052 at rho = 0.003 and 0.3449 at rho = 0.1. Ge's realised rate is expected to be smaller than epsilon.
 Block draws use a random stream separate from the chain's (RandomState([7, instance, day])), so the chain is identical across Gw, Gs and Gc for the same observations. No arms will be added.
 Full plan (Japanese): plans/dw/PLAN_EX1_v7.md in the repository above.
 
@@ -72,7 +72,7 @@ No assignment of subjects to conditions: all arms run on every instance. Instanc
 ## Sampling
 ### Data collection procedures
 All data are generated by simulation with the frozen code (commit c6abcff8364b04773ab681cc0cb6dde1f0729854). No human or animal subjects are involved.
-- Unit of analysis: one simulated instance (one world, map costs, observation noise and sampler seed), run for T = 1000 days.
+- Unit of analysis: one simulated instance (one world, base edge costs, observation noise and sampler seed), run for T = 1000 days.
 - Evaluation set: instances with seeds 1801-1992, each run at rho = 0.003 and rho = 0.1 with all arms.
 - Procedure: code/dw/run_ex1_eval.sh writes three files per instance and rho (main arms, Gc, Ge) to results/dw/ex1/eval, reads c and epsilon from results/dw/ex1/eval_cfg.json, and logs every attempt to eval/attempts.log.
 - Selection set (seeds 1701-1716) is separate and is not part of the evaluation data.
@@ -82,10 +82,10 @@ All data are generated by simulation with the frozen code (commit c6abcff8364b04
 N = 192 instances (seeds 1801-1992), the same for all arms, at each of rho = 0.003 and rho = 0.1. All comparisons are paired within instance.
 
 ### Sample size rationale
-N was fixed in advance. Planning value: we use Q1's bootstrap SD of the log ratio (0.73 per square-root instance) as a proxy. This is an approximation and does not guarantee power.
-- With SD 0.73, N = (2.80 × SD / ln(0.80/r))^2 gives 80% power for support of H1 when the true ratio r <= 0.69.
-- With the selection-set SD of 0.87, this becomes r <= 0.67.
-- Refutation has the same power only for r >= about 0.93, so results between these values are likely to be inconclusive.
+N was fixed in advance. Planning value: we use Q1's bootstrap SD of the log ratio (SD 0.73, i.e. bootstrap SE of the log ratio × √N) as a proxy. This is an approximation and does not guarantee power.
+- With SD 0.73, N = (2.80 × SD / ln(0.80/r))^2 gives 80% power for support of H1 when the true ratio r is at most 0.69.
+- With the selection-set SD of 0.87, the threshold becomes a true ratio of at most 0.67.
+- Refutation has the same power only when the true ratio is at least about 0.93, so results between these values are likely to be inconclusive.
 - H2 is expected to be under-powered.
 
 ### Starting and stopping rules
@@ -125,8 +125,8 @@ Contrasts:
 - H2: Gw/Gs at rho = 0.003.
 Zero denominators: if a resample has a zero denominator and a positive numerator, its ratio is +infinity; if both are zero, the ratio is undefined.
 Manipulation checks (all reported):
-- Q1 check on the evaluation set: at rho = 0.003, G16/G1024 below 0.80 (97.5% point) means "met the 0.80 criterion"; at rho = 0.1, G16/G1024 above 1 (2.5% point) means "direction confirmed".
-- Error correspondence between G16 and Gw on per-instance medians: RMS ratio between 0.8 and 1.25; difference in edge-wise bias within a quarter of G16's RMS; difference in neighbour correlation within 0.1. Each criterion is reported separately with the fraction of instances meeting it. "Error profile reproduced" is said only if all three are met. The error definitions of G16d and Gw differ (G16d against its shadow 1024-sweep chain, Gw against the 1024-sweep mean of its own chain), and this is stated.
+- Q1 check on the evaluation set: at rho = 0.003, G16/G1024 below 0.80 (97.5th percentile) means "met the 0.80 criterion"; at rho = 0.1, G16/G1024 above 1 (2.5th percentile) means "direction confirmed".
+- Error correspondence between G16 and Gw on per-instance medians: RMS ratio between 0.8 and 1.25; difference in edge-wise bias within a quarter of G16d's RMS; difference in neighbour correlation within 0.1. Each criterion is reported separately with the fraction of instances meeting it. "Error profile reproduced" is said only if all three are met. The error definitions of G16d and Gw differ (G16d against its shadow 1024-sweep chain, Gw against the 1024-sweep mean of its own chain), and this is stated.
 - Gc: Gw/Gc is not interpreted if Gc's path-difference rate falls outside +/-20% of Gw's.
 Analysis code: code/dw/analyze_ex1.py at commit c6abcff8364b04773ab681cc0cb6dde1f0729854.
 
@@ -135,9 +135,9 @@ No transformations of Rmean. Ratios are computed on instance means. Per-instance
 
 ### Inference criteria
 Two-sided percentile bootstrap intervals; no p-values.
-- H1 (primary, 95%): supported if the 97.5% point < 0.80; refuted if the 2.5% point > 0.80; otherwise inconclusive.
-- H1b and H2 (secondary): Bonferroni over the two secondary hypotheses, two-sided 97.5% intervals (1.25% and 98.75% points). H1b supported if the 1.25% point > 1, refuted if the 98.75% point < 1. H2 supported if the 98.75% point < 0.95, refuted if the 1.25% point > 0.95.
-- Gs better than Gw is reported if the 1.25% point of Gw/Gs > 1.
+- H1 (primary, 95%): supported if the 97.5th percentile is below 0.80; refuted if the 2.5th percentile is above 0.80; otherwise inconclusive.
+- H1b and H2 (secondary): Bonferroni over the two secondary hypotheses, two-sided 97.5% intervals (1.25th and 98.75th percentiles). H1b supported if the 1.25th percentile is above 1, refuted if the 98.75th percentile is below 1. H2 supported if the 98.75th percentile is below 0.95, refuted if the 1.25th percentile is above 0.95.
+- Gs better than Gw is reported if the 1.25th percentile of Gw/Gs is above 1.
 - A comparison is inconclusive if any resample is undefined or if a quantile used reaches +infinity.
 - Nominal error rates: 5% for H1, 5% for the secondary family, at most 10% overall. Percentile intervals have only approximate coverage, so these rates are nominal.
 Interpretation fixed in advance:
