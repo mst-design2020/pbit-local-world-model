@@ -1,0 +1,1 @@
+N = 192 seeds (2101 to 2292), all arms, 8 rho.

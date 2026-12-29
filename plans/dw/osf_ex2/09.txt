@@ -1,0 +1,2 @@
+1. Arm (decision block length rule): D_A, D_B, D_C, D_D, table, bstar, G1024, Gw, BoB.
+2. Rate of change rho (8 values).

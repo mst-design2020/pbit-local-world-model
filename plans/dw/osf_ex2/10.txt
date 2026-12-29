@@ -1,0 +1,2 @@
+Primary: Rmean, mean per-day regret over 1000 days (true expected cost of the chosen path minus that of the day's shortest path).
+Descriptive: daily b chosen by D and BoB; cue values; route switch rate; distinct edges observed; predictive log loss and Brier score.

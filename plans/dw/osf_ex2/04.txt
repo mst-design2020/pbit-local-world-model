@@ -1,0 +1,1 @@
+No assignment of subjects. Worlds, base costs, noise and sampler seeds come from fixed seeds. Block draws use a stream separate from the chain's; BoB draws use RandomState([8, seed, block]).

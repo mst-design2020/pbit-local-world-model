@@ -1,0 +1,1 @@
+All complete seeds are used; no outlier removal is performed; zero-regret runs are counted and reported (ratios are taken between seed means, so they remain defined). The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
