@@ -4,7 +4,7 @@ Primary H1 (v10, was secondary H2 in v9): G = geometric mean over the 8 rho of (
 bootstrap (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231, two-sided 95%: supported if
 the 97.5th percentile < 1, not supported (D_A worse) if the 2.5th percentile > 1, otherwise inconclusive. Also
 reported, not a test: whether the 97.5th percentile is below 0.95 (smallest effect of interest, 5% as in plan v9).
-Secondary H3-H5 (as in v9): one-sided bootstrap p, Holm over the three at 0.05, one-sided upper bounds at the
+Secondary H3-H5 (as in v9): one-sided bootstrap p, Holm over the three at 0.05, one-sided upper bounds (numpy quantile method 'higher', so an upper bound is below the line exactly when p is below its level) at the
 Holm-adjusted level. Always reported, descriptive only in v10: the v9 primary (fraction recovered r and Delta).
 v9 primary: Delta = sum_rho log(mean D_A / mean b*) - 0.5 sum_rho log(mean table / mean b*); paired seed bootstrap
 (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231; supported if the 97.5th percentile of
@@ -110,7 +110,7 @@ order = sorted(res, key=lambda h: res[h]['p']); m = len(order); stop = False
 for k, h in enumerate(order):
     alpha = 0.05 / (m - k)
     res[h]['holm_alpha'] = alpha
-    res[h]['upper_bound'] = float(np.quantile(res[h]['_gb'], 1 - alpha))
+    res[h]['upper_bound'] = float(np.quantile(res[h]['_gb'], 1 - alpha, method='higher'))  # 'higher': below line iff p below alpha
     res[h]['supported'] = (not stop) and res[h]['p'] < alpha
     if not res[h]['supported']:
         stop = True

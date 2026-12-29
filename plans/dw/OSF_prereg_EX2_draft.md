@@ -13,7 +13,7 @@ License CC BY 4.0. Subjects: Physical Sciences and Mathematics / Computer Scienc
 ### Research questions or hypotheses
 Background. In EX1 (osf.io/g4q6c) the posterior and chain were those of a 1024-sweep warm-started Gibbs sampler (WG1024), and only the estimate used for the greedy decision changed. Using one random 16-sweep block (Gw) gave Gw/G1024 = 0.620 [0.544, 0.706] at rho = 0.003 and 1.18 at rho = 0.1. Gw and an independent control with matched error size gave similar regret, so a role for dependence between edges is not claimed. On selection seeds (stage 0 of this study), the best fixed block length b broadly rose with the rate of change rho (4, 8, 64, 512, 256, 1024 for rho = 0.001 to 0.3), and a lookup table of the best b per rho beat the best single fixed b (b* = {BSTAR}) by 14% (cross-validated).
 
-Deviation from EX1's registration. EX1 stated that the next experiment would follow only if both its H1 and H2 were supported. H2 was inconclusive. This study is therefore an exploratory follow-up based only on EX1's perturbation-size result (H1, H1b). It makes no claim about the role of dependence. "Confirmatory" below refers only to the tests registered here.
+Deviation from EX1's registration. EX1 stated that the next experiment would follow only if both its H1 and H2 were supported. H2 was inconclusive. This study is therefore an exploratory follow-up based only on EX1's perturbation-size result (H1, H1b). It makes no claim about the role of dependence. "Confirmatory" below refers only to the tests registered here: the evaluation analysis is prospectively specified and uses untouched evaluation seeds. However, the primary hypothesis was selected after inspection of the power-seed results, as disclosed below.
 
 Assumptions stated in advance.
 - The prior and the world's rate of change rho are known to the predictor in every arm (as in Q1 and EX1). The lookup table uses rho directly; the rules D do not, but their cues may in effect track rho.
@@ -24,7 +24,7 @@ Assumptions stated in advance.
 Change of the primary hypothesis before any evaluation data were generated (deviation from the internal plan, stated in full).
 - The internal plan version 9 (commit 2d02eb9, approved by all reviewers) had as primary hypothesis "the rule recovers more than half of the table's gain over bstar" (r above 0.5, tested through Delta, defined below) and, as secondary H2, "the geometric mean of D_A/bstar is below 1". That plan was not registered.
 - Its power analysis on the power seeds (2049-2096) gave r = {R_HAT} [{R_LO}, {R_HI}], right on the line, and a power of 2-4% for every N from 96 to 192. By the rule of that plan the evaluation was not run.
-- After seeing these power-seed results, including G = geometric mean of D_A/bstar = {G_HAT} [{G_LO}, {G_HI}] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged; the decision now uses the two-sided 95% interval instead of the Holm-adjusted one-sided bound of version 9. The number of secondary tests under Holm falls from four to three because H2 became primary. The power seeds are not used for any judgement. Although H2 was specified in version 9, its promotion to primary was informed by the observed power-seed results, and it leaves the Holm family of version 9. The primary test should therefore not be read as an entirely independent, prospectively selected confirmatory test, and its nominal 5% error rate does not cover this choice.
+- After seeing these power-seed results, including G = geometric mean of D_A/bstar = {G_HAT} [{G_LO}, {G_HI}] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged; the decision now uses the two-sided 95% interval instead of the Holm-adjusted one-sided bound of version 9. The number of secondary tests under Holm falls from four to three because H2 became primary. The power seeds are not used for any judgement. Although H2 was specified in version 9, its promotion to primary was informed by the observed power-seed results, and this removes it from the Holm family of version 9. The primary test should therefore not be read as an entirely independent, prospectively selected confirmatory test, and its nominal 5% error rate does not cover this choice.
 - The evaluation seeds (2101 onward) have never been run. The frozen rules and settings are unchanged.
 - The version-9 primary (r and Delta, with its decision rule) is computed on the evaluation seeds by the same script and reported whatever the result.
 
@@ -34,9 +34,9 @@ H1 (primary). G = geometric mean over the 8 evaluation rho of (mean D_A / mean b
 - Supported (D_A has lower regret than bstar) if the 97.5th percentile of the bootstrap distribution of G is below 1.
 - Not supported (D_A has higher regret) if the 2.5th percentile is above 1.
 - Otherwise inconclusive.
-- Reported but not a test: whether the 97.5th percentile is below 0.95. A reduction of at least 5% (the same 5% used elsewhere in the plan) is considered practically meaningful for interpretation. The primary superiority test, however, is against a ratio of 1, not 0.95; a reduction of 5% or more is claimed only if the 97.5th percentile is below 0.95.
+- Reported but not a test: whether the 97.5th percentile is below 0.95. A reduction of at least 5% relative to bstar (5% as an ordinary percentage of 1, as elsewhere in the plan) is considered practically meaningful for interpretation. The primary superiority test, however, is against a ratio of 1, not 0.95; a reduction of 5% or more is claimed only if the 97.5th percentile is below 0.95.
 
-Secondary hypotheses (one-sided bootstrap p-values, Holm over the three at 0.05):
+Secondary hypotheses (one-sided percentile-bootstrap tail probabilities, Holm step-down over the three at nominal familywise 0.05; details under Inference criteria):
 - H3: slow worlds (rho at most 0.003): geometric mean of D_A/Gw is below 1.05.
 - H4: fast worlds (rho at least 0.1): geometric mean of D_A/G1024 is below 1.05.
 - H5: the two rho values not on the selection grid (0.002, 0.05): geometric mean of D_A/table is below 1.05. This favours D_A only to the extent that interpolating the table is imprecise; this is stated with the result.
@@ -117,19 +117,19 @@ Logs of seed-mean ratios only.
 
 ### Inference criteria
 - H1: as above (two-sided 95% interval of G).
-- H3-H5: one-sided bootstrap p = fraction of resamples at or beyond the line. This p is below a level alpha exactly when the one-sided (1 − alpha) percentile upper bound is below the line, so the Holm procedure over the three at familywise 0.05 is equivalent to comparing percentile upper bounds at the Holm-adjusted levels (0.05/3, 0.05/2, 0.05) with the margin 1.05, stopping at the first failure. Those upper bounds are reported.
+- H3-H5: one-sided percentile-bootstrap tail probabilities, with a Holm-style step-down adjustment across the three tests at a nominal familywise level of 0.05. The tail probability is the fraction of bootstrap replicates at or beyond the margin of 1.05. It is below a level alpha exactly when the one-sided (1 − alpha) percentile upper bound, computed with numpy's "higher" quantile method, is below 1.05, so the procedure compares these upper bounds with 1.05 at the Holm-adjusted levels (0.05/3, 0.05/2, 0.05), stopping at the first failure. Because these are percentile-bootstrap procedures, the resulting error rates are approximate rather than guaranteed finite-sample levels. The adjusted upper bounds are reported.
 - Version-9 primary: as above, descriptive.
 - Percentile intervals have approximate coverage; error rates are nominal.
 Interpretation fixed in advance:
 - H1 supported: on this grid of 8 rates of change, the cue-based rule has lower regret than the selected best-performing single fixed b, as a geometric mean. It does not mean that the rule is better at every rho; per-rho ratios and absolute differences are reported with it. Because the cue may track rho, this is read as "an observable cue can stand in for part of knowing rho here", not as learning. The geometric mean depends on the choice of rho grid (three of the eight values are slow worlds).
-- H1 not supported: the rule has higher regret than the best fixed b.
-- H1 inconclusive: the data do not decide whether the rule has lower or higher regret than the best fixed b.
+- H1 not supported: the rule has higher regret than the selected best fixed b.
+- H1 inconclusive: the data do not decide whether the rule has lower or higher regret than the selected best fixed b.
 - Whatever the result, the rule is compared descriptively with the table (which uses rho): on the power seeds it was about 8% worse than the table.
 - If the selected sign of s is the opposite of the expected direction (A: shorter b when the route is stable), this is reported as such and no link to the brain-inspired motivation is drawn.
 - The selected s for D_A (2.5) lies at the edge of the fine grid, and one coarse candidate (h 30, m 6, s 2) scored within 2% of the selected rule without being refined. A better-performing rule may exist outside the searched range; the direction and size of any resulting selection bias are unknown. A wider search after the evaluation would be exploratory.
 
 ### Data inclusion and exclusion
-All seeds are used; no outlier removal; zero-regret runs are counted and reported (ratios are taken between seed means, so they remain defined). The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
+All complete seeds are used; no outlier removal is performed; zero-regret runs are counted and reported (ratios are taken between seed means, so they remain defined). The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
 
 ### Missing data
 A seed missing any arm at any rho is dropped from all judgements and reported. Interrupted runs are re-run with the same seed, at most twice.
