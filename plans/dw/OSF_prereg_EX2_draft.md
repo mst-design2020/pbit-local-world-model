@@ -11,7 +11,7 @@ License CC BY 4.0. Subjects: Physical Sciences and Mathematics / Computer Scienc
 
 ## Overview
 ### Research questions or hypotheses
-Background. In EX1 (osf.io/g4q6c) the posterior and chain were those of a 1024-sweep warm-started Gibbs sampler (WG1024), and only the estimate used for the greedy decision changed. Using one random 16-sweep block (Gw) gave Gw/G1024 = 0.620 [0.544, 0.706] at rho = 0.003 and 1.18 at rho = 0.1. Gw and an independent control with matched error size gave similar regret, so a role for dependence between edges is not claimed. On selection seeds (stage 0 of this study), the best fixed block length b rose with the rate of change rho (4, 8, 64, 512, 256, 1024 for rho = 0.001 to 0.3), and a lookup table of the best b per rho beat the best single fixed b (b* = {BSTAR}) by 14% (cross-validated).
+Background. In EX1 (osf.io/g4q6c) the posterior and chain were those of a 1024-sweep warm-started Gibbs sampler (WG1024), and only the estimate used for the greedy decision changed. Using one random 16-sweep block (Gw) gave Gw/G1024 = 0.620 [0.544, 0.706] at rho = 0.003 and 1.18 at rho = 0.1. Gw and an independent control with matched error size gave similar regret, so a role for dependence between edges is not claimed. On selection seeds (stage 0 of this study), the best fixed block length b broadly rose with the rate of change rho (4, 8, 64, 512, 256, 1024 for rho = 0.001 to 0.3), and a lookup table of the best b per rho beat the best single fixed b (b* = {BSTAR}) by 14% (cross-validated).
 
 Deviation from EX1's registration. EX1 stated that the next experiment would follow only if both its H1 and H2 were supported. H2 was inconclusive. This study is therefore an exploratory follow-up based only on EX1's perturbation-size result (H1, H1b). It makes no claim about the role of dependence. "Confirmatory" below refers only to the tests registered here.
 
@@ -21,10 +21,10 @@ Assumptions stated in advance.
 - Every arm runs 1024 sweeps per day; a shorter b does not reduce computation, and no saving is claimed.
 - One problem (8×8 node grid) only.
 
-Change of the primary hypothesis before any evaluation data (deviation from the internal plan, stated in full).
-- The internal plan version 9 (commit 2d02eb9, approved by all reviewers) had as primary hypothesis "the rule recovers more than half of the table's gain over bstar" (r above 0.5, tested as Delta below) and, as secondary H2, "the geometric mean of D_A/bstar is below 1". That plan was not registered.
+Change of the primary hypothesis before any evaluation data were generated (deviation from the internal plan, stated in full).
+- The internal plan version 9 (commit 2d02eb9, approved by all reviewers) had as primary hypothesis "the rule recovers more than half of the table's gain over bstar" (r above 0.5, tested through Delta, defined below) and, as secondary H2, "the geometric mean of D_A/bstar is below 1". That plan was not registered.
 - Its power analysis on the power seeds (2049-2096) gave r = {R_HAT} [{R_LO}, {R_HI}], right on the line, and a power of 2-4% for every N from 96 to 192. By the rule of that plan the evaluation was not run.
-- After seeing these power-seed results, including G = geometric mean of D_A/bstar = {G_HAT} [{G_LO}, {G_HI}] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged. The power seeds are not used for any judgement.
+- After seeing these power-seed results, including G = geometric mean of D_A/bstar = {G_HAT} [{G_LO}, {G_HI}] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged; the decision now uses the two-sided 95% interval instead of the Holm-adjusted one-sided bound of version 9. The number of secondary tests under Holm falls from four to three because H2 became primary. The power seeds are not used for any judgement.
 - The evaluation seeds (2101 onward) have never been run. The frozen rules and settings are unchanged.
 - The version-9 primary (r and Delta, with its decision rule) is computed on the evaluation seeds by the same script and reported whatever the result.
 
@@ -51,7 +51,7 @@ Selected: "Data does not yet exist." (evaluation seeds)
 The confirmatory data (evaluation seeds 2101 to {2100+N}) will be generated only after registration.
 - Stage 0 (fixed b, seeds 2001-2048, 6 rho), stage 1 (cue standardisation, coarse and fine grids, seeds 2001-2048) and the power runs (frozen D_A, bstar and table, seeds 2049-2096, all 8 rho) have been run and inspected. They fixed b*, the table, the rules and N. They are not used for any confirmatory test.
 - On the selection seeds, D_A/bstar was {SCORE_A} (geometric mean). On the power seeds, G was {G_HAT} [{G_LO}, {G_HI}] and r was {R_HAT} [{R_LO}, {R_HI}]; per rho, D_A/bstar was below 1 mainly in slow worlds (0.77-0.89 for rho 0.001-0.003) and about 1.04 at rho 0.01 and 0.03. These are not confirmatory.
-- The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions, all three reviewers approving version 9; then version 10 (change of primary, above), reviewed again by all three before registration.
+- The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions, all three reviewers approving version 9; then version 10 (change of primary, above), reviewed again {REVIEW_V10}.
 - Code frozen at commit {COMMIT}: code/dw/dw2run_fast.py (numba version of the EX1 day loop; regret and prediction scores match dw2run.py bit for bit on the runs checked), fastchain.py, ex2rule.py, gen_ex2_jobs.py, run_ex2_jobs.sh, analyze_ex2_eval.py, ex2stats.py; power_ex2_v10.py; settings results/dw/ex2/frozen.json and power_summary_v10.json. Environment: Python 3.13.18, NumPy 2.5.3, Numba 0.68.1.
 - Identity tests (code/dw/test_ex2_identity.py; rho = 0.003 and 0.1, seed 2001, T = 1000): the rule arm with b fixed at 1024 gives the same regret, prediction scores and operation counts as G1024, and with b fixed at 16 the same as Gw (EX1 code). Result file: results/dw/ex2/identity_test.json.
 
@@ -89,7 +89,8 @@ N = {N} seeds (2101 to {2100+N}), all arms, 8 rho.
 ### Sample size rationale
 N was set from the power seeds (2049-2096), where the frozen D_A, bstar and table were actually run at all 8 rho (code/dw/power_ex2_v10.py, seed 20261230). For each N on the grid 96, 104, ..., 192, 2000 simulated experiments each drew N seeds with replacement (jointly across rho) and applied the H1 decision with a 2000-resample bootstrap; only "supported" counted as success.
 - At the point estimate of the effect, power was {POWER_POINT} already at N = 96, so the evaluation is run. If no N up to 192 had reached 0.8 at the point estimate, the evaluation would not have been run.
-- Because the point estimate is optimistic, N was set with the effect shrunk to the upper end of its 95% interval on the power seeds (G = {G_HI}; D_A multiplied by {G_HI}/{G_HAT}, which keeps the spread between seeds): the smallest grid N with power at least 0.8, or 192 (the cap of the internal plan) if none reached it. Power under the shrunk effect at N = {N} was {POWER_SHRUNK}.
+- Because the point estimate is optimistic, N was set with the effect shrunk to the upper end of its 95% interval on the power seeds (G = {G_HI}; D_A multiplied by {G_HI}/{G_HAT}, which keeps the spread between seeds): the smallest grid N with power at least 0.8, or 192 (the cap of the internal plan) if none reached it. No grid N reached 0.8 under the shrunk effect, so N = 192, the cap; power under the shrunk effect at N = 192 was {POWER_SHRUNK}.
+- History of this rule: the first version-10 rule (1.25 × the smallest N reaching 0.8 at the point estimate) gave N = 120. When power at N = 120 under the shrunk effect turned out to be 0.42, the rule was changed, on a reviewer's advice, to the one above. This change only increased N.
 - Resampling 48 seeds may underestimate between-seed variation; these power values carry no statistical guarantee.
 
 ### Starting and stopping rules
