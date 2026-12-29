@@ -2,7 +2,8 @@
 over the 6 rho of seed-mean regret of D / seed-mean regret of b*, seeds 2001-2048, b* regret from stage 0).
 Freezes the rules D_A..D_D, b*, and the lookup table for the 8 evaluation rho (rho not on the selection grid:
 linear interpolation of the best log2 b in log rho, rounded to an integer). Writes results/dw/ex2/frozen.json.
-Also reports the coarse-stage scores of cells outside the top points (possible misses)."""
+Also reports, per cue, the coarse-stage cells (any h) that were not refined and whose coarse score is within 2% of
+the coarse score of the best refined start point (possible misses; descriptive only)."""
 import glob, json, os, re, collections
 import numpy as np
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../results/dw/ex2')
@@ -34,7 +35,16 @@ for cue in 'ABCD':
     rules['D_' + cue] = dict(DW_CUE=cue, DW_H=k[1], DW_M=k[2], DW_S=k[3], DW_MU=mu, DW_SD=sd, score=score[k],
                              top5=[[kk[2], kk[3], score[kk]] for kk in sorted(ks, key=lambda kk: score[kk])[:5]])
     print(cue, rules['D_' + cue])
-out = dict(bstar=bstar, table=table, rules=rules, DW_HLONG_CAP=300, DW_WARM=30,
+miss = {}
+for cue in 'ABCD':
+    hb = c['best'][cue]['h']; top = c['best'][cue]['top']; ref0 = top[0][2]
+    refined = {(hb, t[0], t[1]) for t in top}
+    miss[cue] = sorted([[k, v] for k, v in c['scores'].items() if k.startswith(cue + '_')
+                        and (int(re.search(r'_h(\d+)', k).group(1)), float(re.search(r'_m([-\d.]+)', k).group(1)),
+                             float(re.search(r'_s([-\d.]+)', k).group(1))) not in refined and v <= ref0 * 1.02],
+                       key=lambda kv: kv[1])
+    print('possible misses', cue, miss[cue])
+out = dict(bstar=bstar, possible_misses=miss, table=table, rules=rules, DW_HLONG_CAP=300, DW_WARM=30,
            fine_scores={'%s_h%d_m%g_s%g' % k: v for k, v in sorted(score.items())})
 json.dump(out, open(R + '/frozen.json', 'w'), indent=1)
 print('table', table)

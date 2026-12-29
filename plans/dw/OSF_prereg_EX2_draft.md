@@ -5,7 +5,7 @@ Values in {braces} are filled in from results/dw/ex2/frozen.json and power_summa
 ## Metadata
 Title: Choosing the decision block length of a warm-started Gibbs sampler from observable cues in greedy route choice on a changing grid
 
-Description: Third registration in this line of work, after Q1 (osf.io/4keba) and EX1 (osf.io/g4q6c). EX1 found that taking the greedy decision from one 16-sweep block of a 1024-sweep warm-started Gibbs chain reduced regret in a slowly changing world (Gw/G1024 = 0.62) and increased it in a fast one (1.18). Here the block length b (1 to 1024 sweeps) is chosen each day by a fixed rule from a cue the agent can observe. The primary question is whether the main rule (cue: rate of change of the route chosen on the 1024-sweep mean) recovers at least half of the gain that a lookup table of the best b for each known rate of change has over the best single fixed b. EX1's condition for running this follow-up (H1 and H2 both supported) was not met; this study is an exploratory follow-up based only on EX1's perturbation-size result. Full plan (Japanese), code and frozen settings: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit {COMMIT}.
+Description: Third registration in this line of work, after Q1 (osf.io/4keba) and EX1 (osf.io/g4q6c). EX1 found that taking the greedy decision from one 16-sweep block of a 1024-sweep warm-started Gibbs chain reduced regret in a slowly changing world (Gw/G1024 = 0.62) and increased it in a fast one (1.18). Here the block length b (1 to 1024 sweeps) is chosen each day by a fixed rule from a cue the agent can observe. The primary question is whether the main rule (cue: rate of change of the route chosen on the 1024-sweep mean) recovers more than half of the gain that a lookup table of the best b for each known rate of change has over the best single fixed b. EX1's condition for running this follow-up (H1 and H2 both supported) was not met; this study is an exploratory follow-up based only on EX1's perturbation-size result. Full plan (Japanese), code and frozen settings: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit {COMMIT}.
 
 License CC BY 4.0. Subjects: Physical Sciences and Mathematics / Computer Sciences. Tags: combinatorial semi-bandit, exploration, Gibbs sampling, Ising model, non-stationary, adaptive exploration.
 
@@ -44,13 +44,13 @@ The confirmatory data (evaluation seeds 2101 to {2100+N}) will be generated only
 - On the selection seeds, D_A/bstar was {SCORE_A} (geometric mean); on the power seeds r was {R_HAT} [{R_LO}, {R_HI}]. These are not confirmatory.
 - The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions; all three reviewers approved version 9.
 - Code frozen at commit {COMMIT}: code/dw/dw2run_fast.py (numba version of the EX1 day loop; regret and prediction scores match dw2run.py bit for bit on the runs checked), fastchain.py, ex2rule.py, gen_ex2_jobs.py, run_ex2_jobs.sh, analyze_ex2_eval.py, ex2stats.py; settings results/dw/ex2/frozen.json and power_summary.json. Environment: Python 3.13.18, NumPy 2.5.3, Numba 0.68.1.
-- Identity tests passed: the rule arm with b fixed at 1024 equals G1024, and with b fixed at 16 equals Gw (EX1 code), on all recorded outputs.
+- Identity tests (code/dw/test_ex2_identity.py; rho = 0.003 and 0.1, seed 2001, T = 1000): the rule arm with b fixed at 1024 gives the same regret, prediction scores and operation counts as G1024, and with b fixed at 16 the same as Gw (EX1 code). Result file: results/dw/ex2/identity_test.json.
 
 ## Research design
 Study type: Simulation study. Causal interpretation: Indirect inference. Blinding: No blinding is involved.
 
 ### Additional blinding
-Computer simulation with no human or animal subjects. Unintended influences are limited by freezing the code, the settings (frozen.json), N and the analysis script before the evaluation seeds are generated, running the analysis once, and stopping the analysis on any mismatch in files, seeds, rho, T or recorded settings.
+Computer simulation with no human or animal subjects. Unintended influences are limited by freezing the code, the settings (frozen.json), N and the analysis script before the evaluation seeds are generated, and by running the analysis once. The analysis stops on any mismatch in seeds, rho or T, in the recorded rule settings of the rule arms and BoB, or in the recorded block length of the fixed arms.
 
 ### Study design
 Simulation of a combinatorial semi-bandit on a changing grid; paired design (every arm on every seed and rho).
@@ -64,7 +64,7 @@ Arms:
   - C: EWMA of the predictive negative log-likelihood of the observed noisy costs.
   - D: short EWMA minus long EWMA (half-life min(10h, 300) days) of observed path cost / predicted path cost.
   - Frozen settings: {RULES}.
-- BoB (descriptive only): EXP3 over the 11 values of b, one choice per 32-day block, reward 1 − observed path cost / fully congested path cost (Cheung, Simchi-Levi & Zhu 2019 form). With about 31 blocks it can learn little; it is not used in any test.
+- BoB (descriptive only): EXP3 over the 11 values of b, one choice per 32-day block, reward = block mean of 1 − (observed cost of the chosen path / cost of the same path with every edge congested), clipped to [0, 1] (Cheung, Simchi-Levi & Zhu 2019 form). With 32 blocks and 11 choices it can learn little; it is not used in any test.
 No arms will be added.
 
 ### Randomization
@@ -78,7 +78,7 @@ All data are generated by simulation with the frozen code. Unit of analysis: one
 N = {N} seeds (2101 to {2100+N}), all arms, 8 rho.
 
 ### Sample size rationale
-N was set from the power seeds (2049-2096), where the frozen D_A, bstar and table were actually run at all 8 rho. For N = 96, 104, ..., 192, 2000 simulated experiments each drew N seeds with replacement (jointly across rho) and applied the H1 decision with a 2000-resample bootstrap; "supported" counted as success and all other outcomes, including "undetermined", as failure (seed 20261229). The smallest N with power at least 0.8 was {N80}; N = 1.25 × that, rounded up to a multiple of 8 and capped at 192. The factor 1.25 allows for the underestimate of between-seed variation from resampling 48 seeds; it carries no statistical guarantee. The point estimate of the effect on the power seeds is used, so the power is optimistic; with the effect shrunk to the lower 95% bound of r it was {POWER_LO}. If no N up to 192 had reached 0.8, stage 2 would not have been run (rule fixed in advance).
+N was set from the power seeds (2049-2096), where the frozen D_A, bstar and table were actually run at all 8 rho. For N = 96, 104, ..., 192, 2000 simulated experiments each drew N seeds with replacement (jointly across rho) and applied the H1 decision with a 2000-resample bootstrap; "supported" counted as success and all other outcomes, including "undetermined", as failure (seed 20261229). The smallest N with power at least 0.8 was {N80}; N = 1.25 × that, rounded up to a multiple of 8 and capped at 192. The factor 1.25 allows for the underestimate of between-seed variation from resampling 48 seeds; it carries no statistical guarantee. The point estimate of the effect on the power seeds is used, so the power is optimistic; with the effect shrunk to the lower 95% bound of r (an approximation: each seed's D_A/bstar ratio raised to the power r_lower/r_hat) it was {POWER_LO}. If no N up to 192 had reached 0.8, stage 2 would not have been run (rule fixed in advance).
 
 ### Starting and stopping rules
 Collection starts after registration and ends when all N × 8 × 9 files are complete. No interim analysis, no optional stopping. Interrupted runs are re-run with the same seed, at most twice, and logged. The analysis is run once.
@@ -108,18 +108,20 @@ Logs of seed-mean ratios only.
 - Percentile intervals have approximate coverage; error rates are nominal.
 Interpretation fixed in advance:
 - H1 supported: the cue-based rule recovers more than half of the table's gain without using rho in the rule. Because the cue may track rho, this is read as "an observable cue can stand in for knowing rho here", not as learning.
-- H1 not supported or inconclusive: the rule does not reach half of the table's gain.
+- H1 not supported: the rule recovers less than half of the table's gain.
+- H1 inconclusive: the data do not decide whether the rule recovers more than half of the table's gain.
+- H1 undetermined: the table's gain over b* is not established on the evaluation seeds, so r cannot be interpreted; no judgement on H1 is made.
 - If the selected sign of s is the opposite of the expected direction (A: shorter b when the route is stable), this is reported as such and no link to the brain-inspired motivation is drawn.
 - If s = 0 had been selected for D_A, D_A would equal a fixed b and r would be near 0; this is reported as such.
 
 ### Data inclusion and exclusion
-All seeds are used; no outlier removal; zero-regret runs are counted and reported. The analysis stops (no judgement reported until resolved) on any mismatch of file names, seeds, rho, T or recorded rule settings.
+All seeds are used; no outlier removal; zero-regret runs are counted and reported. The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
 
 ### Missing data
 A seed missing any arm at any rho is dropped from all judgements and reported. Interrupted runs are re-run with the same seed, at most twice.
 
 ### Other planned analysis
-Descriptive: D_B, D_C, D_D and BoB ratios; distribution of b chosen by D per rho and its distance from the table; contributions of each rho to r; shift between the cue distribution under b* (standardisation) and under D; time series of b and cue (oscillation check); the table's gain with interval.
+Descriptive, in analyze_ex2_eval.py: D_B, D_C, D_D and BoB ratios; distribution of b chosen by each rule per rho and its mean absolute log2 distance from the table; contribution of each rho to r; the table's gain over bstar with interval. Descriptive, in a separate script after the judgements: shift of the cue distribution under D relative to b* (used for standardisation) and time series of b and cue (oscillation check).
 
 ## Other
 Independent author (no affiliation). Third registration in this line (Q1 osf.io/4keba, EX1 osf.io/g4q6c).
