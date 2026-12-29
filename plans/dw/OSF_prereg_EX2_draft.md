@@ -1,11 +1,11 @@
-# EX2 OSF registration — draft text (English, for the OSF form)
+# EX2 OSF registration — draft text, plan v10 (English, for the OSF form)
 
-Values in {braces} are filled in from results/dw/ex2/frozen.json and power_summary.json after stage 1 and the power runs, before registration.
+Values in {braces} are filled in from results/dw/ex2/frozen.json and power_summary_v10.json before registration.
 
 ## Metadata
 Title: Choosing the decision block length of a warm-started Gibbs sampler from observable cues in greedy route choice on a changing grid
 
-Description: Third registration in this line of work, after Q1 (osf.io/4keba) and EX1 (osf.io/g4q6c). EX1 found that taking the greedy decision from one 16-sweep block of a 1024-sweep warm-started Gibbs chain reduced regret in a slowly changing world (Gw/G1024 = 0.62) and increased it in a fast one (1.18). Here the block length b (1 to 1024 sweeps) is chosen each day by a fixed rule from a cue the agent can observe. The primary question is whether the main rule (cue: rate of change of the route chosen on the 1024-sweep mean) recovers more than half of the gain that a lookup table of the best b for each known rate of change has over the best single fixed b. EX1's condition for running this follow-up (H1 and H2 both supported) was not met; this study is an exploratory follow-up based only on EX1's perturbation-size result. Full plan (Japanese), code and frozen settings: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit {COMMIT}.
+Description: Third registration in this line of work, after Q1 (osf.io/4keba) and EX1 (osf.io/g4q6c). EX1 found that taking the greedy decision from one 16-sweep block of a 1024-sweep warm-started Gibbs chain reduced regret in a slowly changing world (Gw/G1024 = 0.62) and increased it in a fast one (1.18). Here the block length b (1 to 1024 sweeps) is chosen each day by a fixed rule from a cue the agent can observe. The primary question is whether the main rule (cue: rate of change of the route chosen on the 1024-sweep mean) has lower regret than the best single fixed b, as a geometric mean over 8 rates of change. This primary question replaces an earlier one after a power analysis; the change, its reason and the earlier question are stated under Hypotheses, and the earlier question is still reported. EX1's condition for running this follow-up (H1 and H2 both supported) was not met; this study is an exploratory follow-up based only on EX1's perturbation-size result. Full plan (Japanese), code and frozen settings: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-gjyyf8, commit {COMMIT}.
 
 License CC BY 4.0. Subjects: Physical Sciences and Mathematics / Computer Sciences. Tags: combinatorial semi-bandit, exploration, Gibbs sampling, Ising model, non-stationary, adaptive exploration.
 
@@ -21,19 +21,28 @@ Assumptions stated in advance.
 - Every arm runs 1024 sweeps per day; a shorter b does not reduce computation, and no saving is claimed.
 - One problem (8×8 node grid) only.
 
+Change of the primary hypothesis before any evaluation data (deviation from the internal plan, stated in full).
+- The internal plan version 9 (commit 2d02eb9, approved by all reviewers) had as primary hypothesis "the rule recovers more than half of the table's gain over bstar" (r above 0.5, tested as Delta below) and, as secondary H2, "the geometric mean of D_A/bstar is below 1". That plan was not registered.
+- Its power analysis on the power seeds (2049-2096) gave r = {R_HAT} [{R_LO}, {R_HI}], right on the line, and a power of 2-4% for every N from 96 to 192. By the rule of that plan the evaluation was not run.
+- After seeing these power-seed results, including G = geometric mean of D_A/bstar = {G_HAT} [{G_LO}, {G_HI}] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged. The power seeds are not used for any judgement.
+- The evaluation seeds (2101 onward) have never been run. The frozen rules and settings are unchanged.
+- The version-9 primary (r and Delta, with its decision rule) is computed on the evaluation seeds by the same script and reported whatever the result.
+
 Arms. D_A, D_B, D_C, D_D (rules), table, bstar, G1024, Gw, BoB, defined under Research Design. Ratios below use seed means of per-day regret.
 
-H1 (primary). r = sum over rho of log(mean D_A / mean bstar) divided by sum over rho of log(mean table / mean bstar), over the 8 evaluation rho. Tested as a difference: Delta = sum log(mean D_A / mean bstar) − 0.5 × sum log(mean table / mean bstar).
-- Supported (r > 0.5) if the 97.5th percentile of the bootstrap distribution of Delta is below 0.
-- Not supported if the 2.5th percentile is above 0.
+H1 (primary). G = geometric mean over the 8 evaluation rho of (mean D_A / mean bstar).
+- Supported (D_A has lower regret than bstar) if the 97.5th percentile of the bootstrap distribution of G is below 1.
+- Not supported (D_A has higher regret) if the 2.5th percentile is above 1.
 - Otherwise inconclusive.
-- Undetermined if the 2.5th percentile of sum log(mean bstar / mean table) is at or below 0 (the table's gain over bstar is not established).
+- Reported but not a test: whether the 97.5th percentile is below 0.95. We regard a 5% reduction as the smallest effect of interest, the same 5% used elsewhere in the plan.
 
-Secondary hypotheses (one-sided bootstrap p-values, Holm over the four at 0.05):
-- H2: geometric mean over the 8 rho of D_A/bstar is below 1.
+Secondary hypotheses (one-sided bootstrap p-values, Holm over the three at 0.05):
 - H3: slow worlds (rho at most 0.003): geometric mean of D_A/Gw is below 1.05.
 - H4: fast worlds (rho at least 0.1): geometric mean of D_A/G1024 is below 1.05.
 - H5: the two rho values not on the selection grid (0.002, 0.05): geometric mean of D_A/table is below 1.05. This favours D_A only to the extent that interpolating the table is imprecise; this is stated with the result.
+The power of the secondary tests was not checked; for H5 it is probably low (D_A/table was 1.04 and 1.02 at these rho on the power seeds).
+
+Reported descriptively (version-9 primary). r = sum over rho of log(mean D_A / mean bstar) divided by sum over rho of log(mean table / mean bstar). Delta = sum log(mean D_A / mean bstar) − 0.5 × sum log(mean table / mean bstar), with the version-9 rule: r above 0.5 if the 97.5th percentile of Delta is below 0, r below 0.5 if the 2.5th percentile is above 0, otherwise inconclusive, and undetermined if the 2.5th percentile of sum log(mean bstar / mean table) is at or below 0.
 
 ### Foreknowledge of data
 Selected: "Data does not yet exist." (evaluation seeds)
@@ -41,9 +50,9 @@ Selected: "Data does not yet exist." (evaluation seeds)
 ### Explanation of foreknowledge
 The confirmatory data (evaluation seeds 2101 to {2100+N}) will be generated only after registration.
 - Stage 0 (fixed b, seeds 2001-2048, 6 rho), stage 1 (cue standardisation, coarse and fine grids, seeds 2001-2048) and the power runs (frozen D_A, bstar and table, seeds 2049-2096, all 8 rho) have been run and inspected. They fixed b*, the table, the rules and N. They are not used for any confirmatory test.
-- On the selection seeds, D_A/bstar was {SCORE_A} (geometric mean); on the power seeds r was {R_HAT} [{R_LO}, {R_HI}]. These are not confirmatory.
-- The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions; all three reviewers approved version 9.
-- Code frozen at commit {COMMIT}: code/dw/dw2run_fast.py (numba version of the EX1 day loop; regret and prediction scores match dw2run.py bit for bit on the runs checked), fastchain.py, ex2rule.py, gen_ex2_jobs.py, run_ex2_jobs.sh, analyze_ex2_eval.py, ex2stats.py; settings results/dw/ex2/frozen.json and power_summary.json. Environment: Python 3.13.18, NumPy 2.5.3, Numba 0.68.1.
+- On the selection seeds, D_A/bstar was {SCORE_A} (geometric mean). On the power seeds, G was {G_HAT} [{G_LO}, {G_HI}] and r was {R_HAT} [{R_LO}, {R_HI}]; per rho, D_A/bstar was below 1 mainly in slow worlds (0.77-0.89 for rho 0.001-0.003) and about 1.04 at rho 0.01 and 0.03. These are not confirmatory.
+- The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions, all three reviewers approving version 9; then version 10 (change of primary, above), reviewed again by all three before registration.
+- Code frozen at commit {COMMIT}: code/dw/dw2run_fast.py (numba version of the EX1 day loop; regret and prediction scores match dw2run.py bit for bit on the runs checked), fastchain.py, ex2rule.py, gen_ex2_jobs.py, run_ex2_jobs.sh, analyze_ex2_eval.py, ex2stats.py; power_ex2_v10.py; settings results/dw/ex2/frozen.json and power_summary_v10.json. Environment: Python 3.13.18, NumPy 2.5.3, Numba 0.68.1.
 - Identity tests (code/dw/test_ex2_identity.py; rho = 0.003 and 0.1, seed 2001, T = 1000): the rule arm with b fixed at 1024 gives the same regret, prediction scores and operation counts as G1024, and with b fixed at 16 the same as Gw (EX1 code). Result file: results/dw/ex2/identity_test.json.
 
 ## Research design
@@ -55,7 +64,7 @@ Computer simulation with no human or animal subjects. Unintended influences are 
 ### Study design
 Simulation of a combinatorial semi-bandit on a changing grid; paired design (every arm on every seed and rho).
 - World and observations as in EX1: 8×8 node grid (112 edges), Ising prior with J = 1.2, observed cost = base cost × (1 + 0.5 × congestion state) + Gaussian noise with SD 1.0, T = 1000 days, Glauber dynamics at rate rho in {0.001, 0.002, 0.003, 0.01, 0.03, 0.05, 0.1, 0.3}. 0.002 and 0.05 are not on the selection grid.
-- Each day the greedy agent takes the shortest path on estimated congestion probabilities and observes only that path's edges. The posterior and chain are those of WG1024 in every arm; only the decision estimate differs: for block length b < 1024, the mean of one randomly drawn block of b consecutive sweeps of the day's chain (block drawn with RandomState([7, seed, day])); for b = 1024, the 1024-sweep mean.
+- Each day the greedy agent takes the shortest path on estimated congestion probabilities and observes only that path's edges. The posterior and chain are those of WG1024 in every arm; only the decision estimate differs: for block length b below 1024, the mean of one randomly drawn block of b consecutive sweeps of the day's chain (block drawn with RandomState([7, seed, day])); for b = 1024, the 1024-sweep mean.
 Arms:
 - bstar: fixed b = {BSTAR}. table: b = best b for the known rho (selection grid), with log2 b interpolated linearly in log rho and rounded for rho off the grid: {TABLE}. G1024: b = 1024. Gw: b = 16.
 - D_A, D_B, D_C, D_D: log2 b_t = clip(m + s·z_t, 0, 10), rounded to an integer; b_t = b* on days 0-29; z_t = (cue_t − mu)/sd with mu, sd frozen from runs with b fixed at b*. Cues (observable quantities only):
@@ -78,7 +87,10 @@ All data are generated by simulation with the frozen code. Unit of analysis: one
 N = {N} seeds (2101 to {2100+N}), all arms, 8 rho.
 
 ### Sample size rationale
-N was set from the power seeds (2049-2096), where the frozen D_A, bstar and table were actually run at all 8 rho. For N = 96, 104, ..., 192, 2000 simulated experiments each drew N seeds with replacement (jointly across rho) and applied the H1 decision with a 2000-resample bootstrap; "supported" counted as success and all other outcomes, including "undetermined", as failure (seed 20261229). The smallest N with power at least 0.8 was {N80}; N = 1.25 × that, rounded up to a multiple of 8 and capped at 192. The factor 1.25 allows for the underestimate of between-seed variation from resampling 48 seeds; it carries no statistical guarantee. The point estimate of the effect on the power seeds is used, so the power is optimistic; with the effect shrunk to the lower 95% bound of r (an approximation: each seed's D_A/bstar ratio raised to the power r_lower/r_hat) it was {POWER_LO}. If no N up to 192 had reached 0.8, stage 2 would not have been run (rule fixed in advance).
+N was set from the power seeds (2049-2096), where the frozen D_A, bstar and table were actually run at all 8 rho (code/dw/power_ex2_v10.py, seed 20261230). For each N on the grid 96, 104, ..., 192, 2000 simulated experiments each drew N seeds with replacement (jointly across rho) and applied the H1 decision with a 2000-resample bootstrap; only "supported" counted as success.
+- At the point estimate of the effect, power was {POWER_POINT} already at N = 96, so the evaluation is run. If no N up to 192 had reached 0.8 at the point estimate, the evaluation would not have been run.
+- Because the point estimate is optimistic, N was set with the effect shrunk to the upper end of its 95% interval on the power seeds (G = {G_HI}; D_A multiplied by {G_HI}/{G_HAT}, which keeps the spread between seeds): the smallest grid N with power at least 0.8, or 192 (the cap of the internal plan) if none reached it. Power under the shrunk effect at N = {N} was {POWER_SHRUNK}.
+- Resampling 48 seeds may underestimate between-seed variation; these power values carry no statistical guarantee.
 
 ### Starting and stopping rules
 Collection starts after registration and ends when all N × 8 × 9 files are complete. No interim analysis, no optional stopping. Interrupted runs are re-run with the same seed, at most twice, and logged. The analysis is run once.
@@ -103,28 +115,29 @@ No parametric model. Paired percentile bootstrap over seeds (seeds resampled joi
 Logs of seed-mean ratios only.
 
 ### Inference criteria
-- H1: as above (two-sided 95% interval of Delta; undetermined rule).
-- H2-H5: one-sided bootstrap p = fraction of resamples at or beyond the line; Holm over the four at familywise 0.05; one-sided upper bounds reported at the Holm-adjusted level.
+- H1: as above (two-sided 95% interval of G).
+- H3-H5: one-sided bootstrap p = fraction of resamples at or beyond the line; Holm over the three at familywise 0.05; one-sided upper bounds reported at the Holm-adjusted level.
+- Version-9 primary: as above, descriptive.
 - Percentile intervals have approximate coverage; error rates are nominal.
 Interpretation fixed in advance:
-- H1 supported: the cue-based rule recovers more than half of the table's gain without using rho in the rule. Because the cue may track rho, this is read as "an observable cue can stand in for knowing rho here", not as learning.
-- H1 not supported: the rule recovers less than half of the table's gain.
-- H1 inconclusive: the data do not decide whether the rule recovers more than half of the table's gain.
-- H1 undetermined: the table's gain over b* is not established on the evaluation seeds, so r cannot be interpreted; no judgement on H1 is made.
+- H1 supported: on this grid of 8 rates of change, the cue-based rule has lower regret than the best single fixed b, as a geometric mean. It does not mean that the rule is better at every rho; per-rho ratios and absolute differences are reported with it. Because the cue may track rho, this is read as "an observable cue can stand in for part of knowing rho here", not as learning. The geometric mean depends on the choice of rho grid (three of the eight values are slow worlds).
+- H1 not supported: the rule has higher regret than the best fixed b.
+- H1 inconclusive: the data do not decide whether the rule has lower or higher regret than the best fixed b.
+- Whatever the result, the rule is compared descriptively with the table (which uses rho): on the power seeds it was about 8% worse than the table.
 - If the selected sign of s is the opposite of the expected direction (A: shorter b when the route is stable), this is reported as such and no link to the brain-inspired motivation is drawn.
-- If s = 0 had been selected for D_A, D_A would equal a fixed b and r would be near 0; this is reported as such.
+- The selected s for D_A (2.5) lies at the edge of the fine grid, and one coarse candidate (h 30, m 6, s 2) scored within 2% of the selected rule without being refined. A better rule may have been missed; any bias from this works against D_A. A wider search after the evaluation would be exploratory.
 
 ### Data inclusion and exclusion
-All seeds are used; no outlier removal; zero-regret runs are counted and reported. The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
+All seeds are used; no outlier removal; zero-regret runs are counted and reported (ratios are taken between seed means, so they remain defined). The analysis stops (no judgement reported until resolved) on any mismatch described under Additional blinding.
 
 ### Missing data
 A seed missing any arm at any rho is dropped from all judgements and reported. Interrupted runs are re-run with the same seed, at most twice.
 
 ### Other planned analysis
-Descriptive, in analyze_ex2_eval.py: D_B, D_C, D_D and BoB ratios; distribution of b chosen by each rule per rho and its mean absolute log2 distance from the table; contribution of each rho to r; the table's gain over bstar with interval. Descriptive, in a separate script after the judgements: shift of the cue distribution under D relative to b* (used for standardisation) and time series of b and cue (oscillation check).
+Descriptive, in analyze_ex2_eval.py: D_B, D_C, D_D and BoB ratios; distribution of b chosen by each rule per rho and its mean absolute log2 distance from the table; per-rho D_A/bstar and absolute differences; contribution of each rho to r; the table's gain over bstar with interval. Descriptive, in a separate script after the judgements: shift of the cue distribution under D relative to b* (used for standardisation) and time series of b and cue (oscillation check).
 
 ## Other
 Independent author (no affiliation). Third registration in this line (Q1 osf.io/4keba, EX1 osf.io/g4q6c).
 Prior work: value-difference-based adaptive exploration (Tokic 2010); change-detection and adaptive-exploration non-stationary bandits, including combinatorial versions; Bandit-over-Bandits (Cheung, Simchi-Levi & Zhu 2019); adaptive learning rates for follow-the-perturbed-leader; approximate-inference Thompson sampling (Mazumdar et al. 2020); predictive sampling (Liu, Van Roy & Xu 2023). Brain research used only as motivation: decisions from few samples (Vul et al. 2014), computational noise as a source of exploration (Findling et al. 2019), and switching of exploration with performance (Aston-Jones & Cohen 2005). The new element is setting the sampler's own Monte Carlo noise (through the decision block length) from an observable cue.
 Motivation: probabilistic-bit (p-bit) hardware performs Gibbs sampling quickly; this asks whether the amount of the sampler's own noise used for a decision can be set from the agent's state. Software simulation only; no hardware claim.
-Full plan (Japanese): plans/dw/PLAN_EX2_v9.md; review log: plans/dw/点検記録_EX2_1229.md.
+Full plan (Japanese): plans/dw/PLAN_EX2_v9.md and the changes in plans/dw/PLAN_EX2_v10.md; review log: plans/dw/点検記録_EX2_1229.md.

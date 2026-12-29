@@ -2,9 +2,10 @@
 New primary H1: G = geometric mean over the 8 rho of (seed-mean D_A / seed-mean b*); supported if the 97.5th
 percentile of its paired seed bootstrap is below 1. For N = 96, 104, ..., 192: 2000 simulated experiments, each
 drawing N seeds with replacement (jointly across rho) and applying that rule with a 2000-resample bootstrap.
-N = ceil8(1.25 * smallest N with power >= 0.8), capped at 192; if none reaches 0.8, the evaluation is not run.
-Also (descriptive): power at the chosen N when D_A's effect is shrunk to the upper 95% bound of G on the power seeds
-(D_A multiplied by G_upper/G_hat, which moves G to G_upper and keeps the spread between seeds). Seed 20261230.
+Rule (v10): if no N in the grid reaches power 0.8 at the point estimate, the evaluation is not run. Otherwise the
+effect is shrunk to the upper end of the 95% interval of G on the power seeds (D_A multiplied by G_upper/G_hat, which
+moves G to G_upper and keeps the spread between seeds), and N = smallest grid N with power >= 0.8 under that shrunk
+effect, or 192 (the cap of plan v9) if none reaches it. Power at the point estimate is also reported. Seed 20261230.
 Writes results/dw/ex2/power_summary_v10.json."""
 import json, os, math
 import numpy as np
@@ -41,16 +42,19 @@ def power(N, DA, BS):
 
 pw = {}
 for N in range(96, 193, 8):
-    pw[N] = power(N, DA, BS); print(N, pw[N], flush=True)
+    pw[N] = power(N, DA, BS); print('point', N, pw[N], flush=True)
     if pw[N] >= 0.8:
         break
-reach = [N for N in pw if pw[N] >= 0.8]
-N80 = min(reach) if reach else None
-Nfin = min(192, 8 * math.ceil(1.25 * N80 / 8)) if reach else None
-hi_pow = None
-if Nfin and g_hi < 1:
-    DAs = DA * (g_hi / g_hat)                                   # multiplicative shift: G becomes G_upper, spread kept
-    hi_pow = power(Nfin, DAs, BS)
-out = dict(G_hat=g_hat, G_ci95=[g_lo, g_hi], power={str(k): v for k, v in pw.items()}, N80=N80, N=Nfin,
-           run_eval=bool(reach), power_at_N_with_G_upper=hi_pow)
+run = any(v >= 0.8 for v in pw.values())
+DAs = DA * (g_hi / g_hat)
+pws = {}
+if run:
+    for N in range(96, 193, 8):
+        pws[N] = power(N, DAs, BS); print('shrunk', N, pws[N], flush=True)
+        if pws[N] >= 0.8:
+            break
+reach = [N for N in pws if pws[N] >= 0.8]
+Nfin = (min(reach) if reach else 192) if run else None
+out = dict(G_hat=g_hat, G_ci95=[g_lo, g_hi], power_point={str(k): v for k, v in pw.items()},
+           power_shrunk_to_G_upper={str(k): v for k, v in pws.items()}, N=Nfin, run_eval=run)
 json.dump(out, open(R + '/power_summary_v10.json', 'w'), indent=1); print(json.dumps(out))

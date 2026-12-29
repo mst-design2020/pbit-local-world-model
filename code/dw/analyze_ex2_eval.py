@@ -1,18 +1,22 @@
-"""EX2 (plan v9) confirmatory analysis, run once after all evaluation files exist.
-Seeds 2101 .. 2100+N (N from results/dw/ex2/power_summary.json), 8 rho, arms from frozen.json.
-H1: Delta = sum_rho log(mean D_A / mean b*) - 0.5 sum_rho log(mean table / mean b*); paired seed bootstrap
+"""EX2 (plan v10) confirmatory analysis, run once after all evaluation files exist.
+Seeds 2101 .. 2100+N (N from results/dw/ex2/power_summary_v10.json), 8 rho, arms from frozen.json.
+Primary H1 (v10, was secondary H2 in v9): G = geometric mean over the 8 rho of (seed-mean D_A / seed-mean b*), paired seed
+bootstrap (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231, two-sided 95%: supported if
+the 97.5th percentile < 1, not supported (D_A worse) if the 2.5th percentile > 1, otherwise inconclusive. Also
+reported, not a test: whether the 97.5th percentile is below 0.95 (smallest effect of interest, 5% as in plan v9).
+Secondary H3-H5 (as in v9): one-sided bootstrap p, Holm over the three at 0.05, one-sided upper bounds at the
+Holm-adjusted level. Always reported, descriptive only in v10: the v9 primary (fraction recovered r and Delta).
+v9 primary: Delta = sum_rho log(mean D_A / mean b*) - 0.5 sum_rho log(mean table / mean b*); paired seed bootstrap
 (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231; supported if the 97.5th percentile of
 Delta < 0, not supported if the 2.5th percentile > 0, otherwise inconclusive; undetermined if the 2.5th percentile
-of sum_rho log(mean b* / mean table) <= 0. Secondary H2-H5: one-sided bootstrap p (fraction of resamples on the
-wrong side of the line), Holm over the four at 0.05, one-sided upper bounds at the Holm-adjusted level.
-A seed missing any arm at any rho is dropped from every judgement and listed. Stops on any mismatch of seeds, rho
+of sum_rho log(mean b* / mean table) <= 0. A seed missing any arm at any rho is dropped from every judgement and listed. Stops on any mismatch of seeds, rho
 or T, of the recorded rule settings of D and BoB (all DW_ variables), or of the recorded block length of the fixed arms. Writes results/dw/ex2/eval_summary.json."""
 import json, os, re, sys
 import numpy as np
 from ex2stats import boot_idx, h1_decision
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../results/dw/ex2')
-fz = json.load(open(R + '/frozen.json')); pw = json.load(open(R + '/power_summary.json'))
-if not pw['run_stage2']:
+fz = json.load(open(R + '/frozen.json')); pw = json.load(open(R + '/power_summary_v10.json'))
+if not pw['run_eval']:
     sys.exit('stage 2 was not to be run')
 N = int(pw['N']); SEEDS = list(range(2101, 2101 + N)); RH = [float(r) for r in fz['table']]
 ARMS = ['D_A', 'D_B', 'D_C', 'D_D', 'table', 'bstar', 'G1024', 'Gw', 'BoB']
@@ -83,12 +87,17 @@ den_pt = float(np.log(P['bstar'] / P['table']).sum()); den_b = np.log(M['bstar']
 lo, hi = np.quantile(d_b, [0.025, 0.975]); den_lo, den_hi = np.quantile(den_b, [0.025, 0.975])
 r_pt = float(np.log(P['D_A'] / P['bstar']).sum() / np.log(P['table'] / P['bstar']).sum())
 r_b = np.log(M['D_A'] / M['bstar']).sum(1) / np.log(M['table'] / M['bstar']).sum(1)
-H1 = dict(delta=d_pt, ci95=[float(lo), float(hi)], table_gain_log=den_pt, table_gain_ci95=[float(den_lo), float(den_hi)],
+g_b = gm(M['D_A'], M['bstar'], RH); g_lo, g_hi = [float(v) for v in np.quantile(g_b, [0.025, 0.975])]
+H1 = dict(G=float(gm(P['D_A'], P['bstar'], RH)), ci95=[g_lo, g_hi],
+          decision='supported' if g_hi < 1 else ('not supported' if g_lo > 1 else 'inconclusive'),
+          upper_below_sesoi_0p95=bool(g_hi < 0.95),
+          per_rho={str(r): dict(ratio=float(P['D_A'][j] / P['bstar'][j]), diff=float(P['D_A'][j] - P['bstar'][j]))
+                   for j, r in enumerate(RH)})
+v9H1 = dict(delta=d_pt, ci95=[float(lo), float(hi)], table_gain_log=den_pt, table_gain_ci95=[float(den_lo), float(den_hi)],
           r=r_pt, r_ci95=[float(v) for v in np.quantile(r_b, [0.025, 0.975])], decision=h1_decision(lo, hi, den_lo),
           contrib={str(r): dict(log_DA_over_bstar=float(np.log(P['D_A'][j] / P['bstar'][j])),
                                 log_table_over_bstar=float(np.log(P['table'][j] / P['bstar'][j]))) for j, r in enumerate(RH)})
 sec = {
-    'H2': ('D_A', 'bstar', RH, 1.0),
     'H3': ('D_A', 'Gw', [r for r in RH if r <= 0.003], 1.05),
     'H4': ('D_A', 'G1024', [r for r in RH if r >= 0.1], 1.05),
     'H5': ('D_A', 'table', [0.002, 0.05], 1.05),
@@ -109,9 +118,9 @@ for h in res:
     del res[h]['_gb']
 desc = {a: dict(gm_vs_bstar=float(gm(P[a], P['bstar'], RH)), per_rho={str(r): float(P[a][j] / P['bstar'][j]) for j, r in enumerate(RH)})
         for a in ARMS}
-out = dict(N=N, dropped_seeds=drop, n_missing_files=len(missing), H1=H1, secondary=res, descriptive=desc, b_distribution=bdist,
+out = dict(plan='v10', N=N, dropped_seeds=drop, n_missing_files=len(missing), H1=H1, v9_H1_descriptive=v9H1, secondary=res, descriptive=desc, b_distribution=bdist,
            seed_mean={a: {str(r): float(P[a][j]) for j, r in enumerate(RH)} for a in ARMS},
            zero_regret_counts={a: int((Rm[a] == 0).sum()) for a in ARMS})
 json.dump(out, open(R + '/eval_summary.json', 'w'), indent=1)
-print(json.dumps(dict(H1=H1['decision'], delta=H1['delta'], ci=H1['ci95'], r=H1['r'],
+print(json.dumps(dict(H1=H1['decision'], G=H1['G'], ci=H1['ci95'], v9_r=v9H1['r'], v9_decision=v9H1['decision'],
                       sec={h: (res[h]['ratio'], res[h]['p'], res[h]['supported']) for h in res})))
