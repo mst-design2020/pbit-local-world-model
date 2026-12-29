@@ -2,6 +2,8 @@
   std     b fixed at b* (DW_S=0), records each cue on the selection seeds -> frozen mean/SD per (cue, h)
   coarse  coarse grid: m in {0,2,...,10}, s in {-2,...,2}, h in {10,30,100} (no h for cue B), seeds 2001-2024
   fine    around the coarse top points (see below), seeds 2001-2048
+  power   frozen D_A, b*, table on the power seeds 2049-2096, all 8 evaluation rho
+  eval    all arms on the evaluation seeds 2101 .. 2100+N
 All numbers come from the plan; b* comes from results/dw/ex2/stage0_summary.json."""
 import json, math, os, sys
 
@@ -57,5 +59,34 @@ elif mode == 'fine':
                 for i in range(2001, 2049):
                     print(line('%s/stage1/fine/%s_h%d_m%g_s%g_r%g_i%d.json' % (ROOT, cue, h, m, sl, r, i), r, i,
                                dict(DW_CUE=cue, DW_H=h, DW_M=m, DW_S=sl, DW_MU=mu, DW_SD=sd)))
+elif mode in ('power', 'eval'):
+    # frozen arms from results/dw/ex2/frozen.json; power: D_A, b*, table on seeds 2049-2096;
+    # eval: all arms on seeds 2101 .. 2100 + N (N = argv[2], fixed before registration)
+    fz = json.load(open(ROOT + '/frozen.json'))
+    ER = [float(r) for r in fz['table']]
+    bs = int(fz['bstar'])
+
+    def fixed(b):
+        return ('WG1024g', {}) if b >= 1024 else ('WGw1024g', dict(DW_WIN=b))
+    if mode == 'power':
+        arms, seeds = ['D_A', 'bstar', 'table'], range(2049, 2097)
+    else:
+        arms = ['D_A', 'D_B', 'D_C', 'D_D', 'table', 'bstar', 'G1024', 'Gw', 'BoB']
+        seeds = range(2101, 2101 + int(sys.argv[2]))
+    for r in ER:
+        for i in seeds:
+            for arm in arms:
+                env = dict(DW_SHADOW=1024)
+                if arm.startswith('D_'):
+                    meth = 'WGD1024g'
+                    env.update(DW_HLONG_CAP=fz['DW_HLONG_CAP'], DW_WARM=fz['DW_WARM'], DW_BSTAR=bs)
+                    env.update({k: v for k, v in fz['rules'][arm].items() if k.startswith('DW_')})
+                elif arm == 'BoB':
+                    meth = 'WGD1024g'; env.update(DW_CUE='BOB', DW_T=1000)
+                else:
+                    b = {'bstar': bs, 'table': fz['table']['%g' % r], 'G1024': 1024, 'Gw': 16}[arm]
+                    meth, e2 = fixed(b); env.update(e2)
+                out = '%s/%s/%s_r%g_i%d.json' % (ROOT, mode, arm, r, i)
+                print('%s %g %d %s %s' % (out, r, i, meth, ','.join('%s=%s' % kv for kv in env.items())))
 else:
     sys.exit('unknown mode')
