@@ -36,7 +36,7 @@ H1 (primary). G = geometric mean over the 8 evaluation rho of (mean D_A / mean b
 - Otherwise inconclusive.
 - Reported but not a test: whether the 97.5th percentile is below 0.95. A reduction of at least 5% relative to bstar (5% as an ordinary percentage of 1, as elsewhere in the plan) is considered practically meaningful for interpretation. The primary superiority test, however, is against a ratio of 1, not 0.95; a reduction of 5% or more is claimed only if the 97.5th percentile is below 0.95.
 
-Secondary hypotheses (one-sided percentile-bootstrap tail probabilities, Holm step-down over the three at nominal familywise 0.05; details under Inference criteria):
+Secondary hypotheses (one-sided percentile-bootstrap tail probabilities, Holm-style step-down over the three at nominal familywise 0.05; details under Inference criteria):
 - H3: slow worlds (rho at most 0.003): geometric mean of D_A/Gw is below 1.05.
 - H4: fast worlds (rho at least 0.1): geometric mean of D_A/G1024 is below 1.05.
 - H5: the two rho values not on the selection grid (0.002, 0.05): geometric mean of D_A/table is below 1.05. This favours D_A only to the extent that interpolating the table is imprecise; this is stated with the result.
@@ -48,7 +48,7 @@ Reported descriptively (version-9 primary). r = sum over rho of log(mean D_A / m
 Selected: "Data does not yet exist." (evaluation seeds)
 
 ### Explanation of foreknowledge
-The confirmatory data (evaluation seeds 2101 to {2100+N}) will be generated only after registration.
+The evaluation data (seeds 2101 to {2100+N}) will be generated only after registration.
 - Stage 0 (fixed b, seeds 2001-2048, 6 rho), stage 1 (cue standardisation, coarse and fine grids, seeds 2001-2048) and the power runs (frozen D_A, bstar and table, seeds 2049-2096, all 8 rho) have been run and inspected. They fixed b*, the table, the rules and N. They are not used for any confirmatory test.
 - On the selection seeds, D_A/bstar was {SCORE_A} (geometric mean). On the power seeds, G was {G_HAT} [{G_LO}, {G_HI}] and r was {R_HAT} [{R_LO}, {R_HI}]; per rho, D_A/bstar was below 1 mainly in slow worlds (0.77-0.89 for rho 0.001-0.003) and about 1.04 at rho 0.01 and 0.03. These are not confirmatory.
 - The plan went through review by AI models only (two other AI systems and separate instances of the drafting model): 9 versions, all three reviewers approving version 9; then version 10 (change of primary, above), reviewed again {REVIEW_V10}. AI review is not a substitute for review by domain experts.
@@ -110,7 +110,7 @@ Seed-mean ratios and the sums of log seed-mean ratios over rho defined above (r,
 
 ## Analysis plan
 ### Statistical models
-No parametric model. Paired percentile bootstrap over seeds (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231, numpy linear quantiles. Code: code/dw/analyze_ex2_eval.py at commit {COMMIT}.
+No parametric model. Paired percentile bootstrap over seeds (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231. Linear quantiles (numpy default) are used for H1 and the descriptive version-9 analysis; the secondary one-sided upper bounds use numpy's "higher" quantile method. Code: code/dw/analyze_ex2_eval.py at commit {COMMIT}.
 
 ### Transformations
 Logs of seed-mean ratios only.
