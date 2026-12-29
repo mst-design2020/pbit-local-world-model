@@ -28,6 +28,36 @@ def _alpha(h):
     return 1.0 - 2.0 ** (-1.0 / h)
 
 
+def bob_init(st, E, k, T):
+    """Bandit-over-Bandits (Cheung, Simchi-Levi & Zhu 2019): EXP3 over the decision block lengths b = 1, 2, ..., k,
+    one choice per block of H = round(sqrt(T)) days, reward = 1 - (observed path cost / path cost if every edge on
+    the path were congested), averaged over the block and clipped to [0, 1]. EXP3 rate as in Auer et al. (2002),
+    gamma = min(1, sqrt(K ln K / ((e - 1) n))) with n = number of blocks. Draws use RandomState([8, inst, block])."""
+    K = int(round(np.log2(k))) + 1
+    H = int(round(np.sqrt(T))); n = -(-T // H)
+    st['ex2'] = dict(cue='BOB', K=K, H=H, gam=min(1.0, np.sqrt(K * np.log(K) / ((np.e - 1) * n))), w=np.ones(K),
+                     arm=None, p=None, rsum=0.0, rn=0, b=[], c=[], nsw=0, age=np.zeros(E))
+
+
+def bob_decide(st, t, inst, k, P, mfull):
+    e = st['ex2']
+    if t % e['H'] == 0:
+        if e['arm'] is not None and e['rn'] > 0:             # close the previous block: importance-weighted update
+            xhat = (e['rsum'] / e['rn']) / e['p'][e['arm']]
+            e['w'][e['arm']] *= np.exp(e['gam'] * xhat / e['K'])
+            e['w'] /= e['w'].max()
+        e['p'] = (1 - e['gam']) * e['w'] / e['w'].sum() + e['gam'] / e['K']
+        e['arm'] = int(np.random.RandomState([8, inst, t // e['H']]).choice(e['K'], p=e['p']))
+        e['rsum'] = 0.0; e['rn'] = 0
+    b = 2 ** e['arm']
+    e['b'].append(b); e['c'].append(float(e['p'][e['arm']]))
+    if b >= k:
+        return mfull
+    rs7 = np.random.RandomState([7, inst, t])
+    j = rs7.randint(k // b)
+    return P[j * b:(j + 1) * b].mean(0)
+
+
 def ex2_init(st, E, k):
     cue = os.environ['DW_CUE']
     st['ex2'] = dict(cue=cue, mu=_env('DW_MU'), sd=_env('DW_SD'), m=_env('DW_M'), s=_env('DW_S'),
@@ -48,7 +78,13 @@ def ex2_init(st, E, k):
 def ex2_decide(st, t, inst, k, P, mfull, path, t0, a):
     E = mfull.shape[0]
     if 'ex2' not in st:
-        ex2_init(st, E, k)
+        if os.environ['DW_CUE'] == 'BOB':
+            bob_init(st, E, k, int(os.environ['DW_T']))
+        else:
+            ex2_init(st, E, k)
+    if st['ex2']['cue'] == 'BOB':
+        st['ex2']['pf'] = None
+        return bob_decide(st, t, inst, k, P, mfull)
     e = st['ex2']
     pf = path(t0 * (1.0 + a * mfull))
     if e['cue'] == 'A' and e['prev'] is not None:
@@ -80,6 +116,9 @@ def ex2_decide(st, t, inst, k, P, mfull, path, t0, a):
 
 def ex2_observe(st, on, y, mhat, mask, t0, a, s):
     e = st['ex2']
+    if e['cue'] == 'BOB':
+        e['rsum'] += min(max(1.0 - float(y.sum() / (t0[on] * (1.0 + a)).sum()), 0.0), 1.0); e['rn'] += 1
+        return
     e['age'] += 1.0
     e['age'][on] = 0.0
     if e['cue'] == 'C':
@@ -98,6 +137,6 @@ def ex2_observe(st, on, y, mhat, mask, t0, a, s):
 
 def ex2_record(st):
     e = st['ex2']
-    keys = ('DW_CUE', 'DW_H', 'DW_HLONG_CAP', 'DW_M', 'DW_S', 'DW_MU', 'DW_SD', 'DW_BSTAR', 'DW_WARM')
+    keys = ('DW_T', 'DW_CUE', 'DW_H', 'DW_HLONG_CAP', 'DW_M', 'DW_S', 'DW_MU', 'DW_SD', 'DW_BSTAR', 'DW_WARM')
     return dict(env={v: os.environ.get(v) for v in keys}, b=[int(v) for v in e['b']], cue=[float(v) for v in e['c']],
                 diff_rate=e['nsw'] / max(len(e['b']), 1))
