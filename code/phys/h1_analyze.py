@@ -62,7 +62,9 @@ cheap_pass = P['mf']['pass'] or P['block']['pass']
 pf_pass = P['smallest_passing_N'] is not None and P['smallest_passing_N'] <= 256
 reading = '(b) / S0b: a cheap filter passes on the primary combination (too easy at this size)' if cheap_pass else (
     '(a) PF passes with N <= 256 and both cheap filters fail: go to P4b' if pf_pass else '(c) / S1: no N <= 256 passes')
-res = dict(primary=pk, reading=reading, results=out,
+# Sensitivity (OSF disclosure): the primary under the fraction-of-prior-loss reading of 'largest G_sensor'.
+SK = '|'.join(map(str, (4, round(0.5 * np.log(1 + np.sqrt(2)), 6), 2, 0.05, 0.5)))
+res = dict(primary=pk, reading=reading, sensitivity_fraction_reading=dict(key=SK, mf_pass=out[SK]['mf']['pass'], block_pass=out[SK]['block']['pass'], smallest_passing_N=out[SK]['smallest_passing_N']), results=out,
            s0b_count_L4=sum(1 for k, v in out.items() if k.startswith('4|' + str(round(0.5 * np.log(1 + np.sqrt(2)), 6))) and (v['mf']['pass'] or v['block']['pass'])))
 json.dump(res, open('results/phys/h1_eval_summary.json', 'w'), indent=1, default=str)
 print(reading); print('primary', pk, 'smallest N', P['smallest_passing_N'], 'mf', P['mf']['s']['median'], P['mf']['h']['median'], 'block', P['block']['s']['median'], P['block']['h']['median'])
