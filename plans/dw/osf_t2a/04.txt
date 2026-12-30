@@ -1,0 +1,1 @@
+No assignment of subjects. Worlds, base costs, noise, chain draws and block draws come from fixed seeds and do not depend on the arm (common random numbers); the S-tab draw uses its own seeded stream (RandomState([11, seed, day])). Each estimating arm runs its own estimator on its own observations.
