@@ -270,5 +270,6 @@
   "unit": "W per pair unit",
   "label": "assumed",
   "source": "Static power of a small bias DAC / current source per pair unit."
- }
+ },
+ "actuated_rule": "actuated sMTJ (secondary): every one of the 63 devices per chain carries P_static_per_device for the chain-role time (static); per attempt, the two pair units adjacent to the active cell are each pulsed and read, so energy per attempt = 2 x (E_per_attempt + E_read); no other device is pulsed or read."
 }
