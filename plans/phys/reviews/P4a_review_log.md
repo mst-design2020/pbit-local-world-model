@@ -66,3 +66,9 @@ R6 (separate Claude, v6.5): calibration check must not add a hard-fail condition
 Gemini: proceed as is (v6.5). ChatGPT: freeze after its three v6.3 changes (all in v6.5). Separate Claude: its two v6.5 points in v6.6.
 Frozen ranges file: results/phys/p4a_ranges.json at commit f35d0680152ed2ec77843597ee6461aa5585d6e4 (v6.6), for plan v4.4 (f9be5c8eb).
 Nothing in that file changes after counting starts.
+
+## Result review 1 (separate Claude) on 503c5c24f — reject as written
+Blocking: Lambda was computed as -diag(Q).max() (the smallest exit rate) in p4a_count.py. Also: gate aggregation and
+settling, critical-path steps, actuated t_crit, FPGA whole-platform, departures to label, break-even outputs,
+M-scaling, calibration check. All fixed in 83b74d5c6; counts and energy rerun once. The first run is kept in history
+(503c5c24f) and stated in the result's revision note. Reading unchanged (stronger): R_E 89 -> 4.7e4, gate 5.4 -> 11.9.
