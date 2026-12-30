@@ -321,3 +321,88 @@ def run_meanfield(W):
 
 def run_block(W):
     return BlockFilter(W, blocks_2x2(W['L'])).run()
+
+
+# ---------------------------------------------------------------- fast block filter (numba), same model
+@njit(cache=True)
+def _bf_deriv(P, off, size, nsites, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff, m_out, d):
+    # marginals per lattice site
+    nlat = site_of.shape[0]
+    m = m_out
+    for s in range(nlat):
+        b = site_of[s]; j = bit_of[s]; acc = 0.0
+        for z in range(size[b]):
+            if (z >> j) & 1:
+                acc += P[off[b] + z]
+        m[s] = acc
+    for i in range(d.shape[0]):
+        d[i] = 0.0
+    for e in range(ent_block.shape[0]):
+        b = ent_block[e]; j = ent_bit[e]; k = ent_k[e]; nc = 1 << k
+        for z in range(size[b]):
+            r = 0.0
+            for c in range(nc):
+                w = 1.0
+                for t in range(k):
+                    mo = m[ent_outs[ent_outoff[e] + t]]
+                    w *= mo if (c >> t) & 1 else 1.0 - mo
+                r += ent_A[ent_Aoff[e] + z * nc + c] * w
+            f = r * P[off[b] + z]
+            d[off[b] + z] -= f
+            d[off[b] + (z ^ (1 << j))] += f
+
+
+@njit(cache=True)
+def _bf_propagate(P, t, dt, off, size, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff):
+    if t <= 0:
+        return P
+    ns = max(1, int(np.ceil(t / dt))); h = t / ns
+    nlat = site_of.shape[0]; m = np.zeros(nlat)
+    k1 = np.zeros_like(P); k2 = np.zeros_like(P); k3 = np.zeros_like(P); k4 = np.zeros_like(P)
+    nb_ = off.shape[0]
+    for _ in range(ns):
+        _bf_deriv(P, off, size, 0, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff, m, k1)
+        _bf_deriv(P + 0.5 * h * k1, off, size, 0, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff, m, k2)
+        _bf_deriv(P + 0.5 * h * k2, off, size, 0, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff, m, k3)
+        _bf_deriv(P + h * k3, off, size, 0, site_of, bit_of, ent_block, ent_bit, ent_A, ent_Aoff, ent_k, ent_outs, ent_outoff, m, k4)
+        P = P + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        for b in range(nb_):
+            tot = 0.0
+            for z in range(size[b]):
+                if P[off[b] + z] < 0:
+                    P[off[b] + z] = 0.0
+                tot += P[off[b] + z]
+            for z in range(size[b]):
+                P[off[b] + z] /= tot
+    return P
+
+
+class FastBlockFilter(BlockFilter):
+    """Same model and steps as BlockFilter; propagation compiled with numba (results agree to rounding)."""
+
+    def __init__(self, W, blocks):
+        super().__init__(W, blocks)
+        sizes = [2 ** len(b) for b in self.blocks]
+        self.off = np.cumsum([0] + sizes[:-1]).astype(np.int64); self.size = np.array(sizes, np.int64)
+        eb, ej, eA, eAo, ek, eo, eoo = [], [], [], [], [], [], []
+        ao = 0; oo = 0
+        for bi in range(len(self.blocks)):
+            for j, (A, outs, cpos, flip) in enumerate(self.tab[bi]):
+                # all_states(k) row c has spin t = +1 iff bit t of c is 1 -> matches (c >> t) & 1 in _bf_deriv
+                eb.append(bi); ej.append(j); eA.append(A.ravel()); eAo.append(ao); ao += A.size
+                ek.append(len(outs)); eo.append(outs); eoo.append(oo); oo += len(outs)
+        self.ent = (np.array(eb, np.int64), np.array(ej, np.int64), np.concatenate(eA).astype(np.float64), np.array(eAo, np.int64),
+                    np.array(ek, np.int64), np.concatenate(eo).astype(np.int64) if oo else np.zeros(0, np.int64), np.array(eoo, np.int64))
+
+    def propagate(self, P, t):
+        flat = np.concatenate(P)
+        flat = _bf_propagate(flat, t, DT_ODE, self.off, self.size, self.where, self.pos, *self.ent)
+        return [flat[o:o + s].copy() for o, s in zip(self.off, self.size)]
+
+
+def run_meanfield_fast(W):
+    return FastBlockFilter(W, [[i] for i in range(W['n'])]).run()
+
+
+def run_block_fast(W):
+    return FastBlockFilter(W, blocks_2x2(W['L'])).run()

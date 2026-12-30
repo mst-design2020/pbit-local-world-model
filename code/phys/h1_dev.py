@@ -13,7 +13,7 @@ OUT = 'results/phys/h1_dev_runs.json'
 def job(arg):
     (m, q, r), seed = arg
     W = h1.simulate_world(L, m, q, r, h1.BETA_C, T, seed)
-    E = h1.run_exact(W); M = h1.run_meanfield(W); B = h1.run_block(W)
+    E = h1.run_exact(W); M = h1.run_meanfield_fast(W); B = h1.run_block_fast(W)   # numba version, equal to rounding
     return dict(m_obs=m, q=q, r_obs=r, seed=seed, nobs=len(W['t']),
                 exact_s=E['exact_s'].sum(), exact_h=E['exact_h'].sum(), prior_s=E['prior_s'].sum(), prior_h=E['prior_h'].sum(),
                 mf_s=M['s'].sum(), mf_h=M['h'].sum(), block_s=B['s'].sum(), block_h=B['h'].sum())
