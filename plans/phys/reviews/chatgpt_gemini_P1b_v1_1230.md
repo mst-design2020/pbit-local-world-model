@@ -2,3 +2,8 @@
 A1 applies the optimal proposal without reweighting by Z(x)=sum K(x,x')p(y|x'): biased even as N->inf, not just finite-N error. T1 could reject for algorithmic bias rather than ensemble size; fix or implement a population-level alternative first. kappa band meaningful as engineering result; separate sampling error from systematic error. Prior work: feedback PF, interacting particle systems / Fleming–Viot, EnKF, resampling-free particle methods.
 # Gemini on P1b v1 — proceed after fixes
 Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible as engineering gate; may conflate sample budget with architecture (sigma_obs, multimodal trapping). kappa band informative only relative to compute-matched resampled PF (A2). Prior work: SMC^2, EnKF (Evensen), auxiliary/local-proposal SMC, unweighted neural sampling, filtering stability under misspecified drift. Leakage: EXPF closure tuned on same 12 dev landscapes — keep separate from T1. Freeze evaluation seeds before interpreting T2.
+
+# Round 2 on P1b v2
+- Separate Claude: proceed after fixes — define how pulse and free run share world time, delta < tau_obs; R2 counts pulse?; add third failure label "readout".
+- ChatGPT: proceed after fixes — finite pulse relaxation is not exact conditional sampling; report its approximation error vs exact conditional kernel before interpreting T1; freeze delta on 1–6.
+- Gemini: proceed after fixes — document how kappa scales the pulse (large kappa over-concentrates); cross-check T2 kappa band with a fixed untuned readout (R1, lambda 1e-3).
