@@ -29,3 +29,7 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 - Separate Claude: accept after fixes — label depends on which readout the N→∞ test uses; "local coupling" names the wrong cause; no bug in R2; next: readout from the latches.
 - ChatGPT: accept after fixes — mixed-readout label bug, correct label "readout"; narrow to population-level success with finite-N readout failure (R3 is a model bound).
 - Gemini: accept (verdict cut off in copy; same label bug) — members work at population level; pulse speed-up and latch-coupling reset are unsolved hardware costs; next: chip-readable readout on unused landscapes.
+# P1d v1, round 1
+- Separate Claude: proceed after fixes — matched-chain comparison unfair and predetermined (independent members carry more information); per-probe cost c and break-even; own λ for members-only; cost comparison primary; T1d near-certain pass, add N=16; fan-out cost; prior work (island particle models, branching, Silverman). R6 code checked, no bug.
+- ChatGPT: proceed after fixes — chain count ≠ physical cost; verify variable-interval propagation; landscape-level bootstrap and pass fraction; prior work (branching PF, ensemble perturbation, multiple-proposal MC).
+- Gemini: proceed after fixes — report flip budget, same λ grid for members-only; fan-out overhead; prior work (QMC/stratified ensembles, PO/ETKF sub-ensembles).
