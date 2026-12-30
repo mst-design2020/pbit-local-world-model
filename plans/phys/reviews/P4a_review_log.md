@@ -45,3 +45,8 @@ conservative convention (reconciles ChatGPT with the separate Claude). Taken int
 Settling term T_set added to the energy formula (dead-time fraction = per-attempt only, per-write settling separate);
 no-power-gating case powered for the critical-path latency; A2 ineligible if no grid N qualifies; header reviewer
 counts corrected. Taken into v4.4.
+## Final (plan design)
+ChatGPT: proceed as is on v4.3 ("freeze; no further methodological cycle; review the numeric ranges separately").
+Gemini: proceed as is on v3. Separate Claude: the 4 round-6 items (bookkeeping, no redesign) are in v4.4.
+Plan design frozen at v4.4 (this commit). Next gate: results/phys/p4a_ranges.json with page/table citations, reviewed
+by the three reviewers before any count.

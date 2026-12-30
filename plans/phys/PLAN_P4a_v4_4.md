@@ -1,6 +1,6 @@
 # PLAN P4a v4.4 — Time and energy estimate for the P1d configuration (before P2)
 
-Status: draft v4.4, 2026-12-31 (JST). Revised after review rounds 1-6 (separate Claude x5, ChatGPT x4, Gemini x2);
+Status: v4.4, design frozen 2026-12-31 (JST); numeric ranges file pending review. Revised after review rounds 1-6 (separate Claude x5, ChatGPT x4, Gemini x2);
 see reviews/P4a_review_log.md. Not frozen. No computation beyond counting has been run.
 
 ## 1. Question (one)
