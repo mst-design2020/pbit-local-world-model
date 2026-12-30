@@ -1,13 +1,6 @@
 {
- "_note": "P4a numeric ranges v2 (plan v4.4 section 6), revised after range review 1 (separate Claude). Each entry: low, high (log-uniform), unit, label, source with PDF page (page = PDF page index of the arXiv PDF). Entries sharing 'device_group' come from one joint draw. Frozen before any count once reviewed.",
- "P_cell_rule": "thermal sMTJ: P_cell (x P_cell_high_factor) held fixed in a draw; chip time and energy scale with attempt_time. actuated sMTJ: E_per_switching_event per attempt (conservative).",
- "P_edge_over_P_cell": {
-  "low": 1.0,
-  "high": 3.0,
-  "unit": "ratio",
-  "label": "assumed",
-  "source": "No pair-unit device exists (plan section 4, optimistic primary). Assumed 1-3x a cell: one comparator/driver per direction plus a shared bias input."
- },
+ "_note": "P4a numeric ranges v4 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log.",
+ "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static + E_read / attempt_time (reads once per attempt). P_edge (pair unit) = P_cell (its own sMTJ p-bit) + P_DAC_static (directional bias input). Energy = power x chip time as in plan section 4. Bias writes (E_bias_write) are dynamic and separate from these static terms (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
   "high": 1e-08,
@@ -47,55 +40,76 @@
  "device_groups": {
   "thermal_sMTJ (primary)": {
    "attempt_time": {
-    "low": 1e-09,
-    "high": 1e-06,
+    "low": 3e-07,
+    "high": 3e-06,
     "unit": "s",
-    "label": "projected (low) / measured circuit (high)",
-    "source": "Low: ~ns fluctuations projected for in-plane sMTJs (Singh et al. PDF p.7). High: fastest demonstrated sMTJ p-bit circuits fluctuate on microsecond scales (Singh et al. PDF p.24). The 1 ns on PDF p.3 is the Neel-Arrhenius prefactor, not the fluctuation time."
+    "label": "measured circuit",
+    "source": "Fastest demonstrated sMTJ p-bit circuits fluctuate on ~microsecond scales (Singh et al. 2024, arXiv:2304.05949, PDF p.24). The device is read (sampled) once per attempt; attempt time is not shorter than the fluctuation time, so samples stay roughly uncorrelated."
+   },
+   "attempt_time_speculative_1ns": {
+    "low": 1e-09,
+    "high": 1e-09,
+    "unit": "s",
+    "label": "speculative (secondary, can only lower the verdict)",
+    "source": "Singh et al. PDF p.7 used a 1 GHz input to mimic a 1 ns sMTJ in simulation; not a demonstrated circuit."
+   },
+   "bias_current": {
+    "low": 1e-05,
+    "high": 1e-05,
+    "unit": "A",
+    "label": "measured",
+    "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.2: small 10 uA constant current through the junction."
+   },
+   "junction_resistance": {
+    "low": 1000.0,
+    "high": 10000.0,
+    "unit": "ohm",
+    "label": "assumed",
+    "source": "Typical MTJ resistance range; not given in the cited text. Bias power = I^2 R = 0.1-1 uW."
+   },
+   "E_read": {
+    "low": 2e-15,
+    "high": 2e-14,
+    "unit": "J per read",
+    "label": "projected (low) / projected with whitening (high)",
+    "source": "Vodenicarevic et al. PDF p.5: very low read energy ~2 fJ/bit (simulated precharge sense amplifier); 9.8 fJ (XOR4) and 20 fJ (XOR8) per bit including decorrelation. Charged as E_read x reads per second."
+   },
+   "P_comparator_static": {
+    "low": 1e-07,
+    "high": 1e-05,
+    "unit": "W per cell",
+    "label": "assumed",
+    "source": "Continuous CMOS comparator/driver bias per cell; not in the cited papers."
    },
    "readout_dead_fraction": {
     "low": 0.0,
     "high": 0.2,
     "unit": "fraction",
     "label": "assumed",
-    "source": "Continuous comparator readout of a free-running thermal sMTJ; small dead time assumed."
-   },
-   "P_cell": {
-    "low": 2e-06,
-    "high": 2e-06,
-    "unit": "W (bias + driver/comparator per cell)",
-    "label": "projected",
-    "source": "Singh et al. 2024 PDF p.7: 2 fJ per random bit at ~1 ns fluctuations (their Ref. 28) -> ~2 uW held fixed across attempt times, so energy per bit = P_cell x tau."
-   },
-   "P_cell_high_factor": {
-    "low": 1.0,
-    "high": 10.0,
-    "unit": "multiplier on P_cell",
-    "label": "assumed",
-    "source": "x10 margin for periphery not in Ref. 28's estimate (assumed, not from the paper)."
+    "source": "Sampled readout of a free-running device."
    }
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
-   "E_per_switching_event": {
+   "E_per_attempt": {
     "low": 8e-13,
-    "high": 8e-13,
+    "high": 1.6e-12,
     "unit": "J",
-    "label": "measured",
-    "source": "Sidi El Valli & Kent 2025 (arXiv:2509.13458) PDF p.5: approximately 0.8 pJ per switching event."
+    "label": "measured (low) / assumed upper (high)",
+    "source": "Sidi El Valli & Kent 2025 (arXiv:2509.13458) PDF p.5: ~0.8 pJ per switching event. A 9.6 ns cycle has two stochastic pulses (PDF p.3), so 0.8-1.6 pJ per attempt; read energy not included in the cited figure."
    },
    "attempt_time": {
     "low": 9.6e-09,
     "high": 9.6e-09,
     "unit": "s",
     "label": "measured",
-    "source": "PDF p.3: cycle S1 1 ns, gap 2.6 ns, S2 1 ns, gap 0.4 ns, read 4.6 ns = 9.6 ns per attempt. (Dwell times 29 ns-2.3 us on PDF p.1 are inverse switching rates, not attempt times.)"
+    "source": "PDF p.3: 1 + 2.6 + 1 + 0.4 + 4.6 ns = 9.6 ns per cycle."
    },
    "readout_dead_fraction": {
     "low": 0.48,
     "high": 0.79,
     "unit": "fraction",
     "label": "measured",
-    "source": "PDF p.3 arithmetic: read 4.6/9.6 = 0.48; all non-pulse time 7.6/9.6 = 0.79."
+    "source": "PDF p.3: read 4.6/9.6 = 0.48; all non-pulse time 7.6/9.6 = 0.79."
    }
   }
  },
@@ -122,28 +136,41 @@
   "source": "Small local SRAM at 7 nm; low end equal to a register-level op, high end ~30x an op (memory access well above arithmetic, Sze et al. 2017 arXiv:1703.09039 PDF p.13-14)."
  },
  "chip_overhead": {
-  "fraction_of_dynamic": {
-   "low": 0.3,
-   "high": 2.7,
-   "unit": "fraction added",
-   "label": "projected (high) / assumed (low)",
-   "source": "Aadit et al. 2026 PDF p.30: links add 0.39-0.78 pJ to 0.29 pJ local logic (1.3-2.7x). Applied identically to the sMTJ chip and the digital ASIC filter."
+  "scope": "Applies to the sMTJ chip and the digital ASIC filter only. CPU and conventional FPGA figures are whole-system/whole-device numbers and carry no extra overhead.",
+  "sMTJ_chip": {
+   "fraction_of_dynamic": {
+    "low": 0.3,
+    "high": 2.7,
+    "label": "projected (high, p-bit ASIC links, Aadit et al. 2026 PDF p.30) / assumed (low)"
+   },
+   "static_W": {
+    "low": 0.0001,
+    "high": 0.01,
+    "unit": "W",
+    "label": "anchored: 0.52 mW leakage of an 8442-p-bit 7 nm partition (Aadit et al. 2026 PDF p.30)"
+   }
   },
-  "static_W": {
-   "low": 0.0001,
-   "high": 0.01,
-   "unit": "W per chip (controller, clock, leakage)",
-   "label": "projected (anchor) / assumed (range)",
-   "source": "Aadit et al. 2026 PDF p.30: leakage 0.52 mW for an 8442-p-bit 7 nm partition. Range 0.1-10 mW per chip; the same absolute term is charged to the sMTJ chip and the digital ASIC filter, multiplied by each one's time per observation."
+  "ASIC_filter": {
+   "fraction_of_dynamic": {
+    "low": 0.1,
+    "high": 1.0,
+    "label": "assumed: single small core, no multi-partition links"
+   },
+   "static_W": {
+    "low": 1e-05,
+    "high": 0.001,
+    "unit": "W",
+    "label": "assumed: a design with ~10^3-10^4 gates of datapath plus SRAM, smaller than the p-bit partition"
+   }
   },
-  "sharing": "fraction_of_dynamic and static_W are drawn once per Monte Carlo sample and applied identically to the sMTJ chip and the digital ASIC filter (correlated)."
+  "paired_scenario": "Secondary: both sides use the sMTJ_chip ranges in one shared draw."
  },
  "interconnect_E_per_bit": {
   "low": 5e-15,
-  "high": 5e-13,
-  "unit": "J per bit moved on chip (fan-out, latch distribution, readout)",
-  "label": "assumed (high end anchored)",
-  "source": "High end 0.25-0.5 pJ/bit is the die-to-die UCIe figure (Aadit et al. 2026 PDF p.30); on-chip short wires assumed down to ~5 fJ/bit."
+  "high": 1e-13,
+  "unit": "J per bit on chip",
+  "label": "assumed",
+  "source": "Short on-chip wires; the 0.25-0.5 pJ/bit UCIe die-to-die figure (Aadit et al. 2026 PDF p.30) is used only as a stress case (secondary)."
  },
  "E_latch_write_and_readout": {
   "rule": "5 bits per latch/state word (one-hot index), charged as interconnect_E_per_bit x bits plus one ASIC op per word",
@@ -186,7 +213,8 @@
    "high": 256,
    "unit": "parallel fixed-point ops",
    "label": "assumed"
-  }
+  },
+  "rule": "E per observation = P_device_W x ops_per_observation / (clock_Hz x ops_per_cycle), with ops counted for each comparator (eigenbasis, uniformization, A2)."
  },
  "CPU": {
   "E_per_op_system": {
@@ -195,10 +223,32 @@
    "unit": "J per arithmetic op, whole-system share",
    "label": "assumed",
    "source": "Vectorised modern core at the low end; memory hierarchy, instruction overhead and idle/static share at the high end. No page-verified source; reported as assumed."
-  }
+  },
+  "rule": "E per observation = E_per_op_system x ops_per_observation."
  },
  "explicit_zeros": {
   "synchronisation": "0: members and forward samples run independently between observations; the observation clock is shared with the conventional side.",
   "reset": "0 beyond the latch and initialisation writes already counted."
+ },
+ "constants": {
+  "N_members": 64,
+  "m_forward_per_member": 16,
+  "M_cells": 32,
+  "pair_units_per_chain": 31,
+  "cells_per_chain": 32,
+  "likelihood_exponentials_per_obs": 256,
+  "latch_bits": 5,
+  "counter_increments_per_obs": "N*m = 1024",
+  "normalisation_ops_per_obs": "32 divides + 31 adds",
+  "smoothing_ops_per_obs": "32 multiply-adds",
+  "plan_commit": "f9be5c8eb"
+ },
+ "attempt_mapping": "One attempt at the active cell i: the two adjacent pair units are biased p-bits read once each. Left fires with probability qL = Q(i,i-1)/Lambda; if it does not, right is read with bias qR/(1-qL); otherwise stay. Two reads per attempt are charged.",
+ "P_DAC_static": {
+  "low": 1e-07,
+  "high": 1e-05,
+  "unit": "W per pair unit",
+  "label": "assumed",
+  "source": "Static power of a small bias DAC / current source per pair unit."
  }
 }

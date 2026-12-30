@@ -50,3 +50,9 @@ ChatGPT: proceed as is on v4.3 ("freeze; no further methodological cycle; review
 Gemini: proceed as is on v3. Separate Claude: the 4 round-6 items (bookkeeping, no redesign) are in v4.4.
 Plan design frozen at v4.4 (this commit). Next gate: results/phys/p4a_ranges.json with page/table citations, reviewed
 by the three reviewers before any count.
+## Ranges file reviews (results/phys/p4a_ranges.json)
+R1 (separate Claude, v1): split thermal vs actuated sMTJ, readout arithmetic, citation pages, label x10 assumed, drop unverified Horowitz numbers, overhead cap and absolute static term, missing parameters. -> v2.
+R2 (separate Claude, v2): thermal fluctuation time ~us for demonstrated circuits; ASIC op low end 3 fJ; no double-counted links; shared overhead draws. -> v3.
+R3 (ChatGPT, v3): 2 fJ is read energy, model bias/driver power separately; 1 ns speculative only; itemise pair-unit power, add break-even P_edge*; architecture-specific ASIC overhead (paired as secondary); actuated cycle has two pulses; UCIe only a stress case; record plan commit.
+R3 (Gemini, v3): constants in the file; conventional FPGA energy rule; point draws flagged; overhead scope; Horowitz not a source.
+-> v4. Deviation: plan section 3 names Horowitz 2014; it is not used for numbers.
