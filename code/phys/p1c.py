@@ -29,10 +29,11 @@ def pair_energy(variant, xb, tau, Ef_exp, Ef, lik, kappa, h, D=1.0):
     return np.minimum(E, ECLIP)
 
 
-def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True):
+def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True, prate=1.0):
     """instant=True (primary, plan 2.2): the pulse takes chip time delta but no world time (the
     correction is fast relative to the world); the latch is set at t_obs.  instant=False: the pulse
-    uses world time (secondary)."""
+    uses world time (secondary): it runs prate times faster than the free run and lasts delta/prate
+    of world time, so its member time is the same delta."""
     M = W.M; h = 1.0 / M
     Ef = beta * W.F
     Qf = kappa * gen_from_energy(Ef, h); Ef_exp = Expm(Qf, Ef)
@@ -111,7 +112,7 @@ def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False
             if inf and p[c].sum() < 1e-14: continue
             tau = t_obs - (tl if inf else tl[xb == c][0])
             E = pair_energy(variant, c, tau, Ef_exp, Ef, lik, kappa, h)
-            Qd[c] = kappa * gen_from_energy(E, h)
+            Qd[c] = kappa * (1.0 if instant else prate) * gen_from_energy(E, h)
             if inf: Xd[c] = Expm(Qd[c], E)
         if instant:
             if inf:
@@ -121,6 +122,6 @@ def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False
                     x[i] = _gillespie(x[i], Qd[xb[i]], delta, np.zeros(M), Wwin, 0)
             latch(t_obs); pulse = None
         else:
-            pulse = dict(Q=Qd, exp=Xd, t_end=t_obs + delta)
+            pulse = dict(Q=Qd, exp=Xd, t_end=t_obs + delta / prate)
         t_prev = t_obs
     return L

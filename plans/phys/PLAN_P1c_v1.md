@@ -1,4 +1,4 @@
-# P1c plan v1: members that keep their previous state (2026-12-30)
+# P1c plan v1.1: members that keep their previous state (2026-12-30)
 
 Status: plan only. Follows P1b stage A (`plans/phys/RESULT_P1b_stageA_1230.md`): a free-running member corrected by a short pulse under βF − log p(y|·) is biased at any ensemble size (N → ∞ Δ/G 0.29), because the pulse pulls the member towards π·p(y|·) and erases the prediction; the same members with the exact local step (A1: draw from K(x,·)p(y|·)/Z(x), no weights, no communication) reach ε = 0.1 with about 16 members. All reviewers accepted the stop; two suggested this next step (a member that keeps its pre-pulse state). The author agreed to continue with one change.
 
@@ -40,3 +40,11 @@ Gap: how long a finite, local, weight-free correction must be for an independent
 
 ## 8. Disclosure
 Before this plan the code (`code/phys/p1c.py`) was checked on development landscape 7 only (300 observations): C1 N → ∞ Δ/G 0.96 / 0.85 / 0.46 / 0.13 / 0.014 / 0.005 for L = 0.01 / 0.03 / 0.1 / 0.3 / 1 / 3 τ_obs; C2 levels off near 0.04; C1 at N = 64, L = 0.3 τ_obs: R2 0.16, R3 0.11. Landscape 7 is in the selection set; evaluation uses 37–60 only.
+
+## 9. v1.1 changes after the separate Claude's review (overrides §2–7 where they differ)
+**9.1 The buildable member is the test.** C1 needs the exact propagator from every cell and cannot be built; a pass on C1 only says how long the inner MCMC must run. T1c is therefore applied to **C2** (local quadratic coupling between the latch and the current cell): if no L ≤ 3 τ_obs gives C2 median Δ/G ≤ 0.1 at N = 64 with the frozen readout (primary regime), the line stops, labelled "bias" if C2's N → ∞ value is above ε. C1 is the ideal reference (its gap to C2 is the cost of the local coupling). Selection (§4) is made on C2.
+**9.2 Pulse rate measured, not assumed.** §2.3 becomes a sweep of the pulse rate s (pulse runs s times faster than the free run and lasts L/s of world time, so its member time is still L; a cut pulse keeps the old latch): s ∈ {1, 3, 10, 30} and s = ∞ (§2.2), at N = 64 and N → ∞, C2 and C1, L = the frozen L* (or τ_obs if none). Reported as Δ/G against s.
+**9.3 κ.** κ scales the pulse as well (one device, one speed), so a member at κ relaxes κ·L during a pulse of nominal length L; L in the grid is member time at κ = 1.
+**9.4 Cost of the latch.** Reported: the distribution of τ = t_k − t_l (exponential gaps, CV ≈ 1) and of the C2 coupling strength 1/(4Dκτ) a chip would have to set at each observation.
+**9.5 Prior work added.** Sequential MCMC filters without importance weights (Berzuini et al. 1997 JASA; Brockwell, Del Moral & Doucet 2010; Septier & Peters 2016), feedback particle filter (Yang, Mehta & Meyn 2013), nudging particle filters. These keep an MCMC chain over the joint (previous, current) state with exact or learned targets and run as software; none fixes a local coupling and asks how long a weight-free physical relaxation must be.
+**9.6 Disclosure added.** The reviewer's check on landscape 7: C1 at L = 3 τ_obs N → ∞ 0.0012 vs A1 0.0011; C2 levels off near 0.037; C1 at N = 64, L = τ_obs: R2 0.09, R3 0.008.
