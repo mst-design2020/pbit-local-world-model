@@ -36,3 +36,7 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 # P1d v1.1, round 2
 - ChatGPT: proceed as is (c* is sensitivity not cost; fan-out means no hardware advantage claim; report stability of minimum-cost configurations).
 - Gemini: proceed after fixes — tune R6 λ on same (N,m) grid as R1; report probe error by gap length. → v1.2 §10.
+# P1d result
+- Separate Claude: accept after fixes — c* uncertainty (bootstrap 0.38–0.94, 12% undefined), probes are ideal draws; next P4 cost of c, pause probe line.
+- ChatGPT: accept after fixes — simulate probe chains instead of oracle draws (checked: same law, agreement within noise).
+- Gemini: accept as is — c* arithmetic not hardware verdict; next P4 cost-feasibility; not P2 yet.

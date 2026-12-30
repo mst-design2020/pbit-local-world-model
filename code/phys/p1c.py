@@ -29,7 +29,7 @@ def pair_energy(variant, xb, tau, Ef_exp, Ef, lik, kappa, h, D=1.0):
     return np.minimum(E, ECLIP)
 
 
-def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True, prate=1.0, extra=False, ms=(1, 4, 16)):
+def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True, prate=1.0, extra=False, ms=(1, 4, 16), sim_probes=False):
     """instant=True (primary, plan 2.2): the pulse takes chip time delta but no world time (the
     correction is fast relative to the world); the latch is set at t_obs.  instant=False: the pulse
     uses world time (secondary): it runs prate times faster than the free run and lasts delta/prate
@@ -114,8 +114,12 @@ def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False
                 for m in ms:
                     cnt = np.zeros(M)
                     for i in range(N):
-                        pr = Ef_exp.mat(t_obs - tl[i])[xb[i]]
-                        cnt += np.bincount(rng.choice(M, size=m, p=pr / pr.sum()), minlength=M)
+                        if sim_probes:   # simulate each probe chain with Gillespie from the latch (check)
+                            for _ in range(m):
+                                cnt[_gillespie(int(xb[i]), Qf, t_obs - tl[i], np.zeros(M), Wwin, 0)] += 1
+                        else:            # exact draw from the same chain's transition law (equivalent)
+                            pr = Ef_exp.mat(t_obs - tl[i])[xb[i]]
+                            cnt += np.bincount(rng.choice(M, size=m, p=pr / pr.sum()), minlength=M)
                     q[f'R6m{m}'] = cnt / cnt.sum()
         c0 = cells[k]
         for r in q:
