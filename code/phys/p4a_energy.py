@@ -1,0 +1,170 @@
+"""P4a part C (plan v4.4 sections 4-8): energy per observation by Monte Carlo over the frozen ranges
+(results/phys/p4a_ranges.json, commit f35d068), using the counts from p4a_count.py and the A2b sizing
+from p4a_a2.py.  10,000 log-uniform draws, seed 20261231.  -> results/phys/p4a_energy.json
+Counts are averaged over landscapes 61-84 (per observation); a per-landscape spread is also reported."""
+import json, numpy as np
+
+R = json.load(open('results/phys/p4a_ranges.json'))
+C = json.load(open('results/phys/p4a_counts.json'))
+A2 = json.load(open('results/phys/p4a_a2.json'))
+ND = 10000
+rng = np.random.default_rng(20261231)
+TH = R['device_groups']['thermal_sMTJ (primary)']
+AC = R['device_groups']['actuated_sMTJ (secondary, can only make the verdict less favourable to the p-bit side)']
+N, Mf, M, NE = 64, 16, 32, 31
+
+
+def lu(e, n=ND):
+    lo, hi = float(e['low']), float(e['high'])
+    return np.full(n, lo) if lo == hi else np.exp(rng.uniform(np.log(lo), np.log(hi), n))
+
+
+def counts(rows):
+    g = lambda k: np.mean([r[k] for r in rows])
+    lamf = np.array([r['lam_free'] for r in rows]); to = np.array([r['tau_obs'] for r in rows])
+    pul_max = np.mean([r['pulse_lam_max_over_free_median'] * r['lam_free'] * 3 * r['tau_obs'] for r in rows])
+    return dict(A_mf=g('att_free_members'), A_mp=g('att_pulse_members'), A_fw=g('att_fwd'),
+                free_per_chain=g('att_free_members') / N, pulse_max_per_chain=pul_max,
+                gap_attempts=np.mean(lamf * np.array([r['gap_mean'] for r in rows])))
+
+
+def draws():
+    d = {}
+    d['ta'] = lu(TH['attempt_time']); d['dead'] = rng.uniform(TH['readout_dead_fraction']['low'], TH['readout_dead_fraction']['high'], ND)
+    d['I'] = lu(TH['bias_current']); d['V'] = lu(TH['V_supply']); d['Pcomp'] = lu(TH['P_comparator_static'])
+    d['Eread'] = lu(TH['E_read']); d['Pdac'] = lu(R['P_DAC_static'])
+    d['settle'] = lu(R['settling_per_bias_write']); d['Ewrite'] = lu(R['E_bias_write'])
+    d['ebit'] = lu(R['interconnect_E_per_bit']); d['eop'] = lu(R['ASIC_op_energy_7nm']); d['emem'] = lu(R['ASIC_mem_access_7nm'])
+    d['expops'] = lu(R['ASIC_exp_cost_ops']); d['gate_leak'] = lu(R['power_gated_leakage_fraction'])
+    co = R['chip_overhead']
+    d['ov_frac'] = lu(co['sMTJ_chip']['fraction_of_dynamic']); d['ov_static'] = lu(co['sMTJ_chip']['static_W'])
+    d['ov_frac_asic_spec'] = lu(co['ASIC_filter']['fraction_of_dynamic']); d['ov_static_asic_spec'] = lu(co['ASIC_filter']['static_W'])
+    d['ecpu'] = lu(R['CPU']['E_per_op_system'])
+    F = R['conventional_FPGA_filter']; d['Pfpga'] = lu(F['P_device_W']); d['fclk'] = lu(F['clock_Hz']); d['fpar'] = lu(F['ops_per_cycle'])
+    d['erng_bit'] = lu(R['digital_RNG_E_per_bit_7nm'])
+    d['e_fpga_pbit'] = lu(R['FPGA_pbit']['E_per_update'])
+    d['ac_E'] = lu(AC['E_per_attempt']); d['ac_read'] = lu(AC['E_read']); d['ac_Pstat'] = lu(AC['P_static_per_device'])
+    return d
+
+
+def shared_digital_ops(d):
+    """Likelihood (256 exps + 256 adds), normalisation (63), smoothing (32): charged to both sides."""
+    ops = 256 * d['expops'] + 256 + 63 + 32
+    return ops
+
+
+def smtj(d, c, ta=None, I=None, flags=()):
+    ta = d['ta'] if ta is None else ta; I = d['I'] if I is None else I
+    f_eff_t = ta / (1 - d['dead'])                       # chip time per attempt
+    Pcell = I * d['V'] + d['Pcomp']; Pedge = Pcell + d['Pdac']
+    Pch = 32 * Pcell + 31 * Pedge
+    att = c['A_mf'] + c['A_mp'] + c['A_fw']
+    if 'single_flip' in flags: att = att * 2
+    nset = N * 2 + N * Mf
+    t_crit = 2 * d['settle'] + c['pulse_max_per_chain'] * f_eff_t + d['settle'] + max(1, 1) * c['free_per_chain'] * f_eff_t
+    E_static = Pch * att * f_eff_t + Pch * nset * d['settle']
+    if 'no_gating' in flags:
+        E_static = Pch * (N + N * Mf) * t_crit
+    else:   # forward samples gated during members' pulse: leakage
+        E_static = E_static + d['gate_leak'] * Pch * N * Mf * c['pulse_max_per_chain'] * f_eff_t
+    if 'xor4' in flags:
+        E_static = E_static * 4
+    E_read = 2 * att * (d['Eread'] if 'xor4' not in flags else 9.8e-15)
+    E_write = N * 2 * NE * d['Ewrite']
+    E_fan = (N * Mf + N) * (5 * d['ebit'] + d['eop'])
+    E_cnt = N * Mf * (d['eop'] + d['emem'])
+    E_shared = shared_digital_ops(d) * d['eop']
+    dyn = E_read + E_write + E_fan + E_cnt + E_shared
+    frac, stat = d['ov_frac'], d['ov_static']
+    E = E_static + dyn * (1 + frac) + stat * t_crit
+    return E, t_crit, dict(static=E_static, read=E_read, write=E_write, fan=E_fan, cnt=E_cnt, shared=E_shared, overhead=dyn * frac + stat * t_crit)
+
+
+def exact_ops(c):
+    """Exact filter, eigenbasis: 32 exps, two 32x32 mat-vec, scalings, likelihood multiply, normalise."""
+    mac = 2 * 1024; other = 64 + 32 + 64
+    mem = 2 * 1024 + 64
+    return mac + other, 32, mem
+
+
+def unif_ops(c):
+    s = c['gap_attempts']; steps = np.ceil(s + 4 * np.sqrt(s) + 1)
+    return steps * (96 + 64), 0, steps * 96
+
+
+def a2_ops(c, Np):
+    per = c['free_per_chain']                      # uniformization attempts per particle over the gap
+    ops = Np * per * 3 + Np * 2 + Np * np.log2(Np) + Np  # attempts, weights, resampling search, histogram
+    rngs = Np * per + Np                            # random numbers (16 bits each)
+    mem = Np * per + Np * 2
+    return ops, rngs, mem
+
+
+def conv_costs(d, c, frac, stat):
+    out = {}
+    sh = shared_digital_ops(d)
+    for name, (ops, exps_or_rng, mem) in (('exact_eig', exact_ops(c)), ('exact_unif', unif_ops(c)), ('A2b', a2_ops(c, A2['smallest_qualifying_N']))):
+        if name == 'A2b':
+            rng_bits = exps_or_rng * 16; tot_ops = ops + sh
+            dyn = tot_ops * d['eop'] + mem * d['emem'] + rng_bits * d['erng_bit']
+        else:
+            tot_ops = ops + exps_or_rng * d['expops'] + sh
+            dyn = tot_ops * d['eop'] + mem * d['emem']
+        t_asic = tot_ops / 1e8                      # 1 op per cycle at 100 MHz (assumed, conservative for ASIC)
+        out[name + '_ASIC'] = dyn * (1 + frac) + stat * t_asic
+        out[name + '_CPU'] = tot_ops * d['ecpu'] + (exps_or_rng * 16 * 1e-12 if name == 'A2b' else 0)
+        out[name + '_FPGA'] = d['Pfpga'] * tot_ops / (d['fclk'] * d['fpar'])
+    return out
+
+
+def summarize(x):
+    return dict(median=float(np.median(x)), p05=float(np.quantile(x, 0.05)), p95=float(np.quantile(x, 0.95)))
+
+
+if __name__ == '__main__':
+    c = counts(C); d = draws()
+    Es, tcrit, parts = smtj(d, c)
+    conv = conv_costs(d, c, d['ov_frac'], d['ov_static'])          # primary: shared overhead draw
+    best = np.minimum.reduce([conv[k] for k in conv])
+    RE = Es / best
+    res = dict(counts=c, R_E_primary=summarize(RE), E_sMTJ=summarize(Es), E_best_conv=summarize(best),
+               best_conv_name_share={k: float(np.mean(conv[k] == best)) for k in conv},
+               conv={k: summarize(v) for k, v in conv.items()},
+               sMTJ_parts_median={k: float(np.median(v)) for k, v in parts.items()},
+               t_crit_s=summarize(tcrit))
+    # feasibility gate (plan section 8): device independent ratio from the counts
+    res['gate'] = dict(ratio_median_over_landscapes=float(np.median([r['ratio_median'] for r in C])),
+                       frac_obs_failing_median=float(np.median([r['ratio_frac_fail'] for r in C])),
+                       bound=0.1)
+    res['shortest_obs_interval_s'] = summarize(tcrit)
+    # break-even: chain power at which R_E = 1 (scale static part)
+    res['breakeven_static_scale'] = summarize((best - (Es - parts['static'])) / parts['static'])
+    # secondaries
+    sec = {}
+    for nm, kw in (('no_power_gating', dict(flags=('no_gating',))), ('single_flip_pessimistic', dict(flags=('single_flip',))),
+                   ('xor4_whitening', dict(flags=('xor4',))), ('attempt_1ns_speculative', dict(ta=np.full(ND, 1e-9))),
+                   ('device_2017_604us', dict(ta=np.full(ND, 6.04e-4))), ('low_current_0p1_1uA', dict(I=lu(TH['bias_current_low_sensitivity'])))):
+        e, _, _ = smtj(d, c, **kw); sec[nm] = summarize(e / best)
+    conv_spec = conv_costs(d, c, d['ov_frac_asic_spec'], d['ov_static_asic_spec'])
+    best_spec = np.minimum.reduce([conv_spec[k] for k in conv_spec]); sec['asic_overhead_architecture_specific'] = summarize(Es / best_spec)
+    # actuated sMTJ
+    att = c['A_mf'] + c['A_mp'] + c['A_fw']; ta_ac = 9.6e-9
+    Eac = 63 * d['ac_Pstat'] * att * ta_ac + att * 2 * (d['ac_E'] + d['ac_read']) + (Es - parts['static'] - parts['read'])
+    sec['actuated_sMTJ'] = summarize(Eac / best)
+    # FPGA p-bits: 2 p-bit updates per attempt
+    sec['FPGA_pbit'] = summarize(att * 2 * d['e_fpga_pbit'] / best)
+    res['secondary_R_E'] = sec
+    # per-landscape spread of the primary median
+    pl = []
+    for r in C:
+        cc = counts([r]); e, _, _ = smtj(d, cc); cv = conv_costs(d, cc, d['ov_frac'], d['ov_static'])
+        pl.append(float(np.median(e / np.minimum.reduce([cv[k] for k in cv]))))
+    res['R_E_median_per_landscape'] = dict(min=min(pl), median=float(np.median(pl)), max=max(pl))
+    med = res['R_E_primary']['median']
+    feasible = res['gate']['ratio_median_over_landscapes'] <= 0.1
+    res['reading'] = ('R_E median > 10: no hardware case in this world; change the world, not P2' if med > 10 else
+                      '1 <= R_E <= 10: change the world, not P2' if med >= 1 else
+                      ('R_E < 1 and feasible: P2 may proceed' if feasible else 'R_E < 1 but infeasible: no favourable verdict'))
+    res['feasible'] = bool(feasible)
+    json.dump(res, open('results/phys/p4a_energy.json', 'w'), indent=1)
+    print(json.dumps({k: res[k] for k in ('R_E_primary', 'E_sMTJ', 'E_best_conv', 'best_conv_name_share', 'gate', 'reading', 'secondary_R_E', 'R_E_median_per_landscape', 'sMTJ_parts_median', 't_crit_s')}, indent=1))
