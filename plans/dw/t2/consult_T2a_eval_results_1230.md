@@ -7,20 +7,24 @@ Analysis run once: `analyze_t2.py 192 2601 20000 20270201` -> results/dw/t2/summ
 ## Primary (registered)
 G = E-tab / E-b* = 0.962, 95% CI [0.948, 0.977] -> supported (97.5th percentile below 1).
 The smallest effect of interest 0.95 lies inside the interval, so a gain larger than 5% is not claimed.
-Per rho (descriptive): 1.064 [1.017,1.112] (0.001), 0.966, 0.997, 0.983, 0.955, 0.924, 0.928, 0.892 [0.874,0.910] (0.3). No gain at slow rho and a loss at rho 0.001; the gain comes from faster rho.
+Per rho (descriptive, no multiplicity control): 1.064 [1.017,1.112] (0.001), 0.966, 0.997, 0.983, 0.955, 0.924, 0.928, 0.892 [0.874,0.910] (0.3). Intervals exclude 1 below it only at rho 0.03 and above; at 0.002-0.01 there is no clear gain (intervals include 1); at 0.001 a loss. G weights the 8 rho values equally, so "about 4%" is a grid-dependent average.
 
 ## Descriptive (not used for the judgement)
-- Cost of estimation: E-tab / T-tab 1.264 [1.228,1.304] (1.62 at rho 0.001 down to 1.00 at 0.3). E-b* / T-b* 1.151. E-tab / T-b* 1.107.
+- Cost of estimation: E-tab / T-tab 1.264 [1.228,1.304] (1.62 at rho 0.001 down to 0.995 at 0.3). E-b* / T-b* 1.151. E-tab / T-b* 1.107.
 - Replication: T-tab / T-b* 0.876 [0.850,0.903] (EX2: 0.903).
 - Ratios across arms (not an exact decomposition): E-pred/T-tab / E-b* 0.983 [0.967,0.999]; E-tab / E-pred/T-tab 0.979 [0.968,0.991].
 - S-tab / E-tab 1.047 [1.034,1.062] (first half 1.066, second half 1.022).
-- Estimator (day 300 median |log error|, coverage from day 300, wrong-table share): rho 0.001: 1.23, 1.00, 1.00 (always b=8 instead of 4); others 0.34-0.75, 0.86-1.00, 0.2-0.6. Same pattern as stage 0.
-- Zero-regret runs: E-tab 1, E-b* 2, S-tab 1, T-tab 1, T-b* 8.
+- Estimator (day 300 median |log error|, coverage from day 300, wrong-table share): rho 0.001: 1.23, 1.00, 1.00 (always b=8 instead of 4); others 0.34-0.75, 0.86-1.00, 0.23-0.62. Same pattern as stage 0. Estimator time 0.23 s per run.
+- S-tab / E-tab was expected to differ early and at slow rho: early yes (first half 1.066); at slow rho not especially (1.038 at 0.001, interval includes 1).
+- Mechanism caveats: at rho 0.001, E-pred/T-tab / E-b* is 1.150, so even the true-rho entry loses under the estimated belief; the slow-rho loss is not explained by the wrong lookup alone. At rho 0.01 the true-rho entry equals b* (ratio exactly 1.0), so E-tab's 0.983 there comes from entries other than the true-rho one. The gain is not shown to come from picking the right b for the true rho.
+- Observation bias (registered descriptive; the frozen analyze_t2.py did not compute it although its docstring says so; computed afterwards with the stage-0 method in code/dw/t2_eval_obsbias_posthoc.py -> results/dw/t2/eval_obsbias_posthoc.json, labelled post hoc): next-day log loss minus prior-only log loss is negative for observed edges (-0.03 to -0.58) and never-observed edges (-0.01 to -0.25) in all difficulty quartiles at every rho; about 58-63 of 112 edges are never observed per run. Same pattern as stage 0.
+- Zero-regret runs: E-tab 1, E-b* 2, E-pred/T-tab 0, S-tab 1, T-tab 1, T-b* 8.
+- Shard 3 ran from a separate worktree (/tmp/wt3, same commit); the separate reviewer re-ran 4 jobs (3 from shard 3, 1 from shard 0) with the frozen code and got bit-identical Rmean, R2, b and median.
 
 ## Our reading (please check for overclaiming)
-- Claim: in this grid world with the frozen estimator and table, estimating rho and looking up b gives a small gain (about 4%) over fixed b* under the same estimated belief; the gain comes from faster change.
-- Not claimed: a gain above 5%, a gain at slow change, a calibrated posterior, other grid sizes. The table and calibration were made at the same rho values used in evaluation (favourable).
+- Claim: in this grid world with the frozen estimator and table, estimating rho and looking up b gives a small average gain (about 4%) over fixed b* under the same estimated belief. Descriptive pattern only: the per-rho intervals exclude 1 only at faster rho, and there is a loss at 0.001.
+- Not claimed: a gain above 5%, a gain at slow change, a calibrated posterior, other grid sizes. The table and calibration were made at the same rho values used in evaluation, and the estimator's prior range was built from the evaluation rho set (both favourable).
 - The cost of estimation is large (26% worse than knowing rho), so better estimation has much room.
-- Next per plan: the interpolated-table arm on seeds 2601-2648 (descriptive). The 16x16 follow-up stays a candidate since the primary is supported.
+- Next per plan: the interpolated-table arm on seeds 2601-2648 (descriptive). The 16x16 follow-up stays a candidate since the primary is supported; per plan its first step is the true-rho T-tab / T-b* at 16x16, under a separate registration.
 
 Question: is this report accurate and free of overclaiming? Answer "proceed" (report can stand) or "fix first" with numbered required fixes.
