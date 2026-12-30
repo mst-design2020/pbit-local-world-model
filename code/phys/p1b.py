@@ -86,7 +86,7 @@ def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
     else:
         x = rng.choice(M, size=N, p=W.pi_c); o = np.zeros((N, M))
         for i in range(N): o[i, x[i]] = 1.0
-        anchor = x.copy(); anchor_t = np.zeros(N)   # for R3
+        anchor = x.copy(); anchor_t = 0.0   # for R3
     t_prev = 0.0; pulse = None   # (Qy, Ey_exp, t_end)
     for k in range(n):
         t_obs = S['t'][k]
@@ -99,7 +99,7 @@ def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
         if t_obs > t_mid: segs.append((Qf, Ef_exp, t_obs - t_mid))
         if inf:
             for Qs, Es, T in segs:
-                ns = max(1, int(np.ceil(T / (Wwin / 8))))
+                ns = max(1, int(np.ceil(T / (Wwin / 32))))   # trapezoid, W/32 sub-steps (numerical, not exact)
                 Pm = Es.mat(T / ns); e = np.exp(-(T / ns) / Wwin)
                 for _ in range(ns):
                     pn = p @ Pm
@@ -111,9 +111,15 @@ def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
                     x[i] = _gillespie(x[i], Qs, T, o[i], Wwin, 0)
             q1 = np.bincount(x, minlength=M) / N
             q2 = o.sum(0); q2 = q2 / q2.sum()
-            q3 = np.zeros(M)
-            for i in range(N):
-                q3 += Ef_exp.mat(t_obs - anchor_t[i])[anchor[i]]
+            # R3: kernel from each member's cell at the last observation, through the pulse
+            # part (pulse generator) and then the free part
+            dtk = t_obs - anchor_t
+            if pulse is None:
+                Pc = Ef_exp.mat(dtk)
+            else:
+                tp = min(delta, dtk)
+                Pc = pulse[1].mat(tp) @ Ef_exp.mat(dtk - tp)
+            q3 = np.bincount(anchor, minlength=M) @ Pc
             q = {'R1': q1, 'R2': q2, 'R3': q3 / N}
         c = cells[k]
         for r in q:
@@ -125,8 +131,7 @@ def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
         Qy = kappa * gen_from_energy(Ey, h)
         pulse = (Qy, Expm(Qy, Ey), t_obs + delta)
         if not inf:
-            # R3 anchor: positions at pulse end are not known yet; use kernel from pulse start
-            anchor = x.copy(); anchor_t = np.full(N, t_obs)
+            anchor = x.copy(); anchor_t = t_obs
         t_prev = t_obs
     return L
 

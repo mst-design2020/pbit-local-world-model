@@ -69,3 +69,10 @@ M, world parameters, regimes, ε = 0.1, λ values, N grid, κ grid, N_max = 64 i
 **9.5 Untuned cross-check (Gemini).** T2's κ band is reported twice: with the frozen readout and with the untuned R1, λ = 10⁻³.
 
 **9.6 Disclosure.** Before this version, the code was smoke-tested on landscapes 1–2 (500 observations; values seen: A1′ N → ∞ Δ/G fell from about 0.8 to 0.3 as δ rose from 0.03 to 0.3 τ_obs; R1 at N = 64 was far worse than R2/R3). Landscapes 1–2 are inside the selection set 1–6; T1 and T2 use 13–36 only.
+
+**9.7 Round-3 additions (all three "proceed after these fixes"; reporting only, nothing in T1 changes).**
+- Claude (code check): R3 now uses each member's cell at the last observation pushed through the pulse generator for the pulse part and the free generator after it (before, it skipped the pulse, so finite-N R3 never saw the latest observation). The N → ∞ R2 is a trapezoid sum with W/32 sub-steps: numerical, not exact; stated as such.
+- ChatGPT: the A1′ − A1 difference of N → ∞ Δ/G is labelled "filtering-performance discrepancy". A direct kernel error is reported too: at each observation, Σ_x p(x)·TV(exp(κδQ_y)(x,·), exp(κδQ)(x,·)p(y|·)/Z_δ(x)), p the N → ∞ A1′ population before the observation, averaged over observations.
+- Gemini: the pulse-saturation ratio κδ/τ_mix (τ_mix = 1/λ₂ of the member's free generator) is reported next to every κ band.
+
+**9.8 Run settings (frozen by this commit).** 1000 observations per run, first 100 discarded; world simulation seed 1000 + landscape (as in the P1 pre-check); ensemble seed 5000 + landscape. Stage A selection: script `code/phys/p1b_select.py` on landscapes 1–6; T1/T2: `code/phys/p1b_eval.py` on 13–36, N grid at κ = 1, κ grid at N = 64, each also at N → ∞.
