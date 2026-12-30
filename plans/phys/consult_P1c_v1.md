@@ -1,0 +1,48 @@
+# Request for critical review: P1c plan v1 (2026-12-30)
+
+Author: Masaya Kato (independent researcher). Prepared with Claude. You accepted the P1b result (stop, "bias" of the finite pulse). This is the one follow-up: members keep their previous state and the pulse relaxes under the pair energy. Please answer in English, under 250 words: (1) does the design test the right thing with one knob (pulse length L)? (2) is the "fast pulse takes no world time" assumption acceptable if the needed speed-up is reported, or does it hide the problem? (3) is the stop rule T1c sensible? (4) missing prior work? One verdict: "proceed as is", "proceed after these fixes: ..." or "do not proceed because ...".
+
+---
+
+# P1c plan v1: members that keep their previous state (2026-12-30)
+
+Status: plan only. Follows P1b stage A (`plans/phys/RESULT_P1b_stageA_1230.md`): a free-running member corrected by a short pulse under βF − log p(y|·) is biased at any ensemble size (N → ∞ Δ/G 0.29), because the pulse pulls the member towards π·p(y|·) and erases the prediction; the same members with the exact local step (A1: draw from K(x,·)p(y|·)/Z(x), no weights, no communication) reach ε = 0.1 with about 16 members. All reviewers accepted the stop; two suggested this next step (a member that keeps its pre-pulse state). The author agreed to continue with one change.
+
+## 1. Question (one)
+If each member keeps a copy of its previous state (a latch) and its correction pulse relaxes under the pair energy of "previous state → current state" plus the observation, how long must the pulse be (in the member's own time) for an ensemble of N ≤ 64 members to come within ε = 0.1 of the exact filter? The one knob is the pulse length L.
+
+## 2. Members
+**2.1 State.** Each member has a current cell x and a latched cell x̄ with latch time t_l. Between observations x runs freely with κ·Q_β (as in P1b).
+
+**2.2 Correction (primary: fast pulse).** At observation k the member relaxes for member time L under the pair energy, starting from its current cell, then sets x̄ ← x, t_l ← t_k. The pulse takes no world time: it is assumed fast relative to the world (the speed this needs is reported as an outcome, §4). Two pair energies:
+- C1 (exact propagator): E(x′) = −log K_τ(x̄, x′) − log p(y_k | x′), K_τ = exp(τκQ_β), τ = t_k − t_l. With L → ∞ C1 is exactly A1 of P1b (checked in code on a development landscape: 0.005 vs 0.005).
+- C2 (short-time propagator, local coupling a chip could build): E(x′) = βF(x′)/2 + (x′ − x̄)²/(4Dκτ) − log p(y_k | x′). Descriptive.
+Energies are shifted to minimum 0 and clipped at 30 (numerical; e^{−30} is negligible).
+
+**2.3 Secondary (pulse uses world time).** The same pulse lasting L in world time; if the next observation comes first, the pulse is cut and the old latch is kept. Descriptive only (a development check showed it is much worse because cut pulses lose observations).
+
+## 3. World, regimes, filters, loss
+Unchanged from P1/P1b (`code/phys/p1world.py`): M = 32 coarse model of the overdamped diffusion world, CEIL_M, FLOOR, Δ/G at observation times before use, λ smoothing. Primary regime 10 observations per τ_w, σ = 0.1; secondary 3 per τ_w. 1000 observations, first 100 dropped; world seed 1000 + landscape.
+
+## 4. Runs and outcomes
+- Readouts as in P1b: R1 histogram, R2 exponential-window occupancy over W ∈ {τ_obs/8, /4, /2, 1} (free run only; the pulse takes no world time), R3 mixture of propagators from the latches (ideal bound, not eligible).
+- Selection (landscapes 7–12, never used before): readout, W, λ ∈ {10⁻², 10⁻³, 10⁻⁴} at κ = 1, N = 64, L = τ_obs; lowest median Δ/G; frozen before evaluation.
+- Evaluation on fresh landscapes 37–60 (24): L ∈ {0.1, 0.3, 1, 3}·τ_obs (member time at κ = 1) × N ∈ {1, 2, 4, 8, 16, 32, 64, 128}, plus N → ∞ (exact joint propagation of (x̄, x)), C1 and C2; κ grid {1/16 … 16} at N = 64, L = τ_obs; β ∈ {0.5 … 1.5}; A1 and A2 references; secondary regime for C1.
+- Primary outcome: L* = the smallest L in the grid at which C1 with the frozen readout reaches median Δ/G ≤ ε at N = 64; N*(L).
+- Reported for hardware (P4 input, not a claim): the pulse speed-up needed, L divided by a pulse window short relative to the world (e.g. τ_obs/10), i.e. how much faster than its free run a member must relax during correction.
+
+## 5. Stop rule (frozen now)
+T1c: if no L ≤ 3 τ_obs gives C1 median Δ/G ≤ 0.1 at N = 64 with the frozen readout in the primary regime, the line stops (labels as in P1b: "bias" if N → ∞ > ε, else "readout" if R3 reaches ε, else "ensemble size"). If T1c passes, the next step is a separate plan on what a pulse this long and fast costs in a chip (P4), not a claim of advantage.
+
+## 6. Prior work and gap
+- Resample-move / MCMC moves inside particle filters (Gilks & Berzuini 2001, JRSS-B): local MCMC steps whose invariant distribution is the target, applied after weighting and resampling. Here there are no weights or resampling; the MCMC step alone, with a finite length, is the correction.
+- Optimal-proposal / local-proposal SMC (Doucet et al. 2000): C1 with L → ∞ is the optimal proposal without the Z(x) weights (A1).
+- Neural sampling for filtering: Legenstein & Maass 2014 (PLoS CB), Savin & Denève 2014 (NeurIPS), Kutschireiter et al. 2017 (weightless particle filter, 1508.06818).
+- p-bit Bayesian inference is static (Faria et al. 2021; Si-nanosheet p-bits 2026, Nanomaterials 16:1574); p-bit generative models over steps (2603.27996) do not filter observations online.
+Gap: how long a finite, local, weight-free correction must be for an independent sampler ensemble to track a moving world, measured against the exact filter.
+
+## 7. Hand-set values
+ε = 0.1, N_max = 64, L grid, W grid, λ grid, energy clip 30, landscapes 7–12 and 37–60, 1000 observations, burn-in 100, seeds.
+
+## 8. Disclosure
+Before this plan the code (`code/phys/p1c.py`) was checked on development landscape 7 only (300 observations): C1 N → ∞ Δ/G 0.96 / 0.85 / 0.46 / 0.13 / 0.014 / 0.005 for L = 0.01 / 0.03 / 0.1 / 0.3 / 1 / 3 τ_obs; C2 levels off near 0.04; C1 at N = 64, L = 0.3 τ_obs: R2 0.16, R3 0.11. Landscape 7 is in the selection set; evaluation uses 37–60 only.
