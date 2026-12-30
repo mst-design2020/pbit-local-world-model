@@ -29,7 +29,7 @@ def pair_energy(variant, xb, tau, Ef_exp, Ef, lik, kappa, h, D=1.0):
     return np.minimum(E, ECLIP)
 
 
-def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True, prate=1.0):
+def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False, instant=True, prate=1.0, extra=False, ms=(1, 4, 16)):
     """instant=True (primary, plan 2.2): the pulse takes chip time delta but no world time (the
     correction is fast relative to the world); the latch is set at t_obs.  instant=False: the pulse
     uses world time (secondary): it runs prate times faster than the free run and lasts delta/prate
@@ -39,7 +39,8 @@ def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False
     Qf = kappa * gen_from_energy(Ef, h); Ef_exp = Expm(Qf, Ef)
     rng = np.random.default_rng(seed); _seed(seed)
     n = len(S['t']); cells = S['cells']
-    L = {r: {l: np.empty(n) for l in lams} for r in ('R1', 'R2', 'R3')}
+    rnames = ['R1', 'R2', 'R3'] + (['R4'] + [f'R6m{m}' for m in ms] if extra and not inf else [])
+    L = {r: {l: np.empty(n) for l in rnames and lams} for r in rnames}
     if inf:
         p = np.diag(W.pi_c.copy()); tl = 0.0       # joint p[xb, x]; common latch time
         o = W.pi_c.copy()
@@ -100,6 +101,22 @@ def run_C(W, S, N, kappa, beta, delta, Wwin, lams, seed, variant='C1', inf=False
                 for tt in np.unique(tl[idx]):
                     q3 += (idx & (tl == tt)).sum() * Ef_exp.mat(t_obs - tt)[c]
             q = {'R1': q1, 'R2': q2, 'R3': q3 / N}
+            if extra:
+                # R4: short-time-propagator bump from each latch (the C2 coupling without the observation)
+                xs = np.arange(M)
+                q4 = np.zeros(M)
+                for i in range(N):
+                    tau = max(t_obs - tl[i], 1e-12)
+                    e = -(Ef / 2 + ((xs - xb[i]) * h) ** 2 / (4 * kappa * tau)); e = np.exp(e - e.max())
+                    q4 += e / e.sum()
+                q['R4'] = q4 / N
+                # R6: m free-running probe replicas per member started at its latch (histogram of N*m)
+                for m in ms:
+                    cnt = np.zeros(M)
+                    for i in range(N):
+                        pr = Ef_exp.mat(t_obs - tl[i])[xb[i]]
+                        cnt += np.bincount(rng.choice(M, size=m, p=pr / pr.sum()), minlength=M)
+                    q[f'R6m{m}'] = cnt / cnt.sum()
         c0 = cells[k]
         for r in q:
             for l in lams:
