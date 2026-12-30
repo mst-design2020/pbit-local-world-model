@@ -1,4 +1,4 @@
-"""T1 (plan PLAN_T1_v1.md) confirmatory analysis, run once after all files exist.
+"""T1 (plan PLAN_T1_v2.md) confirmatory analysis, run once after all files exist. Args: N SEED0 NB BSEED COLLAPSE_LINE COLLAPSE_MIN_RHO.
 Seeds SEED0 .. SEED0+N-1 (argv[1] N, argv[2] SEED0, fixed in the plan), 8 rho from results/dw/ex2/frozen.json.
 Primary: G_hat = geometric mean over rho of (seed-mean D_A / seed-mean bstar), both with the rho_hat belief.
 Paired seed bootstrap (seeds resampled jointly across rho and arms), 20000 resamples, numpy seed 20270101, two-sided
@@ -9,19 +9,24 @@ bootstrap): G_true (true-rho belief, replication of EX2 on new seeds), harm of t
 G1024 and Gw against bstar (rho_hat belief), rule collapse (share of days t >= DW_WARM with b at 1 or 1024 under
 D_A), zero-regret counts. A seed missing any arm at any rho is dropped and listed. Stops on any mismatch of seed,
 rho, T, rho_hat, the recorded rule settings, or the recorded block length. Writes results/dw/t1/summary.json."""
-import json, math, os, sys
+import json, math, os, subprocess, sys
 import numpy as np
 from ex2stats import boot_idx
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../results/dw')
 fz = json.load(open(ROOT + '/ex2/frozen.json'))
 RH = [float(r) for r in fz['table']]
 RHO_HAT = math.exp(sum(math.log(r) for r in RH) / len(RH))
-N, SEED0 = int(sys.argv[1]), int(sys.argv[2]); SEEDS = list(range(SEED0, SEED0 + N))
+# numbers fixed in the plan, passed as arguments: N SEED0 NB BSEED COLLAPSE_LINE COLLAPSE_MIN_RHO
+N, SEED0, NB, BSEED = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+CLINE, CMIN = float(sys.argv[5]), int(sys.argv[6])
+SEEDS = list(range(SEED0, SEED0 + N))
 ARMS = ['D_A', 'bstar', 'G1024', 'Gw', 'D_A_true', 'bstar_true']
-NB, BSEED = 20000, 20270101
+T_DAYS, B_REF_LONG, B_REF_SHORT = 1000, 1024, 16   # plan section 2/3 (same as EX2)
+SESOI = 0.95                                       # plan section 5 (same as EX2)
 RULE = dict(DW_HLONG_CAP=fz['DW_HLONG_CAP'], DW_WARM=fz['DW_WARM'], DW_BSTAR=fz['bstar'],
             **{k: v for k, v in fz['rules']['D_A'].items() if k.startswith('DW_')})
 WARM = int(fz['DW_WARM'])
+EX2_CI = json.load(open(ROOT + '/ex2/eval_summary.json'))['H1']['ci95']
 
 
 def same(x, v):
@@ -40,7 +45,7 @@ for a in ARMS:
             if not os.path.exists(f):
                 missing.append(f); continue
             d = json.load(open(f))
-            if d['inst'] != i or abs(d['rho'] - r) > 1e-12 or d['T'] != 1000:
+            if d['inst'] != i or abs(d['rho'] - r) > 1e-12 or d['T'] != T_DAYS:
                 sys.exit('mismatch ' + f)
             if not same(d.get('rho_hat'), RHO_HAT if hat else r):
                 sys.exit('rho_hat mismatch ' + f)
@@ -50,16 +55,19 @@ for a in ARMS:
                 for k, v in RULE.items():
                     if not same(env.get(k), v):
                         sys.exit('setting mismatch %s %s' % (f, k))
-                if hat:
-                    b = np.array(m['ex2']['b'][WARM:]); bs_ends[(r, i)] = float(np.mean((b == 1) | (b == 1024)))
+                b = np.array(m['ex2']['b'][WARM:]); vals, cnt = np.unique(b, return_counts=True)
+                bs_ends[(a, r, i)] = dict(b1=float(np.mean(b == 1)), b1024=float(np.mean(b == B_REF_LONG)),
+                                          change=float(np.mean(b[1:] != b[:-1])), mode_share=float(cnt.max() / len(b)))
             else:
-                bb = {'bstar': fz['bstar'], 'G1024': 1024, 'Gw': 16}[base]
-                ok = ('WG1024g' in d['methods']) if bb >= 1024 else same(m.get('env', {}).get('DW_WIN'), bb)
+                bb = {'bstar': fz['bstar'], 'G1024': B_REF_LONG, 'Gw': B_REF_SHORT}[base]
+                ok = ('WG1024g' in d['methods']) if bb >= B_REF_LONG else same(m.get('env', {}).get('DW_WIN'), bb)
                 if not ok:
                     sys.exit('block length mismatch ' + f)
             raw[(a, r, i)] = m['Rmean']
 drop = sorted({i for i in SEEDS for a in ARMS for r in RH if (a, r, i) not in raw})
 keep = [i for i in SEEDS if i not in drop]
+if len(keep) < 2:
+    sys.exit('fewer than 2 complete seeds')
 X = {a: np.array([[raw[(a, r, i)] for r in RH] for i in keep]) for a in ARMS}   # (seed, rho)
 idx = boot_idx(np.random.RandomState(BSEED), len(keep), NB)
 
@@ -69,17 +77,32 @@ def gm(num, den, ix=None):
     return np.exp(np.log(a.mean(-2) / b.mean(-2)).mean(-1))
 
 
+NONFINITE = {}
+
+
+def decide(lo, hi):
+    return 'supported' if hi < 1 else ('not supported' if lo > 1 else 'inconclusive')
+
+
 def est(num, den):
     g = float(gm(num, den)); gb = gm(num, den, idx)
+    bad = int((~np.isfinite(gb)).sum()); NONFINITE['%s/%s' % (num, den)] = bad
+    if not np.isfinite(g) or bad:
+        sys.exit('non-finite ratio %s/%s (%d resamples)' % (num, den, bad))
     return dict(G=g, ci95=[float(np.quantile(gb, .025)), float(np.quantile(gb, .975))]), gb
 
 
 H, gbh = est('D_A', 'bstar')
-H['decision'] = 'supported' if H['ci95'][1] < 1 else ('not supported' if H['ci95'][0] > 1 else 'inconclusive')
+H['decision'] = decide(*H['ci95'])
+H['upper_below_sesoi'] = H['ci95'][1] < SESOI          # 5% or more gain
+H['lower_above_sesoi'] = H['ci95'][0] > SESOI          # no 5% gain
+H['ci_contains_sesoi_and_1'] = H['ci95'][0] <= SESOI and H['ci95'][1] >= 1
 desc = {}
 for k, (n_, d_) in dict(G_true=('D_A_true', 'bstar_true'), harm_D_A=('D_A', 'D_A_true'), harm_bstar=('bstar', 'bstar_true'),
                         G1024_vs_bstar=('G1024', 'bstar'), Gw_vs_bstar=('Gw', 'bstar')).items():
     desc[k], _ = est(n_, d_)
+desc['G_true']['decision'] = decide(*desc['G_true']['ci95'])
+desc['G_true']['overlaps_EX2_ci'] = bool(desc['G_true']['ci95'][0] <= EX2_CI[1] and desc['G_true']['ci95'][1] >= EX2_CI[0])
 _, gbt = est('D_A_true', 'bstar_true')
 inter = gbh / gbt
 desc['interaction_Ghat_over_Gtrue'] = dict(G=float(H['G'] / desc['G_true']['G']),
@@ -90,13 +113,28 @@ for j, r in enumerate(RH):
         v = float(X[n_][:, j].mean() / X[d_][:, j].mean())
         b = X[n_][idx, j].mean(1) / X[d_][idx, j].mean(1)
         return dict(ratio=v, ci95=[float(np.quantile(b, .025)), float(np.quantile(b, .975))])
+    col = {}
+    for a in ('D_A', 'D_A_true'):
+        col[a] = {k: float(np.mean([bs_ends[(a, r, i)][k] for i in keep])) for k in ('b1', 'b1024', 'change', 'mode_share')}
+    col['D_A']['collapsed'] = bool(col['D_A']['b1'] + col['D_A']['b1024'] >= CLINE or col['D_A']['mode_share'] >= CLINE)
     per_rho['%g' % r] = dict(abs_log_mis=abs(math.log(r / RHO_HAT)), D_A_over_bstar_hat=rr('D_A', 'bstar'),
                              D_A_over_bstar_true=rr('D_A_true', 'bstar_true'),
                              diff_hat=float(X['D_A'][:, j].mean() - X['bstar'][:, j].mean()),
-                             collapse_share_mean=float(np.mean([bs_ends[(r, i)] for i in keep])))
+                             diff_true=float(X['D_A_true'][:, j].mean() - X['bstar_true'][:, j].mean()),
+                             G1024_over_bstar_hat=rr('G1024', 'bstar'), Gw_over_bstar_hat=rr('Gw', 'bstar'), rule_b=col)
 zero = {a: int((X[a] == 0).sum()) for a in ARMS}
-out = dict(plan='T1 v1', N=N, seed0=SEED0, rho_hat=RHO_HAT, dropped_seeds=drop, n_missing_files=len(missing),
-           primary=H, descriptive=desc, per_rho=per_rho, zero_regret_counts=zero,
+by_mis = sorted(({'rho': r, **v} for r, v in per_rho.items()), key=lambda v: v['abs_log_mis'])
+n_collapsed = sum(v['rule_b']['D_A']['collapsed'] for v in per_rho.values())
+best_fixed = min(('bstar', 'G1024', 'Gw'), key=lambda a: float(np.exp(np.log(X[a].mean(0)).mean())))
+try:
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__))).decode().strip()
+except Exception:
+    commit = None
+out = dict(plan='T1', commit=commit, args=dict(N=N, seed0=SEED0, NB=NB, BSEED=BSEED, collapse_line=CLINE,
+           collapse_min_rho=CMIN), rho_hat=RHO_HAT, dropped_seeds=drop, n_missing_files=len(missing),
+           primary=H, descriptive=desc, per_rho=per_rho, per_rho_by_misspecification=by_mis,
+           n_rho_collapsed=n_collapsed, read_as_fixed_b=n_collapsed >= CMIN,
+           best_fixed_b_arm_hat=best_fixed, zero_regret_counts=zero, nonfinite_resamples=NONFINITE,
            seed_mean={a: {'%g' % r: float(X[a][:, j].mean()) for j, r in enumerate(RH)} for a in ARMS})
 os.makedirs(ROOT + '/t1', exist_ok=True)
 json.dump(out, open(ROOT + '/t1/summary.json', 'w'), indent=1)
