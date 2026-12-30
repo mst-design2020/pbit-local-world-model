@@ -1,4 +1,4 @@
-# P1d plan v1.1: a readout a chip can produce, from the latches (2026-12-31)
+# P1d plan v1.2: a readout a chip can produce, from the latches (2026-12-31)
 
 Status: plan only. Follows P1c (`plans/phys/RESULT_P1c_1231.md`): with a latch and a pair-energy pulse (C2, local coupling) the members' population is within 0.04 of the exact filter, but the frozen chip readout (each member's occupancy over an exponential window) gave 0.17 at N = 64; the ideal mixture of propagators from the latches (R3) gave 0.045. All three reviewers accepted the stop with label "readout" and asked for one registered plan on a chip-readable readout, on unused landscapes, no hardware.
 
@@ -42,3 +42,9 @@ Median Δ/G at N = 64 (λ = 10⁻¹ / 3·10⁻² / 10⁻² / 10⁻³): R1 0.25 /
 **9.5 Variable intervals (ChatGPT).** Probes run from each member's latch time to the next observation, i.e. the actual interval (checked in code: they are drawn from exp((t_obs − t_l)κQ_β)).
 **9.6 Unmodelled costs (separate Claude, Gemini).** Writing a latch into m probe chains at each observation (fan-out and routing) is not modelled; stated as a limit next to the pulse speed-up and the coupling reset from P1c.
 **9.7 Prior work added.** Island particle models (Vergé, Dubarry, Del Moral & Moulines 2015), branching / offspring particle methods (Crisan & Lyons), multiple-proposal Monte Carlo, ensemble forecast perturbation and sub-ensembles (perturbed observations, ETKF), bandwidth selection (Silverman 1986). The estimator (mixture of propagators by forward samples) is standard; what is new is only the physical resource trade-off.
+
+## 10. v1.2 after round 2 (ChatGPT "proceed as is"; Gemini "proceed after these fixes"); frozen with this commit
+**10.1 Same tuning freedom (Gemini).** R6's λ is selected on landscapes 7–12 for every (N, m) of the evaluation grid, from the same λ grid as members-only R1 (per N′). Script `code/phys/p1d_select.py`, frozen in `results/phys/p1d_frozen.json`.
+**10.2 Error by gap length (Gemini).** For R6 at the frozen λ, Δ/G is also reported separately for observations whose preceding gap falls in the lower, middle and upper third of gaps (per landscape). The probes' propagation over the actual gap is what a free-running chain does (the fast pulse takes no world time, so nothing is cut), but long gaps may still behave differently.
+**10.3 Stability of the cheapest configuration (ChatGPT).** The fraction of landscapes on which each (N, m) and each N′ is the cheapest one reaching ε (at c = 0.25 and c = 1) is reported, not only the median.
+c* is a break-even sensitivity value, not a measured hardware cost; with fan-out and routing unmodelled, even a favourable c* does not establish a hardware advantage (ChatGPT).

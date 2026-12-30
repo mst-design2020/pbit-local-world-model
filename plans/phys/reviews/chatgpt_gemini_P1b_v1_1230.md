@@ -33,3 +33,6 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 - Separate Claude: proceed after fixes — matched-chain comparison unfair and predetermined (independent members carry more information); per-probe cost c and break-even; own λ for members-only; cost comparison primary; T1d near-certain pass, add N=16; fan-out cost; prior work (island particle models, branching, Silverman). R6 code checked, no bug.
 - ChatGPT: proceed after fixes — chain count ≠ physical cost; verify variable-interval propagation; landscape-level bootstrap and pass fraction; prior work (branching PF, ensemble perturbation, multiple-proposal MC).
 - Gemini: proceed after fixes — report flip budget, same λ grid for members-only; fan-out overhead; prior work (QMC/stratified ensembles, PO/ETKF sub-ensembles).
+# P1d v1.1, round 2
+- ChatGPT: proceed as is (c* is sensitivity not cost; fan-out means no hardware advantage claim; report stability of minimum-cost configurations).
+- Gemini: proceed after fixes — tune R6 λ on same (N,m) grid as R1; report probe error by gap length. → v1.2 §10.
