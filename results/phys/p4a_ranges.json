@@ -1,6 +1,6 @@
 {
  "_note": "P4a numeric ranges v4 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log.",
- "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static + E_read / attempt_time (reads once per attempt). P_edge (pair unit) = P_cell (its own sMTJ p-bit) + P_DAC_static (directional bias input). Energy = power x chip time as in plan section 4. Bias writes (E_bias_write) are dynamic and separate from these static terms (no double counting).",
+ "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static (static) ; P_edge = P_cell + P_DAC_static (static). Reads are charged separately and only once: per attempt, the two pair units adjacent to the active cell are read (2 x E_read); no other device is read. Bias writes are dynamic and separate (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
   "high": 1e-08,
@@ -43,8 +43,8 @@
     "low": 3e-07,
     "high": 3e-06,
     "unit": "s",
-    "label": "measured circuit",
-    "source": "Fastest demonstrated sMTJ p-bit circuits fluctuate on ~microsecond scales (Singh et al. 2024, arXiv:2304.05949, PDF p.24). The device is read (sampled) once per attempt; attempt time is not shorter than the fluctuation time, so samples stay roughly uncorrelated."
+    "label": "reported (secondary citation)",
+    "source": "Singh et al. 2024 (arXiv:2304.05949) PDF p.24 reports that the fastest sMTJ p-bit circuits fluctuate on microsecond scales (citing their Ref. 74; no number in the text). Range 0.3-3 us."
    },
    "attempt_time_speculative_1ns": {
     "low": 1e-09,
@@ -69,10 +69,10 @@
    },
    "E_read": {
     "low": 2e-15,
-    "high": 2e-14,
-    "unit": "J per read",
-    "label": "projected (low) / projected with whitening (high)",
-    "source": "Vodenicarevic et al. PDF p.5: very low read energy ~2 fJ/bit (simulated precharge sense amplifier); 9.8 fJ (XOR4) and 20 fJ (XOR8) per bit including decorrelation. Charged as E_read x reads per second."
+    "high": 2.5e-15,
+    "unit": "J per junction read",
+    "label": "projected",
+    "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.5: ~2 fJ per read; XOR8 20 fJ per output bit = 8 reads -> 2.5 fJ per read. Whitening is not used (samples taken at the fluctuation time); the XOR cost appears only as a stress case."
    },
    "P_comparator_static": {
     "low": 1e-07,
@@ -87,6 +87,13 @@
     "unit": "fraction",
     "label": "assumed",
     "source": "Sampled readout of a free-running device."
+   },
+   "E_read_stress_whitened": {
+    "low": 2e-14,
+    "high": 2e-14,
+    "unit": "J per output bit",
+    "label": "stress case (secondary)",
+    "source": "Same page: XOR8 20 fJ per bit."
    }
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
@@ -105,11 +112,24 @@
     "source": "PDF p.3: 1 + 2.6 + 1 + 0.4 + 4.6 ns = 9.6 ns per cycle."
    },
    "readout_dead_fraction": {
-    "low": 0.48,
-    "high": 0.79,
+    "low": 0.0,
+    "high": 0.0,
     "unit": "fraction",
-    "label": "measured",
-    "source": "PDF p.3: read 4.6/9.6 = 0.48; all non-pulse time 7.6/9.6 = 0.79."
+    "label": "by construction",
+    "source": "The 9.6 ns cycle already contains the 4.6 ns read (PDF p.3); dead time is not applied again."
+   },
+   "E_read": {
+    "low": 2e-15,
+    "high": 2.5e-15,
+    "unit": "J per read",
+    "label": "projected (borrowed from thermal sMTJ readout, Vodenicarevic et al. PDF p.5)"
+   },
+   "P_static_per_device": {
+    "low": 1e-07,
+    "high": 1e-05,
+    "unit": "W",
+    "label": "assumed",
+    "source": "Pulse driver and comparator static power, same range as the thermal comparator."
    }
   }
  },
@@ -243,7 +263,7 @@
   "smoothing_ops_per_obs": "32 multiply-adds",
   "plan_commit": "f9be5c8eb"
  },
- "attempt_mapping": "One attempt at the active cell i: the two adjacent pair units are biased p-bits read once each. Left fires with probability qL = Q(i,i-1)/Lambda; if it does not, right is read with bias qR/(1-qL); otherwise stay. Two reads per attempt are charged.",
+ "attempt_mapping": "Per attempt, the two pair units adjacent to the active cell are read at the same time (one attempt_time). Their biases qL = Q(i,i-1)/Lambda and qR' = qR/(1-qL) are set when the generator is written (pulse start, pulse end), not per attempt. Outcome: left if L fires, else right if R fires, else stay. This equals the plan's single categorical draw {left: qL, right: qR, stay: 1-qL-qR}.",
  "P_DAC_static": {
   "low": 1e-07,
   "high": 1e-05,
