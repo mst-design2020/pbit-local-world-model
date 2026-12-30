@@ -20,7 +20,7 @@ C2 L=   1:  3.717  2.250  1.225  0.699  0.403  0.304  0.207  0.175 | inf 0.151 (
 C2 L=   3:  3.896  2.217  1.309  0.676  0.424  0.294  0.206  0.180 | inf 0.146 (pop 0.031) | R3@64 0.037
 A1 R3   :  0.449  0.245  0.121  0.063  0.034  0.023  0.009  0.013 | inf 0.008
 A2 R3   :  0.398  0.217  0.116  0.056  0.018  0.012  0.008  0.001 | inf 0.000
-T1c fires: True; L* = None; label = bias (local coupling); N*(L) for C2 = {0.1: None, 0.3: None, 1: None, 3: None}
+T1c fires: True; L* = None; label = readout; N*(L) for C2 = {0.1: None, 0.3: None, 1: None, 3: None}
 error decomposition (population readout, N->inf): A1 (missing weights) 0.016
   L=0.1: C1-A1 (finite pulse) 0.622; C2-C1 (local coupling) -0.038
   L=0.3: C1-A1 (finite pulse) 0.285; C2-C1 (local coupling) -0.055

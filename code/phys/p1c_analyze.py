@@ -27,7 +27,8 @@ Lstar = next((L for L in LG if out[f'{P}_C2_L{L}']['N']['64'] <= EPS), None)
 fires = Lstar is None
 label = None
 if fires:
-    c1 = out[f'{P}_C1_L3']['inf_pop']; c2best = min(out[f'{P}_C2_L{L}']['inf'] for L in LG)
+    # one readout for all N->inf tests: the population (instantaneous) distribution (fixed after review)
+    c1 = out[f'{P}_C1_L3']['inf_pop']; c2best = min(out[f'{P}_C2_L{L}']['inf_pop'] for L in LG)
     r3best = min(out[f'{P}_C2_L{L}']['R3_64'] for L in LG)
     label = ('bias (missing weights)' if A1inf > EPS else 'bias (finite pulse)' if c1 > EPS else
              'bias (local coupling)' if c2best > EPS else 'readout' if r3best <= EPS else 'ensemble size')

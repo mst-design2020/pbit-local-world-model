@@ -300,7 +300,7 @@
  "T1c": {
   "fires": true,
   "Lstar": null,
-  "label": "bias (local coupling)",
+  "label": "readout",
   "Nstar": {
    "0.1": null,
    "0.3": null,

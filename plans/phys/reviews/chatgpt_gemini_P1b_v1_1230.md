@@ -25,3 +25,7 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 # P1c v1.2, round 2
 - ChatGPT: proceed after fixes — measure missing-weight bias on 37–60 (not carry P1b's 0.022); distinguish asymptotic bias from finite-pulse error. → §10.5.
 - Gemini: proceed after fixes — report C1 at L→∞ separately from finite-L error. → §10.5 (A1 N→∞ = C1 at L→∞).
+# P1c result
+- Separate Claude: accept after fixes — label depends on which readout the N→∞ test uses; "local coupling" names the wrong cause; no bug in R2; next: readout from the latches.
+- ChatGPT: accept after fixes — mixed-readout label bug, correct label "readout"; narrow to population-level success with finite-N readout failure (R3 is a model bound).
+- Gemini: accept (verdict cut off in copy; same label bug) — members work at population level; pulse speed-up and latch-coupling reset are unsolved hardware costs; next: chip-readable readout on unused landscapes.

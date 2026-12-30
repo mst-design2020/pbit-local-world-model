@@ -1,4 +1,4 @@
-# P1c result (2026-12-31): stop rule T1c fired, by a small margin; the correction now works, the chip readout does not
+# P1c result (2026-12-31): stop rule T1c fired, label "readout"; the population-level correction works, the finite-N chip readout does not
 
 Plan `plans/phys/PLAN_P1c_v1.md` v1.3 (frozen c13d7f3ed after two review rounds); readout frozen on landscapes 7–12 before the run (R2, W = τ_obs/4, λ = 10⁻², `results/phys/p1c_frozen.json`). One evaluation run on fresh landscapes 37–60 (24), 1000 observations, first 100 dropped; one analysis run (`code/phys/p1c_analyze.py`, output `results/phys/p1c_analyze_output.txt`, summary `p1c_summary.json`). Medians of Δ/G (0 = exact filter, 1 = prior).
 
@@ -24,3 +24,6 @@ Plan `plans/phys/PLAN_P1c_v1.md` v1.3 (frozen c13d7f3ed after two review rounds)
 
 ## Reading
 Keeping the previous state fixes the problem P1b found: the members' population is within 0.04 of the exact filter with a local coupling a chip could build, if the correction pulse is about one observation interval of member time and 10–30 times faster than the free run. The ensemble does not yet pass because a chip-readable prediction from N members (a time-window count) is too blurred and too noisy: 0.17 at N = 64. The open question is now the readout, not the members. Limits: one world family, M = 32, medians only; C2's τ-dependent coupling and the pulse speed-up are assumed, not built.
+
+## Reviews of this result and the label fix
+All three reviewers (separate Claude, ChatGPT, Gemini) accepted the stop and found the same analysis-label bug: `p1c_analyze.py` used the population readout for C1 and the frozen R2 for C2 in the N → ∞ label tests. Fixed to use the population readout for every N → ∞ test (one line, after review; the simulation is unchanged). **Label: "readout"** (A1 0.016, C1 at L = 3τ_obs 0.018, C2 best 0.041, all ≤ ε; R3 at N = 64 0.045 ≤ ε). Conclusion narrowed (ChatGPT): population-level correction succeeds; a finite-N chip-readable readout fails; R3 is a model-based bound, so "the members work" is plausible, not proven. Gemini: the 10–30× pulse speed-up and the ~60× range of the latch coupling are unsolved hardware costs, not only the readout. Next step agreed by all three: one pre-registered plan for a chip-readable readout on unused landscapes, no hardware yet. Records: `plans/phys/reviews/chatgpt_gemini_P1b_v1_1230.md`.
