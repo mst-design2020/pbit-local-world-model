@@ -173,8 +173,9 @@ def run(n, J, snr, rho, inst, methods, T):
 
     mus = t0[None, :] * (1.0 + a * xs)
     optc = np.array([float(mus[t] @ path(mus[t])) for t in range(T)])
-    gam = float(np.exp(-rho))
-    out = dict(n=n, J=J, snr=snr, rho=rho, inst=inst, T=T, h=h, E=E, nflip=int(nflip), stage='2', methods={})
+    rho_hat = float(os.environ['DW_RHO_HAT']) if os.environ.get('DW_RHO_HAT') else rho   # T1: belief's rate (default: true rho)
+    gam = float(np.exp(-rho_hat))
+    out = dict(n=n, J=J, snr=snr, rho=rho, rho_hat=rho_hat, inst=inst, T=T, h=h, E=E, nflip=int(nflip), stage='2', methods={})
     for m in methods:
         kind, k, greedy = split_name(m)
         if kind == 'PFX' and rho == 0:
