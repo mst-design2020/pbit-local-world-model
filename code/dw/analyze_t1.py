@@ -1,14 +1,17 @@
-"""T1 (plan PLAN_T1_v2.md) confirmatory analysis, run once after all files exist. Args: N SEED0 NB BSEED COLLAPSE_LINE COLLAPSE_MIN_RHO.
-Seeds SEED0 .. SEED0+N-1 (argv[1] N, argv[2] SEED0, fixed in the plan), 8 rho from results/dw/ex2/frozen.json.
+"""T1 (plan PLAN_T1_v2.md, v2.1) confirmatory analysis, run once after all files exist.
+Args: N SEED0 NB BSEED COLLAPSE_LINE COLLAPSE_MIN_RHO (values fixed in the plan, recorded in the output).
+Seeds SEED0 .. SEED0+N-1, 8 rho from results/dw/ex2/frozen.json, rho_hat = geometric mean of that grid.
 Primary: G_hat = geometric mean over rho of (seed-mean D_A / seed-mean bstar), both with the rho_hat belief.
-Paired seed bootstrap (seeds resampled jointly across rho and arms), 20000 resamples, numpy seed 20270101, two-sided
-95%: supported if the 97.5th percentile < 1, not supported (D_A worse) if the 2.5th percentile > 1, otherwise
-inconclusive. Same definition and decision rule as EX2 H1. Everything else is descriptive (intervals from the same
-bootstrap): G_true (true-rho belief, replication of EX2 on new seeds), harm of the wrong belief for each rule
-(D_A/D_A_true, bstar/bstar_true), interaction G_hat/G_true, per-rho ratios, ratios grouped by |log(rho/rho_hat)|,
-G1024 and Gw against bstar (rho_hat belief), rule collapse (share of days t >= DW_WARM with b at 1 or 1024 under
-D_A), zero-regret counts. A seed missing any arm at any rho is dropped and listed. Stops on any mismatch of seed,
-rho, T, rho_hat, the recorded rule settings, or the recorded block length. Writes results/dw/t1/summary.json."""
+Paired seed bootstrap (seeds resampled jointly across rho and arms), NB resamples, numpy seed BSEED, two-sided 95%:
+supported if the 97.5th percentile < 1, not supported if the 2.5th percentile > 1, otherwise inconclusive (as EX2 H1);
+plus the 0.95 flags. Descriptive (same bootstrap): G_true with the same three-way label and overlap with the EX2
+interval, harm of the wrong belief for each rule, interaction G_hat/G_true, per-rho ratios and differences (both
+beliefs), the per-rho list ordered by |log(rho/rho_hat)|, G1024 and Gw against bstar, rule-b statistics for D_A and
+D_A_true on days t >= DW_WARM (share at b=1, at b=1024, share of days whose b differs from the previous day, share of
+the most frequent b; per seed, then averaged over seeds; 'collapsed' if b=1 plus b=1024 share or the most-frequent
+share reaches COLLAPSE_LINE), zero-regret counts. Stops on: any mismatch of seed, rho, T, rho_hat, rule settings or
+block length; fewer than 2 complete seeds; any zero or non-finite seed-mean ratio (in the estimate or any resample).
+A seed missing any arm at any rho is dropped and listed. Writes results/dw/t1/summary.json."""
 import json, math, os, subprocess, sys
 import numpy as np
 from ex2stats import boot_idx
@@ -55,9 +58,9 @@ for a in ARMS:
                 for k, v in RULE.items():
                     if not same(env.get(k), v):
                         sys.exit('setting mismatch %s %s' % (f, k))
-                b = np.array(m['ex2']['b'][WARM:]); vals, cnt = np.unique(b, return_counts=True)
+                ball = np.array(m['ex2']['b']); b = ball[WARM:]; vals, cnt = np.unique(b, return_counts=True)
                 bs_ends[(a, r, i)] = dict(b1=float(np.mean(b == 1)), b1024=float(np.mean(b == B_REF_LONG)),
-                                          change=float(np.mean(b[1:] != b[:-1])), mode_share=float(cnt.max() / len(b)))
+                                          change=float(np.mean(b != ball[WARM - 1:-1])), mode_share=float(cnt.max() / len(b)))
             else:
                 bb = {'bstar': fz['bstar'], 'G1024': B_REF_LONG, 'Gw': B_REF_SHORT}[base]
                 ok = ('WG1024g' in d['methods']) if bb >= B_REF_LONG else same(m.get('env', {}).get('DW_WIN'), bb)
@@ -72,9 +75,18 @@ X = {a: np.array([[raw[(a, r, i)] for r in RH] for i in keep]) for a in ARMS}   
 idx = boot_idx(np.random.RandomState(BSEED), len(keep), NB)
 
 
-def gm(num, den, ix=None):
+def logratio(num, den, ix=None):
     a = X[num] if ix is None else X[num][ix]; b = X[den] if ix is None else X[den][ix]
-    return np.exp(np.log(a.mean(-2) / b.mean(-2)).mean(-1))
+    with np.errstate(divide='ignore', invalid='ignore'):
+        L = np.log(a.mean(-2) / b.mean(-2))            # (..., rho)
+    bad = int((~np.isfinite(L)).sum())
+    if bad:
+        sys.exit('zero or non-finite seed-mean ratio %s/%s (%d cells)' % (num, den, bad))
+    return L
+
+
+def gm(num, den, ix=None):
+    return np.exp(logratio(num, den, ix).mean(-1))
 
 
 NONFINITE = {}
@@ -85,10 +97,8 @@ def decide(lo, hi):
 
 
 def est(num, den):
-    g = float(gm(num, den)); gb = gm(num, den, idx)
-    bad = int((~np.isfinite(gb)).sum()); NONFINITE['%s/%s' % (num, den)] = bad
-    if not np.isfinite(g) or bad:
-        sys.exit('non-finite ratio %s/%s (%d resamples)' % (num, den, bad))
+    g = float(gm(num, den)); gb = gm(num, den, idx)    # logratio() stops on any zero or non-finite ratio
+    NONFINITE['%s/%s' % (num, den)] = 0
     return dict(G=g, ci95=[float(np.quantile(gb, .025)), float(np.quantile(gb, .975))]), gb
 
 
@@ -110,8 +120,8 @@ desc['interaction_Ghat_over_Gtrue'] = dict(G=float(H['G'] / desc['G_true']['G'])
 per_rho = {}
 for j, r in enumerate(RH):
     def rr(n_, d_):
-        v = float(X[n_][:, j].mean() / X[d_][:, j].mean())
-        b = X[n_][idx, j].mean(1) / X[d_][idx, j].mean(1)
+        v = float(np.exp(logratio(n_, d_)[j]))
+        b = np.exp(logratio(n_, d_, idx)[:, j])
         return dict(ratio=v, ci95=[float(np.quantile(b, .025)), float(np.quantile(b, .975))])
     col = {}
     for a in ('D_A', 'D_A_true'):
@@ -127,10 +137,12 @@ by_mis = sorted(({'rho': r, **v} for r, v in per_rho.items()), key=lambda v: v['
 n_collapsed = sum(v['rule_b']['D_A']['collapsed'] for v in per_rho.values())
 best_fixed = min(('bstar', 'G1024', 'Gw'), key=lambda a: float(np.exp(np.log(X[a].mean(0)).mean())))
 try:
-    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__))).decode().strip()
+    _cwd = os.path.dirname(os.path.abspath(__file__))
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=_cwd).decode().strip()
+    dirty = bool(subprocess.check_output(['git', 'status', '--porcelain', '--', '.'], cwd=_cwd).decode().strip())
 except Exception:
-    commit = None
-out = dict(plan='T1', commit=commit, args=dict(N=N, seed0=SEED0, NB=NB, BSEED=BSEED, collapse_line=CLINE,
+    commit, dirty = None, None
+out = dict(plan='T1', commit=commit, code_dir_dirty=dirty, args=dict(N=N, seed0=SEED0, NB=NB, BSEED=BSEED, collapse_line=CLINE,
            collapse_min_rho=CMIN), rho_hat=RHO_HAT, dropped_seeds=drop, n_missing_files=len(missing),
            primary=H, descriptive=desc, per_rho=per_rho, per_rho_by_misspecification=by_mis,
            n_rho_collapsed=n_collapsed, read_as_fixed_b=n_collapsed >= CMIN,

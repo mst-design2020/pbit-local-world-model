@@ -1,4 +1,4 @@
-"""T1 job list (plan PLAN_T1_v1.md): frozen EX2 arms moved to a belief with a fixed, wrong rate rho_hat.
+"""T1 job list (plan PLAN_T1_v2.md): frozen EX2 arms moved to a belief with a fixed, wrong rate rho_hat.
 Each output line: <outfile> <rho> <seed> <method> <ENV=VAL,...>; run by run_ex2_jobs.sh.
 rho_hat = geometric mean of the EX2 evaluation rho grid (from results/dw/ex2/frozen.json), fixed before any T1 data.
 Arms with belief rho_hat: D_A, bstar, G1024, Gw. Arms with the true-rho belief (same seeds): D_A_true, bstar_true.
