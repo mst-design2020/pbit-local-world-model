@@ -27,6 +27,8 @@ if len(sys.argv) > 5:
     if len(SEEDS) != N or len(set(SEEDS)) != N or min(SEEDS) < SEED0 or any(2549 <= s < SEED0 for s in SEEDS):
         sys.exit('bad replacement seed list')
 SESOI = 0.95
+EVAL = os.environ.get('T2_EVAL_DIR') or os.path.join(ROOT, 't2', 'eval')   # override only for the dry run
+OUTF = os.environ.get('T2_EVAL_OUT') or os.path.join(ROOT, 't2', 'summary.json')
 ARMS = {'Etab': ('est', 'tab_est'), 'Ebs': ('est', 'bstar'), 'EpTtab': ('est', 'tab_true'),
         'Stab': ('sample', 'tab_sample'), 'Ttab': ('true', 'tab_true'), 'Tbs': ('true', 'bstar')}
 
@@ -34,7 +36,7 @@ raw, rec, missing = {}, {}, []
 for a, (pred, bm) in ARMS.items():
     for r in RH:
         for i in SEEDS:
-            f = os.path.join(ROOT, 't2', 'eval', '%s_r%g_i%d.json' % (a, r, i))
+            f = os.path.join(EVAL, '%s_r%g_i%d.json' % (a, r, i))
             if not os.path.exists(f):
                 missing.append(f); continue
             d = json.load(open(f))
@@ -117,7 +119,7 @@ sec = float(np.mean([v['est_sec'] for v in rec.values()]))
 
 halves = {}
 for a in ('Stab', 'Etab'):
-    R2 = np.array([[json.load(open(os.path.join(ROOT, 't2', 'eval', '%s_r%g_i%d.json' % (a, r, i))))['methods']
+    R2 = np.array([[json.load(open(os.path.join(EVAL, '%s_r%g_i%d.json' % (a, r, i))))['methods']
                     ['WGT1024g']['R2'] for r in RH] for i in SEEDS])
     halves[a] = (2 * X[a] - R2, R2)
 for nm, j in (('first', 0), ('second', 1)):     # descriptive: skipped (None) if a half has a zero or negative seed mean
@@ -132,6 +134,7 @@ summ = dict(args=sys.argv[1:], seeds=[SEEDS[0], SEEDS[-1]], n=N, kappa=F2['kappa
             descriptive=desc, estimator=estd, estimator_sec_per_run=sec, zero_regret_counts={
                 a: int(sum(raw[(a, r, i)] == 0 for r in RH for i in SEEDS)) for a in ARMS},
             code_commit=commit, code_dir_dirty=bool(dirty))
-json.dump(summ, open(os.path.join(ROOT, 't2', 'summary.json'), 'w'), indent=1)
+summ['dry_run'] = bool(os.environ.get('T2_EVAL_DIR'))
+json.dump(summ, open(OUTF, 'w'), indent=1)
 print(json.dumps(dict(G=P['G'], ci95=P['ci95'], decision=P['decision'],
                       **{k: (v['G'], v['ci95']) for k, v in desc.items()}), indent=1))

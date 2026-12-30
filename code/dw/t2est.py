@@ -15,7 +15,7 @@ Environment (all read in make_t2):
   DW_T2_TAB_K  multiplier k on the true rate for B=tab_true (stage 0b), default 1
   DW_T2_KAPPAS comma list of kappa candidates recorded (default 1,2,4,8,16,32)
   DW_T2_KAPPA  kappa used by the arm (default 1)
-  DW_T2_CAL    'c0,c1' relabelling log rho -> c0 + c1 log rho of the posterior grid (default none)
+  DW_T2_CAL    'c0:c1' (or 'c0,c1') relabelling log rho -> c0 + c1 log rho of the posterior grid (default none)
   DW_T2_GRIDK  number of grid points (default 49); DW_T2_WIDEN decades added on each side (default 1)
 """
 import os, json
@@ -122,7 +122,7 @@ def make_t2(q, t0, a, s, rho):
     kappas = [float(v) for v in os.environ.get('DW_T2_KAPPAS', '1,2,4,8,16,32').split(',')]
     kappa = float(os.environ.get('DW_T2_KAPPA', '1'))
     cal = os.environ.get('DW_T2_CAL', 'none')
-    cal = None if cal == 'none' else tuple(float(v) for v in cal.split(','))
+    cal = None if cal == 'none' else tuple(float(v) for v in cal.replace(':', ',').split(','))   # ':' form survives the job runner's comma split
     if cal is not None and not cal[1] > 0:
         raise ValueError('calibration slope must be positive')
     est = RhoEstimator(q, t0, a, s, tr[0] / 10 ** widen, tr[-1] * 10 ** widen, K, kappas, kappa, cal)

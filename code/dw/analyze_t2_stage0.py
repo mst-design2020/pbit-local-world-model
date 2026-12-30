@@ -154,7 +154,7 @@ summ = dict(test_mode=bool(os.environ.get('T2_S0_DIR')), DAY0=DAY0, TARGET=TARGE
 out = os.environ.get('T2_S0_OUT') or os.path.join(HERE, '..', '..', 'results', 'dw', 't2')
 json.dump(summ, open(os.path.join(out, 'stage0_summary.json'), 'w'), indent=1)
 c = k_res[best]['cal']
-json.dump(dict(kappa='%g' % float(best), cal='none' if c is None else '%r,%r' % (c[0], c[1]), from_commit=commit),
+json.dump(dict(kappa='%g' % float(best), cal='none' if c is None else '%r:%r' % (c[0], c[1]), from_commit=commit),
           open(os.path.join(out, 'frozen_t2.json'), 'w'), indent=1)
 print(json.dumps(dict(kappa=best, cal=c, max_dev=k_res[best]['max_dev'], b0=b0[0],
                       pk={k: v[0] for k, v in pk.items()}, tk={k: v[0] for k, v in tk.items()},
