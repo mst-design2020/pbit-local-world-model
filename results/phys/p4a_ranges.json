@@ -1,5 +1,5 @@
 {
- "_note": "P4a numeric ranges v6.4 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
+ "_note": "P4a numeric ranges v6.5 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
  "P_cell_rule": "thermal sMTJ (primary): P_cell = bias_current x V_supply + P_comparator_static (static, continuous); P_edge = P_cell + P_DAC_static. Reads: per attempt of each chain (one active cell per chain), the two pair units adjacent to that cell are read, 2 x E_read per chain per attempt. Bias writes are dynamic and separate (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
@@ -57,7 +57,7 @@
     "low": 1e-06,
     "high": 1e-05,
     "unit": "A (continuous, series NMOS-MTJ bias path)",
-    "label": "assumed (high end anchored at the 10 uA measurement current, Vodenicarevic et al. PDF p.2)",
+    "label": "assumed 1-10 uA operating range (distinct from the measured 10 uA measurement current in Vodenicarevic et al. PDF p.2, used only as an anchor)",
     "source": "The primary p-bit circuit sets probabilities through V_IN on an NMOS in series with the MTJ (Singh et al. 2024 PDF p.2, Fig. 1), so current flows continuously."
    },
    "E_read": {
@@ -108,7 +108,14 @@
      "unit": "bits",
      "label": "assumed"
     },
-    "check": "The counting script reports the smallest and largest q needed (pulse rates span up to ~e^15 relative to the base rate) and the V_IN range they imply; any q that cannot be represented within the DAC range/resolution (q below 2^-bits after the tanh mapping) is counted as a feasibility failure for that observation, aggregated as in plan section 8. Settling per bias write already covers one DAC step."
+    "check": "The counting script reports the smallest and largest q needed and the V_IN they imply. An observation fails feasibility if any needed q is below 2^-bits or above 1 - 2^-bits after the tanh mapping (both tails counted), or if the implied V_IN lies outside [0, V_supply] of the same draw. V0 and beta are taken from a discrete circuit (Singh et al.); for the integrated case V0 = V_supply/2 and beta scaled by 1.55/V0 (assumed), and the discrete values are a secondary. Aggregated as in plan section 8. Settling per bias write covers one DAC step."
+   },
+   "bias_current_low_sensitivity": {
+    "low": 1e-07,
+    "high": 1e-06,
+    "unit": "A",
+    "label": "sensitivity case (reported in full; does not change this plan's verdict)",
+    "source": "Tests dependence on the assumed current floor."
    }
   },
   "actuated_sMTJ (secondary, can only make the verdict less favourable to the p-bit side)": {

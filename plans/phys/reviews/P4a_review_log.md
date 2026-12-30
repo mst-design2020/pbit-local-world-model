@@ -58,3 +58,6 @@ R3 (Gemini, v3): constants in the file; conventional FPGA energy rule; point dra
 -> v4. Deviation: plan section 3 names Horowitz 2014; it is not used for numbers.
 R4 (separate Claude, v4): reads once; simultaneous two-unit read; E_read per junction; actuated dead time; label. -> v5, v5.1 (actuated rule).
 R4 (ChatGPT, v5): two coherent readout scenarios (PCSA primary, constant current secondary); attempt time inferred, 2017 device as secondary; bias mechanism via V_IN; correlation/whitening (primary optimistic, XOR4 secondary); actuated 1.6 pJ primary, read pulse energy assumed; ASIC boundary as in the frozen plan (shared primary, architecture-specific secondary). -> v6.
+R5 (separate Claude, v6.1): primary bias-path power undefined -> continuous bias_current x V_supply (series NMOS-MTJ, Singh Fig. 1), separate constant-current case dropped. -> v6.2.
+R5 (Gemini, v6.2): secondary direction wording; actuated wording; gated leakage scope. -> v6.4.
+R5 (ChatGPT, v6.1/v6.3): agrees continuous bias power must be charged; probability-to-voltage calibration with both DAC tails and rail check; low-current sensitivity; version label. "After these three corrections, freeze and proceed to the calculation." -> v6.5.
