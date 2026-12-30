@@ -124,8 +124,8 @@ is used for every reading rule. Each range is checked against the paper text (pa
 Primary: R_E = energy per observation (sMTJ p-bit) / energy per observation (cheapest conventional filter reaching
 Delta/G <= 0.095), median and 5-95%.
 Secondary: the same for FPGA p-bits; break-even device power P* and break-even per-update energy e* at R_E = 1; the
-share of each cost item; chip-time feasibility (the pulse must complete within the gap at 10-30x the free-run rate,
-given device flip times).
+share of each cost item; chip-time feasibility (the gate in section 8,
+with the device clock).
 Descriptive only (extrapolation, no claims): how each cost scales with the number of cells M, using the current
 counts; this is the explicit criterion for choosing the next world.
 
