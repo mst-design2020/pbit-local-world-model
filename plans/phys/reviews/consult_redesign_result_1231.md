@@ -25,3 +25,22 @@ Next: plan P1e = A0, population level, same 32-state world. The member update be
 (bounded rates, every move probability within the frozen circuit range, tau floored); the one question is whether
 the exact population update under those limits still reaches Delta/G <= 0.1. Limits derived from the frozen P4a
 ranges, frozen before running. Members only if A0 passes; B (feedback-type control) if it fails.
+
+# Consultation 2 result (hybrid design H and next world), 2026-12-31
+All three: carry H forward (p-bits run the transition as particle proposals; a digital unit weights and resamples);
+world W3 (Glauber-dynamics Ising field observed noisily at a few sites), W1 backup, drop W2.
+- Fairness (all three): the comparator is a digital bootstrap PF running the same Glauber transition (CPU, FPGA,
+  same-node ASIC, i.e. a digital p-bit); the question becomes whether a physical proposal is cheaper than a digital
+  one at equal accuracy, including readout, write-back (about L^2 set operations per copied chain), latching,
+  synchronisation and resampling routing. Not "hybrid is new" (analog PF hardware exists).
+- Separate Claude: light cone (with few sensors a smart filter simulates only the region near them; allow both
+  sides the same); run near the critical temperature (mean-field/TAP filters work at high T, inferred); block PF
+  (Rebeschini & van Handel 1301.6585) if sensors grow with L; ESS pre-check with N <= 256 before costing; exact
+  reference at L = 3-4, large-N PF beyond; second score at distance 2-3 from sensors.
+- ChatGPT: check finite-time propagation, device mismatch and correlations, not assume them; score posterior
+  marginals (RMSE over sites) plus predictive log score, threshold set at small L and frozen; N L^2 units.
+- Gemini: compare H's digital weighting with A2b on the 32-state baseline first; matched-accuracy target from the
+  reference, not an arbitrary constant.
+- Prior work: Neural particle filter 2017; EPFL analog PF; EURASIP 2005 resampling hardware; sMTJ p-bit hardware
+  (2304.05949, Nat Commun 2024); Dutt et al. learning Ising dynamics; 1405.4164 kinetic Ising hidden states.
+雅也 chose H on the card (2026-12-31 02:45 JST).
