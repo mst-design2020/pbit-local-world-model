@@ -98,7 +98,17 @@
     "high": 1.8,
     "unit": "V",
     "label": "assumed (anchored: V0 = 1.55 V in Singh et al. PDF p.2 fit)",
-    "source": "Bias-path supply voltage."
+    "source": "Bias-path supply voltage. Singh et al. PDF p.2 (Fig. 1h fit) used V'CC = 3 V reduced from 5 V in a discrete-component demonstration; an integrated circuit would run at 0.8-1.8 V."
+   },
+   "probability_calibration": {
+    "rule": "q = (tanh(beta (V_IN - V0)) + 1)/2, so V_IN = V0 + atanh(2q - 1)/beta (Singh et al. PDF p.2, Fig. 1h fit: V0 = 1.55 V, beta = 3.43 /V for that discrete circuit).",
+    "DAC_bits": {
+     "low": 8,
+     "high": 12,
+     "unit": "bits",
+     "label": "assumed"
+    },
+    "check": "The counting script reports the smallest and largest q needed (pulse rates span up to ~e^15 relative to the base rate) and the V_IN range they imply; any q that cannot be represented within the DAC range/resolution (q below 2^-bits after the tanh mapping) is counted as a feasibility failure for that observation, aggregated as in plan section 8. Settling per bias write already covers one DAC step."
    }
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
@@ -279,5 +289,5 @@
   "label": "assumed",
   "source": "Static power of a small bias DAC / current source per pair unit."
  },
- "actuated_rule": "actuated sMTJ (secondary): every one of the 63 devices per chain carries P_static_per_device for the chain-role time (static); per attempt, the two pair units adjacent to the active cell are each pulsed and read, so energy per attempt = 2 x (E_per_attempt + E_read); no other device is pulsed or read."
+ "actuated_rule": "actuated sMTJ (secondary): every one of the 63 devices per chain carries P_static_per_device for the chain-role time. E_per_attempt (1.6 pJ) is the energy of ONE device's full 9.6 ns cycle (its two stochastic pulses). Per categorical attempt, the two pair units adjacent to the active cell each run one cycle and one read pulse, so energy per attempt = 2 devices x (E_per_attempt + E_read) = 2 x 1.6 pJ + 2 x E_read (two devices, four pulses in total)."
 }
