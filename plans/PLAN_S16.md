@@ -15,7 +15,7 @@ v2：ChatGPT・Gemini の事前査読（記録 外部査読_計画_1209.md）と
 - 考えるのをいつやめて動くか（メタ推論・anytime）：Dean & Boddy 1988/1989、Zilberstein、Lin ほか IJCAI 2015、Ruml らの計画と実行の同時進行（2015〜）、Learning When to Quit（arXiv 2103.04374）。どれも普通の計算機の探索・決まった形の計画器。
 - 変わった所だけ計算し直す：LPA*・D* Lite（Koenig & Likhachev 2002）、切り詰めた差分探索（Aine & Likhachev 2016）。決定論の経路探索が中心。
 - 動きながらイジング機で制御：Ising-MPPI（arXiv 2512.15533、NeurIPS 2025）。毎回決まった回数で、途中で止める判断はない。
-- 脳：走行中の先読み（θ系列）と分かれ道での迷い（VTE、Redish 2016 Nat Rev Neurosci）、考え直す所の優先＝「変えると得か×これから通るか」（Mattar & Daw 2018）、数行動先まで考えてその先は慣れ（Keramati ほか 2016 PNAS）、動きながら候補が競い時間とともに急かす信号（Cisek 2007、Carland・Thura・Cisek 2019）、予想外が続くと世界が変わったと判断（Yu & Dayan 2005）、慣れと熟考の切り替え（Daw ほか 2005）、場面ごとの方法選び（Lieder & Griffiths 2017）。
+- 脳：走行中の先読み（θ系列）と分かれ道での迷い（VTE、Redish 2016 Nat Rev Neurosci）、考え直す所の優先＝「変えると得か×これから通るか」（Mattar & Daw 2018）、数ステップ先まで考えてその先は慣れ（Keramati ほか 2016 PNAS）、動きながら候補が競い時間とともに急かす信号（Cisek 2007、Carland・Thura・Cisek 2019）、予想外が続くと世界が変わったと判断（Yu & Dayan 2005）、慣れと熟考の切り替え（Daw ほか 2005）、場面ごとの方法選び（Lieder & Griffiths 2017）。
 - 追加（査読から）：いつ行動を確定するか（Gu ほか 2021 When to Commit to an Action in Online Planning）、RTDP（Barto ほか 1995）・LRTDP（Bonet & Geffner 2003、Bに近い）・RTAA*・優先度つき掃き出し（Moore & Atkeson 1993）、計算の価値（Russell & Wefald 1991、Callaway ほか 2022）、前の鎖を引き継ぐ（PCD、Tieleman 2008）・分布が変わった時に古い標本を数回動かして合わせる（SMC の rejuvenation、Gilks & Berzuini 2001）・温め直しつき焼きなまし・非定常MCMC、分散計算の終了検出（Dijkstra & Scholten 1980、下の「まだ動いている」の波）、構造が変わると歩かないと直せない非対称（Momennejad ほか 2017）、急かす信号の実験（Thura & Cisek 2014）。
 - 用語の直し：A は「慣れ（習慣）」ではなく「前の計算の続き（キャッシュの再利用）」。風の見積もりは「忘れつきのベイズフィルタ（割引ベイズ）」。C は計算の打ち切りのしきい値を変えるだけで、脳の急かす信号と同じものとは言わない。
 - 空いていそうな所（未確認）：確率的二値ネットワークが前の答えの続きから冷やし直し、各状態の収束判定で「どれだけ考えるか」を自分で決めながら動く形。それを部品の全組み合わせ×世界の変わり方で調べた例は見当たらなかった。限られた調査で、先行性の主張ではない。
