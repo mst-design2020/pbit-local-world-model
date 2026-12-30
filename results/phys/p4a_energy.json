@@ -81,11 +81,6 @@
   "shared": 1.7000655860861298e-10,
   "overhead": 0.00011301421078972705
  },
- "t_crit_s": {
-  "median": 0.11228735397115941,
-  "p05": 0.03976003848560696,
-  "p95": 0.3141117576755445
- },
  "gate": {
   "ratio_device_independent_pooled_median": 11.882499996719352,
   "frac_obs_failing_pooled": 1.0,
@@ -97,10 +92,22 @@
   "bound": 0.1,
   "note": "the ratio depends on the device only through settling"
  },
- "shortest_obs_interval_s": {
+ "mean_chip_time_per_obs_s_used_for_energy": {
   "median": 0.11228735397115941,
   "p05": 0.03976003848560696,
   "p95": 0.3141117576755445
+ },
+ "joint_device_draws_R_E": {
+  "same_direction": {
+   "median": 42290.564208488315,
+   "p05": 2342.513008539887,
+   "p95": 1050721.2833679386
+  },
+  "opposite_direction": {
+   "median": 41530.78564218492,
+   "p05": 6241.0948200679795,
+   "p95": 322698.8779121636
+  }
  },
  "breakeven_static_scale": {
   "median": -0.023123419062346273,
@@ -113,7 +120,7 @@
   "p05": -8.584806337870338e-05,
   "p95": -1.250026092405912e-06
  },
- "breakeven_e_per_attempt_J": {
+ "breakeven_e_per_attempt_J_ceiling_all_other_costs_zero": {
   "median": 1.651927469719133e-14,
   "p05": 2.3053482305701435e-15,
   "p95": 1.1764587838204082e-13
@@ -146,9 +153,9 @@
    "p95": 280482773.3201818
   },
   "low_current_0p1_1uA": {
-   "median": 19621.668346627266,
-   "p05": 1810.3849115569958,
-   "p95": 277501.7541387697
+   "median": 19729.06851489992,
+   "p05": 1814.382476608422,
+   "p95": 272633.7858866814
   },
   "asic_overhead_architecture_specific": {
    "median": 388759.6902985015,
@@ -161,9 +168,9 @@
    "p95": 2133.7878131457687
   },
   "FPGA_pbit_whole_platform_departure": {
-   "median": 4370705.610557258,
-   "p05": 608577.5683468083,
-   "p95": 31194659.9814522
+   "median": 4358476.376459608,
+   "p05": 611733.993236052,
+   "p95": 30919709.5529659
   },
   "FPGA_pbit": {
    "median": 7881.4401584813095,
@@ -176,7 +183,7 @@
   "median": 33474.62793080934,
   "max": 218401.36106048198
  },
- "t_crit_pooled_median_s": {
+ "shortest_obs_interval_s_median_obs": {
   "median": 0.00024109379185228736,
   "p05": 8.537190406357345e-05,
   "p95": 0.0006744207478414856
@@ -225,6 +232,8 @@
   "ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)",
   "A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)",
   "FPGA p-bit whole-platform case (150-180 W uniform, scaled linearly with p-bit count) added beside the frozen per-update rule",
+  "primary device draws independent (plan section 6 asks for joint draws; the frozen ranges give no correlation); joint draws reported as a sensitivity",
+  "descriptive calibration check (V_IN, rails, DAC) added by ranges v6.6; the primary energy assumes the needed probabilities are realised exactly",
   "dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound)",
   "forward-sample initialisations charged as interconnect, not E_bias_write; N latch writes carry no settling time (both negligible)",
   "duty-cycle and hardware-reuse cases not computed (no frozen range); reuse would lengthen the critical path and so raise the peripheral static energy",

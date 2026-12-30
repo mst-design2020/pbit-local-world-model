@@ -142,7 +142,20 @@ if __name__ == '__main__':
                        frac_obs_failing_pooled=float(np.mean(ratio0 > 0.1)),
                        ratio_with_settling_median_over_draws=summarize(rd), bound=0.1,
                        note='the ratio depends on the device only through settling')
-    res['shortest_obs_interval_s'] = summarize(tcrit)
+    res['mean_chip_time_per_obs_s_used_for_energy'] = summarize(tcrit)
+    # plan section 6 asks same-device numbers (attempt time, bias power, driver power) to be drawn jointly; the
+    # frozen ranges give no correlation, so the primary draws are independent (departure). Sensitivity: one shared
+    # quantile for attempt time, bias current and comparator power, in both directions.
+    jt = {}
+    for name, sign in (('same_direction', 1), ('opposite_direction', -1)):
+        dj = dict(d); u = rng.uniform(0, 1, ND)
+        def q(e, uu):
+            lo, hi = float(e['low']), float(e['high']); return np.exp(np.log(lo) + uu * (np.log(hi) - np.log(lo)))
+        dj['ta'] = q(TH['attempt_time'], u); dj['I'] = q(TH['bias_current'], u if sign > 0 else 1 - u)
+        dj['Pcomp'] = q(TH['P_comparator_static'], u if sign > 0 else 1 - u)
+        Ej, _, _ = smtj(dj, c); jt[name] = summarize(Ej / best)
+    res['joint_device_draws_R_E'] = jt
+    del res['t_crit_s']
     # break-even: chain power at which R_E = 1 (scale static part)
     Pcell = d['I'] * d['V'] + d['Pcomp']; Pch = 32 * Pcell + 31 * (Pcell + d['Pdac'])
     scale = (best - (Es - parts['static'])) / parts['static']
@@ -150,7 +163,7 @@ if __name__ == '__main__':
     res['breakeven_static_scale_frac_negative'] = float(np.mean(scale < 0))
     res['breakeven_P_chain_W'] = summarize(Pch * scale)
     att_tot = c['A_mf'] + c['A_mp'] + c['A_fw']
-    res['breakeven_e_per_attempt_J'] = summarize(best / att_tot)
+    res['breakeven_e_per_attempt_J_ceiling_all_other_costs_zero'] = summarize(best / att_tot)
     res['attempts_total_per_obs'] = float(att_tot)
     # secondaries
     sec = {}
@@ -182,7 +195,7 @@ if __name__ == '__main__':
     res['R_E_median_per_landscape'] = dict(min=min(pl), median=float(np.median(pl)), max=max(pl))
     med = res['R_E_primary']['median']
     feasible = res['gate']['ratio_device_independent_pooled_median'] <= 0.1
-    res['t_crit_pooled_median_s'] = summarize(3 * d['settle'] + (np.median(c['pm_all'] + c['fr_all']) + 1) * d['ta'] / (1 - d['dead']))
+    res['shortest_obs_interval_s_median_obs'] = summarize(3 * d['settle'] + (np.median(c['pm_all'] + c['fr_all']) + 1) * d['ta'] / (1 - d['dead']))
     qmn = float(min(r['qmin'] for r in C)); qmx = float(max(r['qmax'] for r in C)); cal = {}
     for name, Vs, V0, b in [('integrated_Vs0.8', 0.8, 0.4, 3.43 * 1.55 / 0.4), ('integrated_Vs1.8', 1.8, 0.9, 3.43 * 1.55 / 0.9),
                             ('discrete_Singh', 1.8, 1.55, 3.43)]:
@@ -199,6 +212,8 @@ if __name__ == '__main__':
     res['departures'] = ['ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)',
                          'A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)',
                          'FPGA p-bit whole-platform case (150-180 W uniform, scaled linearly with p-bit count) added beside the frozen per-update rule',
+                         'primary device draws independent (plan section 6 asks for joint draws; the frozen ranges give no correlation); joint draws reported as a sensitivity',
+                         'descriptive calibration check (V_IN, rails, DAC) added by ranges v6.6; the primary energy assumes the needed probabilities are realised exactly',
                          'dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound)',
                          'forward-sample initialisations charged as interconnect, not E_bias_write; N latch writes carry no settling time (both negligible)',
                          'duty-cycle and hardware-reuse cases not computed (no frozen range); reuse would lengthen the critical path and so raise the peripheral static energy',
@@ -209,4 +224,4 @@ if __name__ == '__main__':
     res['feasible'] = bool(feasible)
     res['counts'] = {k: v for k, v in c.items() if k not in ('pm_all', 'fr_all')}
     json.dump(res, open('results/phys/p4a_energy.json', 'w'), indent=1)
-    print(json.dumps({k: res[k] for k in ('R_E_primary', 'E_sMTJ', 'E_best_conv', 'best_conv_name_share', 'gate', 'reading', 'secondary_R_E', 'R_E_median_per_landscape', 'sMTJ_parts_median', 't_crit_s', 'breakeven_P_chain_W', 'breakeven_e_per_attempt_J', 'breakeven_static_scale_frac_negative', 'attempts_total_per_obs', 'calibration', 't_crit_pooled_median_s')}, indent=1))
+    print(json.dumps({k: res[k] for k in ('R_E_primary', 'E_sMTJ', 'E_best_conv', 'best_conv_name_share', 'gate', 'reading', 'secondary_R_E', 'R_E_median_per_landscape', 'sMTJ_parts_median', 'mean_chip_time_per_obs_s_used_for_energy', 'joint_device_draws_R_E', 'breakeven_P_chain_W', 'breakeven_e_per_attempt_J_ceiling_all_other_costs_zero', 'breakeven_static_scale_frac_negative', 'attempts_total_per_obs', 'calibration', 'shortest_obs_interval_s_median_obs')}, indent=1))
