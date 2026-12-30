@@ -7,3 +7,11 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 - Separate Claude: proceed after fixes — define how pulse and free run share world time, delta < tau_obs; R2 counts pulse?; add third failure label "readout".
 - ChatGPT: proceed after fixes — finite pulse relaxation is not exact conditional sampling; report its approximation error vs exact conditional kernel before interpreting T1; freeze delta on 1–6.
 - Gemini: proceed after fixes — document how kappa scales the pulse (large kappa over-concentrates); cross-check T2 kappa band with a fixed untuned readout (R1, lambda 1e-3).
+
+# Round 3 on v2.1 §9
+- ChatGPT: proceed after fixes — label A1′−A1 as filtering-performance discrepancy; also report direct kernel distance. (Done §9.7.)
+- Gemini: proceed after fixes — report pulse saturation κδ/τ_mix next to the κ band. (Done §9.7.)
+- Separate Claude: proceed after fixes — R3 anchor through pulse; N→∞ R2 is numerical. (Done §9.7.)
+
+# Result review (stage A)
+- Separate Claude: accept after fixes — no bug found (Expm vs scipy 3e-11, N→∞ agrees with N=128 Gillespie, pulse energy and timing right). But "limited by δ < τ_obs" is wrong: longer pulses hurt because the pulse targets π·lik and erases the prediction; tempering α<1 also worse (post hoc, landscapes 13–14). Next step if any: member that keeps its pre-pulse state. (Fixed in the result text.)
