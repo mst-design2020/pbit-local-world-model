@@ -1,0 +1,1 @@
+Transfer of a cue-based decision block length rule to a belief with a misspecified rate of change, in greedy route choice on a changing grid

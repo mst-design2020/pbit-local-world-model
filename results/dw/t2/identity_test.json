@@ -1,0 +1,36 @@
+{
+ "rows": [
+  {
+   "job": "bstar_r0.03_i2101.json",
+   "rho": 0.03,
+   "seed": 2101,
+   "method": "WGw1024g",
+   "unchanged": true,
+   "t2_matches_bstar": true
+  },
+  {
+   "job": "table_r0.001_i2102.json",
+   "rho": 0.001,
+   "seed": 2102,
+   "method": "WGw1024g",
+   "unchanged": true,
+   "t2_matches_table": true
+  },
+  {
+   "job": "table_r0.3_i2103.json",
+   "rho": 0.3,
+   "seed": 2103,
+   "method": "WG1024g",
+   "unchanged": true,
+   "t2_matches_table": true
+  },
+  {
+   "job": "D_A_r0.01_i2104.json",
+   "rho": 0.01,
+   "seed": 2104,
+   "method": "WGD1024g",
+   "unchanged": true
+  }
+ ],
+ "all_ok": true
+}

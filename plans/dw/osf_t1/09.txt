@@ -1,0 +1,3 @@
+1. Belief rate: true rho or rho_hat = 0.015098.
+2. Decision block length rule: D_A (frozen) or fixed b (64; also 1024 and 16 as references under rho_hat).
+3. Rate of change rho (8 values).

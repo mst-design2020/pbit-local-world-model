@@ -1,0 +1,1 @@
+N = 192 seeds (2301 to 2492), 6 arms, 8 rho (9216 runs).

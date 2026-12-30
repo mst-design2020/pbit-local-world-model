@@ -1111,6 +1111,20 @@ All results are CPU simulations (NumPy/Numba) with an implementation-independent
 
 Colab (no Google Drive needed): [https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1](https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1) (`colab/ts_colab.ipynb`, built by `colab/build_nb_ts.py`). It clones the repository, reruns two instances and checks that regret and operation counts match the saved runs exactly (under a minute), and recomputes every table of the report from the saved raw results.
 
+## Separate line: greedy route choice on a changing grid, five pre-registered studies (2026-12-27 to 12-30)
+
+**Technical report:** [report/dw/report.md](report/dw/report.md). The congestion pattern of an 8×8 grid road network follows an Ising prior and changes over time (Glauber dynamics at rate ρ per edge per day); only the chosen route is observed. A warm-started Gibbs sampler tracks the belief, and the route is chosen greedily. Each study was pre-registered on OSF before its evaluation data existed, and each analysis was run once.
+
+- **Q1** ([osf.io/4keba](https://osf.io/4keba)). 1024 Gibbs sweeps per day instead of 16 improved next-day predictive log loss by about 11% (0.894, 95% CI 0.889 to 0.899), but greedy regret was 11% higher.
+- **EX1** ([osf.io/g4q6c](https://osf.io/g4q6c)). Deciding on the mean of one random 16-sweep block of the 1024-sweep chain cut greedy regret by about 38% in a slowly changing environment (0.620, 0.544 to 0.706) and raised it in a fast-changing one (1.179). We interpret the leftover Monte Carlo error as acting as exploration; mixing in random routes did not help. A role for the correlation of the errors was not shown.
+- **EX2** ([osf.io/fw8h2](https://osf.io/fw8h2)). A rule that sets the averaging window b (the number of consecutive sweeps averaged for the decision) from the agent's route-switching history beat the best fixed b by about 4% (0.959, 0.938 to 0.982); the belief used the true ρ. The primary hypothesis was changed after seeing results on the power-analysis seeds (disclosed).
+- **T1** ([osf.io/fk82v](https://osf.io/fk82v)). With a fixed wrong ρ in the belief, the same rule had about 5% higher regret than the fixed b (1.046, 1.033 to 1.059).
+- **T2a** ([osf.io/9ehyd](https://osf.io/9ehyd)). Estimating ρ online and using it for both the belief's forgetting and a table of the best b per ρ gave about 4% lower regret than a fixed b under the same estimated belief (0.962, 0.948 to 0.977); the improvement came from faster-changing settings, with a loss in the slowest one, and is not shown to come from matching b to the true ρ.
+
+The gains from choosing the averaging window (EX2, T2a) are small. The main evaluations use one grid size and one observation model; only the Q1 prediction result was checked on 16×16. No p-bit hardware was used. **Files.** Code `code/dw/`, raw results `results/dw/`, plans, records of the AI reviews and result notes `plans/dw/` (Japanese, OSF texts in English).
+
+Colab (no Google Drive needed): [open in Colab](https://colab.research.google.com/github/mst-design2020/pbit-local-world-model/blob/main/colab/dw_colab.ipynb), `colab/dw_colab.ipynb` (built by `colab/build_nb_dw.py`). It reruns one saved run from each of EX1, EX2, T1 and T2a and checks that the regret matches exactly, reruns a reduced T2a comparison (8 seeds), and can recompute the registered analyses of EX1, EX2, T1 and T2a from the saved results (Q1 is not covered).
+
 ## Computational details
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).

@@ -1,0 +1,13 @@
+Simulation of a combinatorial semi-bandit on a changing grid; paired design (every arm on every seed and rho).
+- World and observations as in EX1: 8×8 node grid (112 edges), Ising prior with J = 1.2, observed cost = base cost × (1 + 0.5 × congestion state) + Gaussian noise with SD 1.0, T = 1000 days, Glauber dynamics at rate rho in {0.001, 0.002, 0.003, 0.01, 0.03, 0.05, 0.1, 0.3}. 0.002 and 0.05 are not on the selection grid.
+- Each day the greedy agent takes the shortest path on estimated congestion probabilities and observes only that path's edges. The posterior and chain are those of WG1024 in every arm; only the decision estimate differs: for block length b below 1024, the mean of one randomly drawn block of b consecutive sweeps of the day's chain (block drawn with RandomState([7, seed, day])); for b = 1024, the 1024-sweep mean.
+Arms:
+- bstar: fixed b = 64. table: b = best b for the known rho (selection grid), with log2 b interpolated linearly in log rho and rounded for rho off the grid: b = 4, 8, 8, 64, 512, 512, 256, 1024 for rho = 0.001, 0.002, 0.003, 0.01, 0.03, 0.05, 0.1, 0.3. G1024: b = 1024. Gw: b = 16.
+- D_A, D_B, D_C, D_D: log2 b_t = clip(m + s·z_t, 0, 10), rounded to an integer; b_t = b* on days 0-29; z_t = (cue_t − mu)/sd with mu, sd frozen from runs with b fixed at b*. Cues (observable quantities only):
+  - A: EWMA of 1{route chosen on the 1024-sweep mean, before the decision, differs from the previous day's}.
+  - B: mean days since last observation over edges not observed on the previous day.
+  - C: EWMA of the predictive negative log-likelihood of the observed noisy costs.
+  - D: short EWMA minus long EWMA (half-life min(10h, 300) days) of observed path cost / predicted path cost.
+  - Frozen settings: D_A (cue A, half-life h = 100 days, m = 5.5, s = 2.5, mu = 0.11513, sd = 0.12131); D_B (cue B, h = 10, m = 4.0, s = −1.0, mu = 384.54, sd = 214.10); D_C (cue C, h = 100, m = 4.5, s = 2.5, mu = 1.41772, sd = 0.018114); D_D (cue D, h = 100, m = 4.0, s = 2.0, mu = −0.000278, sd = 0.007773); h is not used by cue B; full-precision values in frozen.json.
+- BoB (descriptive only): EXP3 over the 11 values of b, one choice per 32-day block, reward = block mean of 1 − (observed cost of the chosen path / cost of the same path with every edge congested), clipped to [0, 1] (Cheung, Simchi-Levi & Zhu 2019 form). With 32 blocks and 11 choices it can learn little; it is not used in any test.
+No arms will be added.

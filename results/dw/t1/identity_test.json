@@ -1,0 +1,45 @@
+{
+ "all_identical": true,
+ "runs": [
+  {
+   "job": "D_A_r0.001_i2101.json",
+   "rho": 0.001,
+   "seed": 2101,
+   "method": "WGD1024g",
+   "unset": true,
+   "rho_hat_eq_rho": true
+  },
+  {
+   "job": "bstar_r0.3_i2150.json",
+   "rho": 0.3,
+   "seed": 2150,
+   "method": "WGw1024g",
+   "unset": true,
+   "rho_hat_eq_rho": true
+  },
+  {
+   "job": "G1024_r0.03_i2200.json",
+   "rho": 0.03,
+   "seed": 2200,
+   "method": "WG1024g",
+   "unset": true,
+   "rho_hat_eq_rho": true
+  },
+  {
+   "job": "Gw_r0.1_i2250.json",
+   "rho": 0.1,
+   "seed": 2250,
+   "method": "WGw1024g",
+   "unset": true,
+   "rho_hat_eq_rho": true
+  },
+  {
+   "job": "D_A_r0.05_i2292.json",
+   "rho": 0.05,
+   "seed": 2292,
+   "method": "WGD1024g",
+   "unset": true,
+   "rho_hat_eq_rho": true
+  }
+ ]
+}

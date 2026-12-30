@@ -1,0 +1,19 @@
+Background. In EX2 (osf.io/fw8h2) the rule D_A chose the decision block length b each day from an observable cue (EWMA of whether the route chosen on the 1024-sweep mean changed from the previous day): log2 b = clip(5.5 + 2.5 z, 0, 10). Against the fixed b* = 64 selected on selection seeds, G = geometric mean over 8 rho of (seed-mean D_A / seed-mean b*) = 0.959 [0.938, 0.982] (supported; not below 0.95). In EX2 the belief (prediction step of the warm-started Gibbs sampler, gamma = exp(-rho)) used the true rho, so a lookup table of b by rho was implementable and was better (0.903); D_A recovered about 41% [20, 62] of the table's gain without rho in the rule. The cue may track rho.
+
+Question. When the belief uses a wrong rate of change, does the frozen D_A still have lower regret than the frozen b* = 64?
+
+Scope stated in advance.
+- This is a transfer (robustness) test of two frozen procedures; nothing is re-tuned. Under rho_hat neither b* = 64 nor the true-rho table is guaranteed to be best; the table is not run and is not called an oracle.
+- It does not test whether D_A is the best method when rho is unknown. Methods that estimate the rate and adapt the forgetting (e.g. adaptive forgetting factors) are planned for a later registration (T2), together with worlds where rho changes over time.
+- Same compute in every arm (1024 sweeps per day); no compute or hardware claim. One problem (8x8 node grid).
+
+Change from EX2. Exactly one change: the belief's rate is set to rho_hat = 0.015098 (geometric mean of the 8 EX2 rho values, computed from the frozen settings without data) in the rho_hat arms. With the option unset the code output is bit-identical to EX2 (checked on 5 EX2 evaluation runs with the option unset and with rho_hat = rho; results/dw/t1/identity_test.json). The misspecification is in opposite directions: the belief forgets too fast for rho = 0.001 to 0.01 and too slowly for rho = 0.03 to 0.3; |log(rho/rho_hat)| is 0.41 and 0.69 at rho = 0.01 and 0.03 and 2.71 and 2.99 at the ends.
+
+Arms (all on the same seeds and worlds; common random numbers for world, noise, chain and block draws): D_A, bstar (b = 64), G1024 (b = 1024), Gw (b = 16), all with the rho_hat belief; D_A_true and bstar_true with the true-rho belief.
+
+Primary hypothesis. G_hat = geometric mean over the 8 rho of (seed-mean D_A / seed-mean bstar), both with the rho_hat belief.
+- Supported (D_A has lower regret) if the 97.5th percentile of the bootstrap distribution of G_hat is below 1.
+- Not supported (D_A has higher regret) if the 2.5th percentile is above 1.
+- Otherwise inconclusive.
+- Reported, not a test (smallest effect of interest 0.95, as in EX2): 97.5th percentile below 0.95 means a gain of 5% or more; 2.5th percentile above 0.95 means no 5% gain; an interval containing both 0.95 and 1 is read as possibly underpowered.
+There are no secondary hypothesis tests.

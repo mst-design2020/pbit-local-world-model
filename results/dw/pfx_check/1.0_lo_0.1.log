@@ -1,0 +1,7 @@
+IID_R256_L0_M0 me single 0.0220 me avg8 0.0079 tv 0.589 sec 0.0 {}
+PF_R256_L0_M0 me single 0.0322 me avg8 0.0120 tv 0.605 sec 0.1 {}
+PFX_R256_L30_M1 me single 0.0234 me avg8 0.0080 tv 0.589 sec 3.2 {'over': 0, 'ess': 0.9486850052928708, 'C': 43}
+PFX_R256_L30_M3 me single 0.0232 me avg8 0.0080 tv 0.589 sec 9.7 {'over': 0, 'ess': 0.9488296216088369, 'C': 43}
+IID_R1024_L0_M0 me single 0.0109 me avg8 0.0039 tv 0.392 sec 0.0 {}
+PF_R1024_L0_M0 me single 0.0169 me avg8 0.0061 tv 0.409 sec 0.3 {}
+PFX_R1024_L30_M1 me single 0.0114 me avg8 0.0040 tv 0.392 sec 11.7 {'over': 0, 'ess': 0.948873487462422, 'C': 43}

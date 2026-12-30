@@ -1,0 +1,32 @@
+Background. In EX1 (osf.io/g4q6c) the posterior and chain were those of a 1024-sweep warm-started Gibbs sampler (WG1024), and only the estimate used for the greedy decision changed. Using one random 16-sweep block (Gw) gave Gw/G1024 = 0.620 [0.544, 0.706] at rho = 0.003 and 1.18 at rho = 0.1. Gw and an independent control with matched error size gave similar regret, so a role for dependence between edges is not claimed. On selection seeds (stage 0 of this study), the best fixed block length b broadly rose with the rate of change rho (4, 8, 64, 512, 256, 1024 for rho = 0.001 to 0.3), and a lookup table of the best b per rho beat the best single fixed b (b* = 64) by 14% (cross-validated).
+
+Deviation from EX1's registration. EX1 stated that the next experiment would follow only if both its H1 and H2 were supported. H2 was inconclusive. This study is therefore an exploratory follow-up based only on EX1's perturbation-size result (H1, H1b). It makes no claim about the role of dependence. "Confirmatory" below refers only to the tests registered here: the evaluation analysis is prospectively specified and uses untouched evaluation seeds. However, the primary hypothesis was selected after inspection of the power-seed results, as disclosed below.
+
+Assumptions stated in advance.
+- The prior and the world's rate of change rho are known to the predictor in every arm (as in Q1 and EX1). The lookup table uses rho directly; the rules D do not, but their cues may in effect track rho.
+- The rules are fixed, hand-designed maps from a cue to b, tuned on selection seeds. We do not claim that the agent learns them.
+- Every arm runs 1024 sweeps per day; a shorter b does not reduce computation, and no saving is claimed.
+- One problem (8×8 node grid) only.
+
+Change of the primary hypothesis before any evaluation data were generated (deviation from the internal plan, stated in full).
+- The internal plan version 9 (commit 2d02eb9, approved by all reviewers) had as primary hypothesis "the rule recovers more than half of the table's gain over bstar" (r above 0.5, tested through Delta, defined below) and, as secondary H2, "the geometric mean of D_A/bstar is below 1". That plan was not registered.
+- Its power analysis on the power seeds (2049-2096) gave r = 0.506 [0.188, 0.831], right on the line, and a power of 2-4% for every N from 96 to 192. By the rule of that plan the evaluation was not run.
+- After seeing these power-seed results, including G = geometric mean of D_A/bstar = 0.924 [0.877, 0.970] and its value at each rho, we promoted the version-9 secondary H2 to primary (plan version 10). The estimator is unchanged; the decision now uses the two-sided 95% interval instead of the Holm-adjusted one-sided bound of version 9. The number of secondary tests under Holm falls from four to three because H2 became primary. The power seeds are not used for any judgement. Although H2 was specified in version 9, its promotion to primary was informed by the observed power-seed results, and this removes it from the Holm family of version 9. The primary test should therefore not be read as an entirely independent, prospectively selected confirmatory test, and its nominal 5% error rate does not cover this choice.
+- The evaluation seeds (2101 onward) have never been run. The frozen rules and settings are unchanged.
+- The version-9 primary (r and Delta, with its decision rule) is computed on the evaluation seeds by the same script and reported whatever the result.
+
+Arms. D_A, D_B, D_C, D_D (rules), table, bstar, G1024, Gw, BoB, defined under Research Design. Ratios below use seed means of per-day regret.
+
+H1 (primary). G = geometric mean over the 8 evaluation rho of (mean D_A / mean bstar).
+- Supported (D_A has lower regret than bstar) if the 97.5th percentile of the bootstrap distribution of G is below 1.
+- Not supported (D_A has higher regret) if the 2.5th percentile is above 1.
+- Otherwise inconclusive.
+- Reported but not a test: whether the 97.5th percentile is below 0.95. A reduction of at least 5% relative to bstar (5% as an ordinary percentage of 1, as elsewhere in the plan) is considered practically meaningful for interpretation. The primary superiority test, however, is against a ratio of 1, not 0.95; a reduction of 5% or more is claimed only if the 97.5th percentile is below 0.95.
+
+Secondary hypotheses (one-sided percentile-bootstrap tail probabilities, Holm-style step-down over the three at nominal familywise 0.05; details under Inference criteria):
+- H3: slow worlds (rho at most 0.003): geometric mean of D_A/Gw is below 1.05.
+- H4: fast worlds (rho at least 0.1): geometric mean of D_A/G1024 is below 1.05.
+- H5: the two rho values not on the selection grid (0.002, 0.05): geometric mean of D_A/table is below 1.05. This favours D_A only to the extent that interpolating the table is imprecise; this is stated with the result.
+The power of the secondary tests was not assessed. On the power seeds, D_A/table was 1.04 and 1.02 at the two H5 rho values, close to the margin.
+
+Reported descriptively (version-9 primary). r = sum over rho of log(mean D_A / mean bstar) divided by sum over rho of log(mean table / mean bstar). Delta = sum log(mean D_A / mean bstar) − 0.5 × sum log(mean table / mean bstar), with the version-9 rule: r above 0.5 if the 97.5th percentile of Delta is below 0, r below 0.5 if the 2.5th percentile is above 0, otherwise inconclusive, and undetermined if the 2.5th percentile of sum log(mean bstar / mean table) is at or below 0.

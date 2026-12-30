@@ -1,0 +1,1 @@
+Seed-mean ratios and geometric means over rho of seed-mean ratios. Per-seed log ratios are not used.

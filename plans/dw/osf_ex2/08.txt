@@ -1,0 +1,1 @@
+Collection starts after registration and ends when all N × 8 × 9 files are complete. No interim analysis, no optional stopping. Interrupted runs are re-run with the same seed, at most twice, and logged. The analysis is run once.

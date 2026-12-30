@@ -1,0 +1,11 @@
+- Primary: two-sided 95% percentile interval of G_hat, decision as stated under Hypotheses (identical definition and rule to EX2 H1). Percentile intervals have approximate coverage.
+- G_true (true-rho belief, D_A_true / bstar_true) is labelled with the same rule for interpretation only; it is not an additional test.
+Interpretation fixed in advance (the comparator is b* = 64 only):
+- G_hat supported, G_true supported: with this wrong belief, D_A keeps its gain over b* = 64 (this rho_hat, this problem).
+- G_hat supported, G_true inconclusive or not supported: a gain is shown under rho_hat but not under the true rho; the difference between them is not tested (the interaction interval is descriptive).
+- G_hat inconclusive, G_true supported: no gain of D_A can be shown under the wrong belief; if the interval contains both 0.95 and 1, read as possibly underpowered.
+- G_hat not supported (any G_true): under the wrong belief D_A has higher regret than b* = 64.
+- G_hat inconclusive, G_true inconclusive or not supported: T1 cannot answer its question; the exploratory difference log G_true(T1) minus log G(EX2) is reported with its interval: if it contains 0, read as "the EX2 gain is small and not resolved at this N"; if it is above 0, read as "the EX2 gain was smaller on new seeds (exploratory)".
+- If G1024 or Gw is better than b* = 64 under rho_hat (97.5th percentile of the overall G1024/bstar or Gw/bstar below 1; point estimate alone reported as reference), a supported primary is read as "D_A beats b = 64", not as beating fixed b in general.
+- If the harm of the wrong belief is large for both rules and the D_A/bstar difference disappears, read as "belief error dominates; the rules cannot be told apart".
+- Rule collapse: for D_A under rho_hat, on days t from 30 (counted from 0), per rho: shares of days at b = 1 and at b = 1024, share of days whose b differs from the previous day, share of the most frequent b (per seed, averaged over seeds). A rho is "collapsed" if the b = 1 plus b = 1024 share, or the most-frequent-b share, is at least 0.9. If 4 or more of the 8 rho are collapsed, G_hat is read as a comparison between fixed block lengths.

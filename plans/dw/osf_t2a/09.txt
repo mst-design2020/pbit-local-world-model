@@ -1,0 +1,1 @@
+Arm (6 levels, see Study design) and rho (8 levels). The estimator's kappa (8) and calibration (log rho = 1.2307839807442373 + 0.9777157856147538 log rho_hat) are fixed from stage 0 and are not manipulated.

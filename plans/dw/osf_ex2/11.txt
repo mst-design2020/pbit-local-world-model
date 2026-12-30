@@ -1,0 +1,1 @@
+Seed-mean ratios and the sums of log seed-mean ratios over rho defined above (r, Delta, geometric means). Per-seed log ratios are not used.

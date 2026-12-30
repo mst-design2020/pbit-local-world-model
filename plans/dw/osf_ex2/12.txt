@@ -1,0 +1,1 @@
+No parametric model. Paired percentile bootstrap over seeds (seeds resampled jointly across rho and arms), 20000 resamples, seed 20261231. Linear quantiles (numpy default) are used for H1 and the descriptive version-9 analysis; the secondary one-sided upper bounds use numpy's "higher" quantile method. Code: code/dw/analyze_ex2_eval.py at commit 36f746a86.
