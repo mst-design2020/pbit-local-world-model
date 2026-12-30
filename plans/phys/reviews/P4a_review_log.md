@@ -32,3 +32,8 @@ proposal outside the selection. Separate Claude: one device clock T = Lambda t /
 pulse speed not a free parameter; attempts to device action (logit(Q/Lambda) biases, 31 writes); devices per chain
 (32 cells + 31 pair units) and a pessimistic single-flip secondary; remove "forward samples dominate"; ordering.
 All taken into v4.1.
+## Round 5 (v4.1): separate Claude revise then proceed (4)
+Leftover clock block removed (one dead-time convention); attempt rule made a valid uniformization (one categorical draw
+left/right/stay at the active cell, one write sets both directional biases); per-bit schedules removed; feasibility gate
+aggregation fixed (max over members per observation, median over observations and landscapes, fraction failing; the
+ratio is device-independent except settling). Taken into v4.2.
