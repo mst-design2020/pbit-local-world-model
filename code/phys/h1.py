@@ -15,6 +15,7 @@ from numba import njit
 
 K0 = 1.0
 DT_ODE = 0.01
+NMAX = 1024
 BETA_C = 0.5 * np.log(1 + np.sqrt(2))
 
 
@@ -182,13 +183,16 @@ def _pf_propagate(P, nb, beta, nev, seedbase):
 
 def run_pf(W, N, seed, S0=None):
     """Bootstrap PF, one replicate.  Returns per-observation sensor loss, hidden loss, ESS, clip count."""
-    rng = np.random.default_rng(seed)
+    # Common random numbers across N (plan section 5), as far as a resampling filter allows: the same filter seed
+    # for every N, and nested initial particles (the first N of one draw of NMAX); later streams differ with N.
+    rng = np.random.default_rng([seed, 1])
     n, q, sens, nb, beta = W['n'], W['q'], W['sens'], W['nb'], W['beta']
     hid = hidden_sites(W)
     if S0 is None:
         S0 = all_states(n)
     pi = stationary(S0, nb, beta)
-    P = S0[rng.choice(len(pi), size=N, p=pi)].copy()
+    init = np.random.default_rng([seed, 0]).choice(len(pi), size=max(N, NMAX), p=pi)[:N]
+    P = S0[init].copy()
     tp = 0.0
     Ls, Lh, ess, clips = [], [], [], []
     for k in range(len(W['t'])):
@@ -203,7 +207,8 @@ def run_pf(W, N, seed, S0=None):
         pc = (N * Wp + 0.5) / (N + 1)                              # plan v2.1 clipping rule
         tr = W['truth'][k][hid] > 0
         pt = np.where(tr, pc, 1 - pc)
-        clips.append(int(np.sum((Wp <= 0) | (Wp >= 1))))          # hidden sites where clipping matters
+        Ph = P[:, hid] > 0
+        clips.append(int(np.sum(Ph.all(0) | (~Ph).all(0))))       # hidden sites where clipping matters
         Lh.append(float(np.mean(-np.log(pt))))
         # systematic resampling
         cs = np.cumsum(w); cs[-1] = 1.0
