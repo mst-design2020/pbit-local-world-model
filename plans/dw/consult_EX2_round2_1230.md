@@ -7,7 +7,7 @@ Round 2. Three reviewers (independent Claude, ChatGPT, Gemini) answered the EX2 
 
 ## Proposed synthesis (please check)
 1. Design of the transfer test (T1), static misspecification first:
-   - True rho in {8 values as EX2}; belief prediction for ALL arms uses one fixed preregistered rho-hat = 0.0145 (geometric mean of the rho grid, chosen without data).
+   - True rho in {8 values as EX2}; belief prediction for ALL arms uses one fixed preregistered rho-hat = 0.0151 (geometric mean of the rho grid, chosen without data).
    - Arms (all with the same rho-hat belief): D_A frozen; b*=64; D_A-restd (same rule, standardisation constants re-estimated on days 31..(31+w) of the same run, w preregistered); G1024; Gw.
    - Reference arms with the TRUE-rho belief on the same seeds: D_A and b*=64. This decomposes the effect into belief misspecification vs control rule (2x2: belief true/hat x rule D_A/b*).
    - Descriptive reference: true-rho table (oracle in this setting, not a fair competitor).
