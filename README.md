@@ -1113,7 +1113,7 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1zwwBeh
 
 ## Separate line: greedy route choice on a changing grid, five pre-registered studies (2026-12-27 to 12-30)
 
-**Technical report:** [report/dw/report.md](report/dw/report.md). The congestion pattern of an 8×8 grid road network follows an Ising prior and changes over time (Glauber dynamics at rate ρ per edge per day); only the chosen route is observed. A warm-started Gibbs sampler tracks the belief, and the route is chosen greedily. Each study was pre-registered on OSF before its evaluation data existed, and each analysis was run once.
+**Technical report:** [report/dw/report.pdf](report/dw/report.pdf) (Markdown: [report/dw/report.md](report/dw/report.md)). The congestion pattern of an 8×8 grid road network follows an Ising prior and changes over time (Glauber dynamics at rate ρ per edge per day); only the chosen route is observed. A warm-started Gibbs sampler tracks the belief, and the route is chosen greedily. Each study was pre-registered on OSF before its evaluation data existed, and each analysis was run once.
 
 - **Q1** ([osf.io/4keba](https://osf.io/4keba)). 1024 Gibbs sweeps per day instead of 16 improved next-day predictive log loss by about 11% (0.894, 95% CI 0.889 to 0.899), but greedy regret was 11% higher.
 - **EX1** ([osf.io/g4q6c](https://osf.io/g4q6c)). Deciding on the mean of one random 16-sweep block of the 1024-sweep chain cut greedy regret by about 38% in a slowly changing environment (0.620, 0.544 to 0.706) and raised it in a fast-changing one (1.179). We interpret the leftover Monte Carlo error as acting as exploration; mixing in random routes did not help. A role for the correlation of the errors was not shown.
