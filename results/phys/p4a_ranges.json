@@ -1,6 +1,6 @@
 {
- "_note": "P4a numeric ranges v6 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
- "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static (static) ; P_edge = P_cell + P_DAC_static (static). Reads are charged separately and only once: per attempt of each chain (one active cell per chain), the two pair units adjacent to that cell are read (2 x E_read per chain per attempt); no other device is read. Bias writes are dynamic and separate (no double counting).",
+ "_note": "P4a numeric ranges v6.2 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
+ "P_cell_rule": "thermal sMTJ (primary): P_cell = bias_current x V_supply + P_comparator_static (static, continuous); P_edge = P_cell + P_DAC_static. Reads: per attempt of each chain (one active cell per chain), the two pair units adjacent to that cell are read, 2 x E_read per chain per attempt. Bias writes are dynamic and separate (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
   "high": 1e-08,
@@ -54,25 +54,18 @@
     "source": "Singh et al. PDF p.7 used a 1 GHz input to mimic a 1 ns sMTJ in simulation; not a demonstrated circuit."
    },
    "bias_current": {
-    "low": 1e-05,
+    "low": 1e-06,
     "high": 1e-05,
-    "unit": "A",
-    "label": "measured (used only in the secondary constant-current readout)",
-    "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.2: small 10 uA constant current through the junction."
-   },
-   "junction_resistance": {
-    "low": 1000.0,
-    "high": 10000.0,
-    "unit": "ohm",
-    "label": "assumed",
-    "source": "Typical MTJ resistance range; not given in the cited text. Bias power = I^2 R = 0.1-1 uW."
+    "unit": "A (continuous, series NMOS-MTJ bias path)",
+    "label": "assumed (high end anchored at the 10 uA measurement current, Vodenicarevic et al. PDF p.2)",
+    "source": "The primary p-bit circuit sets probabilities through V_IN on an NMOS in series with the MTJ (Singh et al. 2024 PDF p.2, Fig. 1), so current flows continuously."
    },
    "E_read": {
     "low": 2e-15,
     "high": 2.5e-15,
     "unit": "J per junction read",
     "label": "projected",
-    "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.5: ~2 fJ per read; XOR8 20 fJ per output bit = 8 reads -> 2.5 fJ per read. Whitening is not used (samples taken at the fluctuation time); the XOR cost appears only as a stress case."
+    "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.5: ~2 fJ per read (simulated PCSA); XOR8 20 fJ per output bit = 8 reads -> 2.5 fJ per read as an allocated cost. Not combined with any XOR charge; whitening appears only as the XOR4 secondary in correlation_note."
    },
    "P_comparator_static": {
     "low": 1e-07,
@@ -96,11 +89,17 @@
     "source": "Vodenicarevic et al. PDF p.3."
    },
    "readout": {
-    "primary_PCSA": "Precharge sense amplifier readout: E_read = 2-2.5 fJ per read (Vodenicarevic et al. PDF p.5, simulated 28 nm PCSA), no continuous read current.",
-    "secondary_constant_current": "Constant-current readout: 10 uA (Vodenicarevic et al. PDF p.2, a measurement current chosen not to disturb the magnet) through junction_resistance, continuous for the chain-role time; replaces E_read. Secondary, can only lower the verdict."
+    "primary": "Continuous bias path (bias_current x V_supply) plus PCSA sampling of the output node at E_read per read. There is no separate constant-current readout case (the bias path is already continuous)."
    },
    "bias_mechanism": "Probabilities are set by the p-bit circuit's input voltage V_IN (Singh et al. 2024 PDF p.2, Fig. 1h: time-averaged output follows a tanh of V_IN). qL and qR' are applied as two V_IN values per pair unit from its DAC; costs: E_bias_write per write, settling_per_bias_write, and P_DAC_static (all already in this file).",
-   "correlation_note": "Raw reads taken once per fluctuation time still have consecutive-bit correlation up to ~25% (Vodenicarevic et al. PDF p.4-5), while P1d assumed independent draws; the primary (raw reads, 2-2.5 fJ each) is therefore optimistic. Secondary: XOR4 whitening, 9.8 fJ per output bit including the XOR (PDF p.5) and 4 junctions per bit (device count x4); can only lower the verdict. The 2.5 fJ per read is an allocated cost from XOR8 and is never combined with an XOR charge."
+   "correlation_note": "Vodenicarevic et al. (PDF p.4-5) report ~25% consecutive-bit correlation when sampling at about 3x the fluctuation frequency; sampling once per fluctuation time gives less, but not zero, correlation, while P1d assumed independent draws; the primary (raw reads, 2-2.5 fJ each) is therefore optimistic. Secondary: XOR4 whitening, 9.8 fJ per output bit including the XOR (PDF p.5) and 4 junctions per bit (device count x4); can only lower the verdict. The 2.5 fJ per read is an allocated cost from XOR8 and is never combined with an XOR charge.",
+   "V_supply": {
+    "low": 0.8,
+    "high": 1.8,
+    "unit": "V",
+    "label": "assumed (anchored: V0 = 1.55 V in Singh et al. PDF p.2 fit)",
+    "source": "Bias-path supply voltage."
+   }
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
    "E_per_attempt": {
