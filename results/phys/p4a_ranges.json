@@ -1,5 +1,5 @@
 {
- "_note": "P4a numeric ranges v6.2 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
+ "_note": "P4a numeric ranges v6.4 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
  "P_cell_rule": "thermal sMTJ (primary): P_cell = bias_current x V_supply + P_comparator_static (static, continuous); P_edge = P_cell + P_DAC_static. Reads: per attempt of each chain (one active cell per chain), the two pair units adjacent to that cell are read, 2 x E_read per chain per attempt. Bias writes are dynamic and separate (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
@@ -44,13 +44,13 @@
     "high": 3e-06,
     "unit": "s",
     "label": "inferred/projected",
-    "source": "Inferred from the qualitative statement that the fastest sMTJ p-bit circuits fluctuate on microsecond scales (Singh et al. 2024, arXiv:2304.05949, PDF p.24, citing their Ref. 74; no number given). The experimentally characterised 2017 junction was far slower (1.66 kHz, tau1+tau0 ~ 604 us; Vodenicarevic et al. arXiv:1706.05262 PDF p.3) and enters only as a secondary (can only lower the verdict)."
+    "source": "Inferred from the qualitative statement that the fastest sMTJ p-bit circuits fluctuate on microsecond scales (Singh et al. 2024, arXiv:2304.05949, PDF p.24, citing their Ref. 74; no number given). The experimentally characterised 2017 junction was far slower (1.66 kHz, tau1+tau0 ~ 604 us; Vodenicarevic et al. arXiv:1706.05262 PDF p.3) and enters only as a secondary (can only make the verdict less favourable to the p-bit side)."
    },
    "attempt_time_speculative_1ns": {
     "low": 1e-09,
     "high": 1e-09,
     "unit": "s",
-    "label": "speculative (secondary, can only lower the verdict)",
+    "label": "speculative (secondary, can only make the verdict less favourable to the p-bit side)",
     "source": "Singh et al. PDF p.7 used a 1 GHz input to mimic a 1 ns sMTJ in simulation; not a demonstrated circuit."
    },
    "bias_current": {
@@ -92,7 +92,7 @@
     "primary": "Continuous bias path (bias_current x V_supply) plus PCSA sampling of the output node at E_read per read. There is no separate constant-current readout case (the bias path is already continuous)."
    },
    "bias_mechanism": "Probabilities are set by the p-bit circuit's input voltage V_IN (Singh et al. 2024 PDF p.2, Fig. 1h: time-averaged output follows a tanh of V_IN). qL and qR' are applied as two V_IN values per pair unit from its DAC; costs: E_bias_write per write, settling_per_bias_write, and P_DAC_static (all already in this file).",
-   "correlation_note": "Vodenicarevic et al. (PDF p.4-5) report ~25% consecutive-bit correlation when sampling at about 3x the fluctuation frequency; sampling once per fluctuation time gives less, but not zero, correlation, while P1d assumed independent draws; the primary (raw reads, 2-2.5 fJ each) is therefore optimistic. Secondary: XOR4 whitening, 9.8 fJ per output bit including the XOR (PDF p.5) and 4 junctions per bit (device count x4); can only lower the verdict. The 2.5 fJ per read is an allocated cost from XOR8 and is never combined with an XOR charge.",
+   "correlation_note": "Vodenicarevic et al. (PDF p.4-5) report ~25% consecutive-bit correlation when sampling at about 3x the fluctuation frequency; sampling once per fluctuation time gives less, but not zero, correlation, while P1d assumed independent draws; the primary (raw reads, 2-2.5 fJ each) is therefore optimistic. Secondary: XOR4 whitening, 9.8 fJ per output bit including the XOR (PDF p.5) and 4 junctions per bit (device count x4); can only make the verdict less favourable to the p-bit side. The 2.5 fJ per read is an allocated cost from XOR8 and is never combined with an XOR charge.",
    "V_supply": {
     "low": 0.8,
     "high": 1.8,
@@ -111,7 +111,7 @@
     "check": "The counting script reports the smallest and largest q needed (pulse rates span up to ~e^15 relative to the base rate) and the V_IN range they imply; any q that cannot be represented within the DAC range/resolution (q below 2^-bits after the tanh mapping) is counted as a feasibility failure for that observation, aggregated as in plan section 8. Settling per bias write already covers one DAC step."
    }
   },
-  "actuated_sMTJ (secondary, can only lower the verdict)": {
+  "actuated_sMTJ (secondary, can only make the verdict less favourable to the p-bit side)": {
    "E_per_attempt": {
     "low": 1.6e-12,
     "high": 1.6e-12,
@@ -201,7 +201,7 @@
     "label": "assumed: a design with ~10^3-10^4 gates of datapath plus SRAM, smaller than the p-bit partition"
    }
   },
-  "primary_rule": "Primary (as the frozen plan section 2 states): the digital ASIC filter uses the SAME peripheral/static ranges as the sMTJ chip, drawn once and shared (paired). Secondary: architecture-specific ASIC_filter ranges (smaller overhead for a single small core), which can only lower the verdict."
+  "primary_rule": "Primary (as the frozen plan section 2 states): the digital ASIC filter uses the SAME peripheral/static ranges as the sMTJ chip, drawn once and shared (paired). Secondary: architecture-specific ASIC_filter ranges (smaller overhead for a single small core), which can only make the verdict less favourable to the p-bit side."
  },
  "interconnect_E_per_bit": {
   "low": 5e-15,
@@ -219,7 +219,8 @@
   "high": 0.1,
   "unit": "fraction of P_cell while gated",
   "label": "assumed",
-  "source": "Gated sMTJ bias and driver leakage."
+  "source": "Gated sMTJ bias and driver leakage.",
+  "applies_to": "the whole static per-device power of a gated forward-sample chain: bias_current x V_supply + P_comparator_static (+ P_DAC_static for pair units)"
  },
  "counters_normalisation_smoothing": "Charged with ASIC_op_energy_7nm and ASIC_mem_access_7nm per operation (N*m increments, 32 divides, 32 smoothing MACs).",
  "FPGA_pbit": {
