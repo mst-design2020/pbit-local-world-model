@@ -43,8 +43,8 @@
     "low": 3e-07,
     "high": 3e-06,
     "unit": "s",
-    "label": "reported (secondary citation)",
-    "source": "Singh et al. 2024 (arXiv:2304.05949) PDF p.24 reports that the fastest sMTJ p-bit circuits fluctuate on microsecond scales (citing their Ref. 74; no number in the text). Range 0.3-3 us."
+    "label": "inferred/projected",
+    "source": "Inferred from the qualitative statement that the fastest sMTJ p-bit circuits fluctuate on microsecond scales (Singh et al. 2024, arXiv:2304.05949, PDF p.24, citing their Ref. 74; no number given). The experimentally characterised 2017 junction was far slower (1.66 kHz, tau1+tau0 ~ 604 us; Vodenicarevic et al. arXiv:1706.05262 PDF p.3) and enters only as a secondary (can only lower the verdict)."
    },
    "attempt_time_speculative_1ns": {
     "low": 1e-09,
@@ -57,7 +57,7 @@
     "low": 1e-05,
     "high": 1e-05,
     "unit": "A",
-    "label": "measured",
+    "label": "measured (used only in the secondary constant-current readout)",
     "source": "Vodenicarevic et al. 2017 (arXiv:1706.05262) PDF p.2: small 10 uA constant current through the junction."
    },
    "junction_resistance": {
@@ -88,21 +88,27 @@
     "label": "assumed",
     "source": "Sampled readout of a free-running device."
    },
-   "E_read_stress_whitened": {
-    "low": 2e-14,
-    "high": 2e-14,
-    "unit": "J per output bit",
-    "label": "stress case (secondary)",
-    "source": "Same page: XOR8 20 fJ per bit."
-   }
+   "attempt_time_2017_device": {
+    "low": 0.000604,
+    "high": 0.000604,
+    "unit": "s",
+    "label": "measured (secondary)",
+    "source": "Vodenicarevic et al. PDF p.3."
+   },
+   "readout": {
+    "primary_PCSA": "Precharge sense amplifier readout: E_read = 2-2.5 fJ per read (Vodenicarevic et al. PDF p.5, simulated 28 nm PCSA), no continuous read current.",
+    "secondary_constant_current": "Constant-current readout: 10 uA (Vodenicarevic et al. PDF p.2, a measurement current chosen not to disturb the magnet) through junction_resistance, continuous for the chain-role time; replaces E_read. Secondary, can only lower the verdict."
+   },
+   "bias_mechanism": "Probabilities are set by the p-bit circuit's input voltage V_IN (Singh et al. 2024 PDF p.2, Fig. 1h: time-averaged output follows a tanh of V_IN). qL and qR' are applied as two V_IN values per pair unit from its DAC; costs: E_bias_write per write, settling_per_bias_write, and P_DAC_static (all already in this file).",
+   "correlation_note": "Raw reads taken once per fluctuation time still have consecutive-bit correlation up to ~25% (Vodenicarevic et al. PDF p.4-5), while P1d assumed independent draws; the primary (raw reads, 2-2.5 fJ each) is therefore optimistic. Secondary: XOR4 whitening, 9.8 fJ per output bit including the XOR (PDF p.5) and 4 junctions per bit (device count x4); can only lower the verdict. The 2.5 fJ per read is an allocated cost from XOR8 and is never combined with an XOR charge."
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
    "E_per_attempt": {
-    "low": 8e-13,
+    "low": 1.6e-12,
     "high": 1.6e-12,
     "unit": "J",
-    "label": "measured (low) / assumed upper (high)",
-    "source": "Sidi El Valli & Kent 2025 (arXiv:2509.13458) PDF p.5: ~0.8 pJ per switching event. A 9.6 ns cycle has two stochastic pulses (PDF p.3), so 0.8-1.6 pJ per attempt; read energy not included in the cited figure."
+    "label": "measured per event x 2 pulses",
+    "source": "Sidi El Valli & Kent 2025 PDF p.5: ~0.8 pJ per switching event; the 9.6 ns cycle has two stochastic pulses (PDF p.3) -> 1.6 pJ per attempt."
    },
    "attempt_time": {
     "low": 9.6e-09,
@@ -120,9 +126,10 @@
    },
    "E_read": {
     "low": 2e-15,
-    "high": 2.5e-15,
-    "unit": "J per read",
-    "label": "projected (borrowed from thermal sMTJ readout, Vodenicarevic et al. PDF p.5)"
+    "high": 8e-13,
+    "unit": "J per 4.6 ns read pulse",
+    "label": "assumed",
+    "source": "Energy of the 4.6 ns read pulse is not reported; assumed between PCSA (2 fJ) and one switching-pulse energy (0.8 pJ)."
    },
    "P_static_per_device": {
     "low": 1e-07,
@@ -183,7 +190,7 @@
     "label": "assumed: a design with ~10^3-10^4 gates of datapath plus SRAM, smaller than the p-bit partition"
    }
   },
-  "paired_scenario": "Secondary: both sides use the sMTJ_chip ranges in one shared draw."
+  "primary_rule": "Primary (as the frozen plan section 2 states): the digital ASIC filter uses the SAME peripheral/static ranges as the sMTJ chip, drawn once and shared (paired). Secondary: architecture-specific ASIC_filter ranges (smaller overhead for a single small core), which can only lower the verdict."
  },
  "interconnect_E_per_bit": {
   "low": 5e-15,

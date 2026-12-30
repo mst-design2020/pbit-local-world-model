@@ -56,3 +56,5 @@ R2 (separate Claude, v2): thermal fluctuation time ~us for demonstrated circuits
 R3 (ChatGPT, v3): 2 fJ is read energy, model bias/driver power separately; 1 ns speculative only; itemise pair-unit power, add break-even P_edge*; architecture-specific ASIC overhead (paired as secondary); actuated cycle has two pulses; UCIe only a stress case; record plan commit.
 R3 (Gemini, v3): constants in the file; conventional FPGA energy rule; point draws flagged; overhead scope; Horowitz not a source.
 -> v4. Deviation: plan section 3 names Horowitz 2014; it is not used for numbers.
+R4 (separate Claude, v4): reads once; simultaneous two-unit read; E_read per junction; actuated dead time; label. -> v5, v5.1 (actuated rule).
+R4 (ChatGPT, v5): two coherent readout scenarios (PCSA primary, constant current secondary); attempt time inferred, 2017 device as secondary; bias mechanism via V_IN; correlation/whitening (primary optimistic, XOR4 secondary); actuated 1.6 pJ primary, read pulse energy assumed; ASIC boundary as in the frozen plan (shared primary, architecture-specific secondary). -> v6.
