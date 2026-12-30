@@ -73,7 +73,7 @@ def smooth(q, lam):
     return (1 - lam) * q + lam / len(q)
 
 
-def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
+def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False, kappa_pulse=None, ktv=None):
     """Chip-like ensemble. If inf, return the exact N->inf population (R1=R3=population, R2 window)."""
     M = W.M; h = 1.0 / M
     Ef = beta * W.F
@@ -128,8 +128,15 @@ def run_A1p(W, S, N, kappa, beta, delta, Wwin, lams, seed, inf=False):
         # start pulse
         lik = W.coarse_lik(S['y'][k], S['sigma'])
         Ey = Ef - np.log(lik + 1e-300)
-        Qy = kappa * gen_from_energy(Ey, h)
-        pulse = (Qy, Expm(Qy, Ey), t_obs + delta)
+        kp = kappa if kappa_pulse is None else kappa_pulse
+        Qy = kp * gen_from_energy(Ey, h); Ey_exp = Expm(Qy, Ey)
+        pulse = (Qy, Ey_exp, t_obs + delta)
+        if ktv is not None and inf:
+            # direct kernel error (plan 9.7): finite pulse vs exact local conditional at the same length
+            A = Ey_exp.mat(delta)
+            Bk = (Expm(kp * gen_from_energy(Ef, h), Ef).mat(delta)) * lik[None, :]
+            Bk = Bk / Bk.sum(1, keepdims=True)
+            ktv.append(float(q['R1'] @ (0.5 * np.abs(A - Bk).sum(1))))
         if not inf:
             anchor = x.copy(); anchor_t = t_obs
         t_prev = t_obs
