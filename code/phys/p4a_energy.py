@@ -171,7 +171,8 @@ if __name__ == '__main__':
     # p-bits at 50 MHz; scaled to this design's 1,088 x 63 p-bits; one attempt per clock, chains in parallel.
     Pplat = rng.uniform(150, 180, ND) * (1088 * 63) / 50653
     t_fp = (c['pulse_max_per_chain'] + c['free_per_chain'] + 1) / 50e6
-    sec['FPGA_pbit_whole_platform'] = summarize(Pplat * t_fp / best)
+    sec['FPGA_pbit_whole_platform_departure'] = summarize(Pplat * t_fp / best)
+    sec['FPGA_pbit'] = summarize(att * 2 * d['e_fpga_pbit'] / best)   # frozen rule: E_per_update x 2 updates per attempt
     res['secondary_R_E'] = sec
     # per-landscape spread of the primary median
     pl = []
@@ -182,12 +183,25 @@ if __name__ == '__main__':
     med = res['R_E_primary']['median']
     feasible = res['gate']['ratio_device_independent_pooled_median'] <= 0.1
     res['t_crit_pooled_median_s'] = summarize(3 * d['settle'] + (np.median(c['pm_all'] + c['fr_all']) + 1) * d['ta'] / (1 - d['dead']))
-    res['calibration'] = dict(qmin=float(min(r['qmin'] for r in C)), qmax=float(max(r['qmax'] for r in C)),
-                              note='q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only')
+    qmn = float(min(r['qmin'] for r in C)); qmx = float(max(r['qmax'] for r in C)); cal = {}
+    for name, Vs, V0, b in [('integrated_Vs0.8', 0.8, 0.4, 3.43 * 1.55 / 0.4), ('integrated_Vs1.8', 1.8, 0.9, 3.43 * 1.55 / 0.9),
+                            ('discrete_Singh', 1.8, 1.55, 3.43)]:
+        vin = lambda q: V0 + np.arctanh(np.clip(2 * q - 1, -1 + 1e-16, 1 - 1e-16)) / b
+        qr = lambda v: (np.tanh(b * (v - V0)) + 1) / 2
+        ent = dict(V_IN_at_qmin=float(vin(qmn)), V_IN_at_qmax=float(vin(qmx)),
+                   q_reachable_at_rails=[float(qr(0.0)), float(qr(Vs))])
+        for bits in (8, 12):
+            st = Vs / 2 ** bits   # smallest nonzero q step near the lower rail, relative error at qmin
+            ent['q_after_one_step_from_lower_rail_%dbit' % bits] = float(qr(st))
+        ent['qmin_within_rails'] = bool(0 <= vin(qmn) <= Vs); cal[name] = ent
+    res['calibration'] = dict(qmin=qmn, qmax=qmx, cases=cal,
+                              note='q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only, not a gate')
     res['departures'] = ['ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)',
                          'A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)',
-                         'FPGA p-bit platform power scaled linearly with p-bit count',
-                         'duty-cycle and hardware-reuse cases not computed (no frozen range); reuse changes time, not energy, in this model',
+                         'FPGA p-bit whole-platform case (150-180 W uniform, scaled linearly with p-bit count) added beside the frozen per-update rule',
+                         'dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound)',
+                         'forward-sample initialisations charged as interconnect, not E_bias_write; N latch writes carry no settling time (both negligible)',
+                         'duty-cycle and hardware-reuse cases not computed (no frozen range); reuse would lengthen the critical path and so raise the peripheral static energy',
                          'counting code had Lambda = smallest exit rate in the first run (bug found in review); corrected and rerun once']
     res['reading'] = ('R_E median > 10: no hardware case in this world; change the world, not P2' if med > 10 else
                       '1 <= R_E <= 10: change the world, not P2' if med >= 1 else

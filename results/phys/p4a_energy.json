@@ -160,10 +160,15 @@
    "p05": 45.9204595512694,
    "p95": 2133.7878131457687
   },
-  "FPGA_pbit_whole_platform": {
+  "FPGA_pbit_whole_platform_departure": {
    "median": 4370705.610557258,
    "p05": 608577.5683468083,
    "p95": 31194659.9814522
+  },
+  "FPGA_pbit": {
+   "median": 7881.4401584813095,
+   "p05": 1099.2926138643256,
+   "p95": 55854.840141955974
   }
  },
  "R_E_median_per_landscape": {
@@ -179,13 +184,50 @@
  "calibration": {
   "qmin": 9.357620106322469e-14,
   "qmax": 1.0,
-  "note": "q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only"
+  "cases": {
+   "integrated_Vs0.8": {
+    "V_IN_at_qmin": -0.7285557645697415,
+    "V_IN_at_qmax": 1.8080672529008575,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.9999758933809768
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.619463648467768e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.423210047519664e-05,
+    "qmin_within_rails": false
+   },
+   "integrated_Vs1.8": {
+    "V_IN_at_qmin": -1.6392504702819184,
+    "V_IN_at_qmax": 4.06815131902693,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.9999758933809768
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.619463648467768e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.423210047519664e-05,
+    "qmin_within_rails": false
+   },
+   "discrete_Singh": {
+    "V_IN_at_qmin": -2.8231535877077487,
+    "V_IN_at_qmax": 7.006260604990823,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.8474836831387063
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.529785563898379e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.4179399896684384e-05,
+    "qmin_within_rails": false
+   }
+  },
+  "note": "q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only, not a gate"
  },
  "departures": [
   "ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)",
   "A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)",
-  "FPGA p-bit platform power scaled linearly with p-bit count",
-  "duty-cycle and hardware-reuse cases not computed (no frozen range); reuse changes time, not energy, in this model",
+  "FPGA p-bit whole-platform case (150-180 W uniform, scaled linearly with p-bit count) added beside the frozen per-update rule",
+  "dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound)",
+  "forward-sample initialisations charged as interconnect, not E_bias_write; N latch writes carry no settling time (both negligible)",
+  "duty-cycle and hardware-reuse cases not computed (no frozen range); reuse would lengthen the critical path and so raise the peripheral static energy",
   "counting code had Lambda = smallest exit rate in the first run (bug found in review); corrected and rerun once"
  ],
  "reading": "R_E median > 10: no hardware case in this world; change the world, not P2",
