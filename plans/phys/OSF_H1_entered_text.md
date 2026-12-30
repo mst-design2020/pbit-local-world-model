@@ -1,11 +1,11 @@
-# H1 OSF registration — draft text (fill m_obs = 4, q = 0.05, r_obs = 0.5 (development medians: exact sensor gain 0.665 nats = 0.32 of the prior loss; mean-field Delta/G sensors 0.32, hidden 0.29; block Delta/G sensors 0.14, hidden 0.10), 12 of 18 combinations informative; in 8 of 18 both cheap filters have sensor Delta/G > 0.1 (all at r_obs = 0.5 or with q = 0.2); 4 eligible; full table in results/phys/h1_dev_select.json, 8af737e34f9f801291440ae00464eeb482a252b0 after the development grid)
+<!-- working file: everything below this line is entered -->
 
 Title: Does a partially observed, time-changing Ising field need a particle filter? Accuracy gate for a bootstrap
-particle filter with asynchronous Glauber proposals against exact and block (Boyen-Koller) filters
+particle filter with asynchronous Glauber proposals against exact, mean-field and block (Boyen-Koller) filters
 
 Description: First registration in a line on probabilistic-bit (p-bit) hardware for sequential inference. An earlier
 cost estimate (not registered; commit-frozen in the repository) found that a weightless physical correction of
-free-running p-bit chains cannot be built or compete on a small world. The design carried forward is hybrid: p-bit
+free-running p-bit chains could not be set with the assumed bias circuit and did not compete on a small world. The design carried forward is hybrid: p-bit
 chains run the world's transition between observations as particle proposals; a digital unit weights and resamples.
 This study is software only and asks whether the problem needs a sampling filter at all: on an L = 4 periodic Ising
 field with continuous-time Glauber dynamics at beta = ln(1 + sqrt 2)/2 (nominal), observed at m_obs sensors through
@@ -18,6 +18,7 @@ github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-w
 Hypotheses / questions (no direction claimed): Q1 (primary decision): on the primary combination, the PF passes at
 some N <= 256 and both cheap filters fail. Readings fixed in advance: (a) PF passes and both cheap filters fail ->
 a cost study follows; (b) a cheap filter passes -> too easy at this size (stop); (c) no N <= 256 passes -> stop.
+(b) is checked first, then (a), otherwise (c).
 
 Design: simulation. World seeds 101-124 (24), 4 filter replicates per seed, N in {16, 32, 64, 128, 256, 512, 1024}.
 Run length 2,000 time units (1/k0). Primary combination selected on development seeds 1-6 by the written rule
