@@ -22,3 +22,6 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 - Separate Claude (on v1): proceed after fixes — C1 cannot be built, make C2 the test; sweep pulse rate; κ on pulse; latch cost; prior work (sequential MCMC, FPF, nudging). No code bugs (C1 at L=30τ_obs equals A1 to 1e-12). → v1.1.
 - ChatGPT: do not proceed — latch kept without Z(x̄) reweighting, so C1 at L→∞ is A1, not Bayes. → v1.2 §10.1 (by design; bias measured, labelled).
 - Gemini: proceed after fixes — report cut-pulse fraction in the s sweep; note τ-dependent coupling as unmodelled control cost; prior work (IF2, SMC samplers, AIS, Landauer). → v1.2 §10.2–10.3.
+# P1c v1.2, round 2
+- ChatGPT: proceed after fixes — measure missing-weight bias on 37–60 (not carry P1b's 0.022); distinguish asymptotic bias from finite-pulse error. → §10.5.
+- Gemini: proceed after fixes — report C1 at L→∞ separately from finite-L error. → §10.5 (A1 N→∞ = C1 at L→∞).
