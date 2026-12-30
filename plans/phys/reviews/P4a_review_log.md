@@ -7,3 +7,12 @@ R3 readout and other landscapes: re-run on 61-84 with a histogram readout; (7) e
 realisation (eigenbasis); (8) symmetric stop rules, Monte Carlo combination, default for the middle band, fix encoding
 and u in advance; (9) define chip time; (10) literature fixes (2503.10302 misattributed); (11) narrow the claim.
 All taken into v2.
+## Round 2 (v2, ChatGPT and Gemini, 2026-12-31): both revise then proceed
+ChatGPT: comparator selection rule; sMTJ power with drivers/duty cycle/variation; define chip time; FPGA whole-device
+power, not per bit; Horowitz is op-level, add system range; probe fan-out/routing overhead; accuracy rule (median vs
+landscape fraction); literature interpretation (throughput is not energy; Singh is transistor-level); correlated MC
+draws, label measured/projected/assumed; feasibility gate; conditional conclusion language.
+Gemini: split chip time by chain role (forward samples have no pulse); synapse/coupling cost for one-hot; feasibility
+gate on the favourable branch; verify ranges with page citations; A2 as the iso-accuracy denominator if cheaper; note
+the P1d narrow pass.
+All taken into v3.
