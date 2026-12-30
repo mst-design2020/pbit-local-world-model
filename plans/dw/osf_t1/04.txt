@@ -1,0 +1,1 @@
+No assignment of subjects. Worlds, base costs, noise, chain draws and block draws come from fixed seeds and do not depend on the arm or the belief, so arms are compared on identical worlds (common random numbers); the chains diverge once the beliefs differ.

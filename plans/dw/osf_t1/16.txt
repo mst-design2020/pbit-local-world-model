@@ -1,0 +1,1 @@
+No seed is dropped. Missing files stop the analysis; failed runs are re-run, and a seed that cannot be completed after 3 re-runs is replaced from 2493 upward (explicit, recorded list).

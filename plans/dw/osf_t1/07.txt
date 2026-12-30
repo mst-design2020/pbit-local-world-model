@@ -1,0 +1,1 @@
+N is set by precision, not by a power calculation, because the effect under the misspecified belief is unknown. In EX2 (same design, N = 192) the half-width of the 95% interval of G was about 2.2% on the log scale. N = 192 is the same cap as in EX2. If the interval contains both 0.95 and 1, the result is reported as possibly underpowered.

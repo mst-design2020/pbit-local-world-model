@@ -1,0 +1,5 @@
+Simulation of a combinatorial semi-bandit on a changing grid; paired 2x2 design plus two reference arms (every arm on every seed and rho).
+- World, observations, T = 1000 days and the 8 rho values (0.001, 0.002, 0.003, 0.01, 0.03, 0.05, 0.1, 0.3) as in EX2: 8x8 node grid (112 edges), Ising prior J = 1.2, Glauber dynamics at rate rho, greedy shortest path on estimated congestion probabilities, only the chosen path's edges observed.
+- The chain is that of WG1024 (1024 sweeps per day) in every arm; the belief's prediction step uses gamma = exp(-rho_hat) in the rho_hat arms and exp(-rho) in the true-rho arms. The decision estimate is the mean of one random block of b consecutive sweeps (b below 1024) or the 1024-sweep mean (b = 1024).
+- D_A frozen as in EX2 (cue A, half-life 100 days, m = 5.5, s = 2.5, mu = 0.11513, sd = 0.12131, b = b* on days 0-29); full values in frozen.json.
+- Arms: D_A, bstar (b = 64), G1024 (b = 1024), Gw (b = 16) with the rho_hat belief; D_A_true and bstar_true with the true-rho belief. No arms will be added.
