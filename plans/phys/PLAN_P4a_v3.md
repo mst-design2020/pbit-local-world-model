@@ -59,7 +59,7 @@ the sequential count is the primary (fixed now), the parallel one is reported as
 
 ## 5. Items counted on both sides
 p-bit side, per observation:
-- free running and pulse of N members (T_chip above);
+- free running and pulse of N members (T_free + T_pulse above);
 - forward samples: N*m chains each running one whole gap from the latch (J_fwd ~ J_free); these dominate
   (about 1024 x 21 vs 64 x (21 + J_pulse) accepted moves) — stated up front;
 - fan-out: N*m initialisations from latches (writes), N latch writes;
