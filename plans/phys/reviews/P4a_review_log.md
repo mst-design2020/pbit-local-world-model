@@ -72,3 +72,9 @@ Blocking: Lambda was computed as -diag(Q).max() (the smallest exit rate) in p4a_
 settling, critical-path steps, actuated t_crit, FPGA whole-platform, departures to label, break-even outputs,
 M-scaling, calibration check. All fixed in 83b74d5c6; counts and energy rerun once. The first run is kept in history
 (503c5c24f) and stated in the result's revision note. Reading unchanged (stronger): R_E 89 -> 4.7e4, gate 5.4 -> 11.9.
+
+## Result review 2 (separate Claude) on fcb98ef1a — accept after fixes
+Fixes applied: forward-sample check wording; FPGA secondary by the frozen per-update rule (7.9e3) with the
+whole-platform case as a labelled departure; calibration check (V_IN outside the rails for the smallest q);
+shortest interval by median; 2017 interval; tail wording; reuse wording; exact-filter op count; three small
+departures. Reading unchanged.

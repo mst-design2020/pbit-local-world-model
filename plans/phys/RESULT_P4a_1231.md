@@ -8,19 +8,25 @@ separate Claude reviewer before acceptance). The counting and energy scripts wer
 A2b sizing (which does not use Lambda) is unchanged. All numbers below are from the corrected run.
 
 ## Counts (landscapes 61-84, primary regime, per observation)
-- The repeated P1d run reproduces the stored R6m16 loss bit for bit on all 24 landscapes. The free and
-  forward-sample generators' Lambda equals the free generator's on every segment (checked in code).
+- The repeated P1d run reproduces the stored R6m16 loss bit for bit on all 24 landscapes. On every members' free segment the recorded Lambda
+  equals the free generator's (checked in code); forward samples use the same free generator by construction
+  (not checked per segment).
 - Uniformization attempts, mean per observation: members' free run 1.8k, members' pulses 6.6 million,
   forward samples 28.9k. The pulses dominate.
 - The pulse attempts are heavy-tailed: the slowest member's pulse needs a median of 198 attempts, 552 at the
-  90th percentile, 4.0e4 at the 99th, and up to 1.7e8 (mean 1.1e5). The cause is the clipped pair energy
-  (ECLIP = 30): when the observation falls far from a member's latch, the largest pulse rate approaches e^15 times
-  the base rate, and uniformization must resolve it.
+  90th percentile, 4.0e4 at the 99th, and up to 1.7e8 (mean 1.1e5). The steep likelihood term makes
+  neighbouring pair energies differ by up to the cap ECLIP = 30, so when the observation falls far from a member's
+  latch the largest pulse rate approaches e^15 times the base rate (the cap bounds the tail).
 - Free run: 28 attempts per chain per gap.
-- Move probabilities q = Q_ij/Lambda range down to 9e-14 (reported for the calibration check; not a gate).
+- Calibration check (reported, not a gate): the needed move probabilities q = Q_ij/Lambda span 9.4e-14 to 1.
+  With q = (tanh(beta (V_IN - V0)) + 1)/2, the smallest q needs V_IN = -0.73 V (integrated case, V_supply 0.8 V),
+  -1.64 V (1.8 V) or -2.8 V (discrete fit of Singh et al.), all below the lower rail. Within the rails q is limited
+  to about 2.4e-5 ... 1 - 2.4e-5, and an 8- or 12-bit DAC does not reach below that. The pulse as specified could
+  not be set by this bias circuit without another mechanism (descriptive; the energy result does not use it).
 
 ## Conventional comparators
-- Exact filter (eigenbasis): about 4.3k operations (a multiply-add counted as 2) + 288 exponentials per observation.
+- Exact filter (eigenbasis): about 4.6k operations including likelihood adds, normalisation and
+  smoothing (a multiply-add counted as 2; the plan estimated 2-3k) + 288 exponentials per observation.
 - Bootstrap particle filter A2b, histogram readout, lambda from landscapes 7-12: median Delta/G 1.60 / 0.84 /
   0.41 / 0.19 / 0.088 / 0.046 / 0.024 / 0.011 for N = 8 ... 1024; smallest qualifying N = 128 (62.5% of
   landscapes at <= 0.1). P1d needed 64 members + 1,024 forward samples for 0.095.
@@ -40,8 +46,8 @@ A2b sizing (which does not use Lambda) is unchanged. All numbers below are from 
   only through settling). The instant pulse needs 3 tau_obs of chain time at rates up to e^15 times the base rate,
   while the free run needs about one gap.
 - Critical path (sequential: program pulse biases, slowest pulse, restore biases, latch and initialise forward
-  samples, free run and forward samples in parallel over the gap, readout): mean 0.11 s per observation
-  (because of the tail); at the median observation 0.24 ms [0.09, 0.67].
+  samples, free run and forward samples in parallel over the gap, readout). Shortest supported observation
+  interval (plan section 8, median): 0.24 ms [0.09, 0.67]. The mean, 0.11 s, is driven by the tail.
 
 ## Reading (fixed in advance)
 R_E median 4.7e4 > 10 and the gate fails: in this world there is no hardware case for the P1 configuration.
@@ -53,12 +59,13 @@ The next step is to change the world (a state space where exact and particle fil
 | no power gating | 5.0e5 [4.0e4, 6.1e6] |
 | pessimistic single-flip moves | 7.6e4 [6.4e3, 9.4e5] |
 | XOR4 whitening | 1.8e5 [1.5e4, 2.3e6] |
-| 2017 device (604 us) | 3.0e7 |
+| 2017 device (604 us) | 3.0e7 [3.6e6, 2.8e8] |
 | ASIC overhead architecture-specific | 3.9e5 [3.3e4, 3.9e6] |
 | bias current 0.1-1 uA (sensitivity) | 2.0e4 [1.8e3, 2.8e5] |
 | 1 ns attempt time (speculative) | 50 [6.1, 470] |
 | actuated sMTJ (9.6 ns cycle, 1.6 pJ) | 290 [46, 2.1e3] |
-| FPGA p-bits (whole platform power x wall time) | 4.4e6 [6.1e5, 3.1e7] |
+| FPGA p-bits (frozen rule: 59-71 pJ per update) | 7.9e3 [1.1e3, 5.6e4] |
+| FPGA p-bits, whole-platform power x wall time (departure) | 4.4e6 [6.1e5, 3.1e7] |
 
 What drives the result: the members' correction pulses. Their largest rates span up to e^15 of the base rate, so
 a device that must resolve the fastest rate spends millions of attempts per observation while biased. No device
@@ -66,9 +73,12 @@ case in the ranges, including the speculative 1 ns one (R_E 50), comes close to 
 
 ## Departures and limits
 - ASIC filter time = operations at 1 op/cycle, 100 MHz (not in the frozen ranges; it lengthens the ASIC's static
-  energy, which favours the p-bit side). A2b CPU random numbers at 1 pJ/bit (not in the ranges). FPGA p-bit
-  platform power scaled linearly with p-bit count.
-- Not computed (no frozen range): duty-cycle and hardware-reuse cases (reuse changes time, not energy, here).
+  energy, which favours the p-bit side). A2b CPU random numbers at 1 pJ/bit (not in the ranges). An FPGA p-bit
+  whole-platform case (150-180 W, uniform, scaled linearly with p-bit count) is added beside the frozen per-update
+  rule. Dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound).
+  Forward-sample initialisations charged as interconnect, not bias writes; N latch writes carry no settling (both negligible).
+- Not computed (no frozen range): duty-cycle and hardware-reuse cases (reuse would lengthen the critical path
+  and so raise the peripheral static energy).
 - Descriptive scaling with M (no claim): with D fixed, the base rate k0 = D M^2, so attempts per chain per unit
   world time grow as M^2 and devices per chain as M, i.e. the p-bit side grows about as M^3; the exact filter by
   eigenbasis grows as M^2 per step (O(M) for a tridiagonal propagator by other methods). This configuration does
