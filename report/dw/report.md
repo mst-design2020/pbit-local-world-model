@@ -76,7 +76,7 @@ A third registered test (C1) concerned a method from earlier, unregistered work 
 | one block | mean of one random block of 16 consecutive sweeps, the same block for all edges |
 | per-edge blocks | a block drawn independently for each edge (removes the dependence between edges' errors) |
 | scaled per-edge error | full mean plus c times the deviation of "per-edge blocks" from it, clipped to [0, 1]; c set on tuning seeds so that the chosen route differs from the full-mean route about as often as with "one block" |
-| random routes | with probability ε, a route computed on random costs; ε set on tuning seeds in the same way |
+| random routes | with probability ε, a route computed on random costs; ε set equal to the rate at which "one block" chose a route different from the full-mean route on tuning seeds |
 
 **Results.**
 
@@ -88,7 +88,7 @@ A third registered test (C1) concerned a method from earlier, unregistered work 
 
 The Q1 effect replicated on these instances (16-sweep chain / 1024-sweep chain 0.654 at ρ = 0.003). The one-block arm recovered about all of that difference. Its error matched the 16-sweep chain's error in size, per-edge bias and neighbour correlation (registered checks).
 
-Descriptive results: the scaled per-edge error did about as well as one block (0.985, CI 0.893 to 1.085). Random routes at a similar rate did not help (mean regret 0.339 against 0.352 for the full mean and 0.218 for one block). At ρ = 0.1 the perturbation hurt.
+Descriptive results: the scaled per-edge error did about as well as one block (0.985, 95% CI 0.905 to 1.073). Random routes at a similar rate did not help (mean regret 0.339 against 0.352 for the full mean and 0.218 for one block). At ρ = 0.1 the perturbation hurt.
 
 **Interpretation.** In slow worlds, the leftover sampling error appears to act as useful exploration, as in follow-the-perturbed-leader. What matters appears to be the amount of perturbation near the best route, not the correlation between edges. We do not claim a role for correlation, and we do not claim that p-bit hardware is needed.
 
@@ -122,7 +122,7 @@ Descriptive results: the scaled per-edge error did about as well as one block (0
 
 **Estimator.** For each edge, a two-state hidden Markov model with the belief's own approximation: between observations Δ days apart, the edge keeps its state with probability γ^Δ and is otherwise redrawn from its prior marginal; the emissions are the Gaussian travel-time observations. The forward log-likelihoods are summed over edges on a grid of 49 log-spaced ρ values on [0.0001, 3] with a log-uniform prior. Because summing over edges makes the posterior overconfident, the log-likelihood is divided by a temperature κ. The belief uses the posterior mean of γ; the table uses the posterior median of ρ. For the first 30 days b = b*.
 
-**Stage 0 (tuning seeds, not used for tests).** κ and a linear calibration of log ρ were fixed on 48 tuning seeds by a pre-set rule (κ = 8; log ρ = 1.231 + 0.978 log ρ̂, where ρ̂ is the raw grid value). The raw estimate was biased low, more so at fast ρ. After calibration a ρ-dependent bias remained (+1.03 to −0.65 in log ρ), and the 90% interval was not calibrated at every ρ. We think the bias comes from model mismatch: the estimator assumes a refresh draws from the edge's marginal, while the world draws from the conditional given the neighbours. This was not tested. The calibration was fitted at the 8 evaluation ρ values, the table was tuned at 6 of them and interpolated at the other 2, and the estimator's prior range was built from the same set; all of this favours the method. On the tuning seeds, with κ = 1 and no calibration, the ratio of interest was already 0.905, so it is not clear that the frozen κ and calibration helped.
+**Tuning (not used for tests).** κ and a linear calibration of log ρ were fixed on 48 tuning seeds by a pre-set rule (κ = 8; log ρ = 1.231 + 0.978 log ρ̂, where ρ̂ is the raw grid value). The raw estimate was biased low, more so at fast ρ. After calibration a ρ-dependent bias remained (+1.03 to −0.65 in log ρ), and the 90% interval was not calibrated at every ρ. We think the bias comes from model mismatch: the estimator assumes a refresh draws from the edge's marginal, while the world draws from the conditional given the neighbours. This was not tested. The calibration was fitted at the 8 evaluation ρ values, the table was tuned at 6 of them and interpolated at the other 2, and the estimator's prior range was built from the same set; all of this favours the method. On those seeds, with κ = 1 and no calibration, the ratio of interest was already 0.905, so it is not clear that the frozen κ and calibration helped.
 
 **Design.** 192 new instances, 8 ρ, six arms, 9216 runs.
 
@@ -147,7 +147,7 @@ The per-ρ intervals are descriptive and not corrected for multiplicity. They li
 **Descriptive results.**
 - Cost of not knowing ρ: estimate + table / true ρ + table = 1.264 (1.228 to 1.304), from 1.62 at ρ = 0.001 to 0.995 at ρ = 0.3.
 - With the true ρ the table beat b* again (0.876, CI 0.850 to 0.903; EX2: 0.903).
-- At ρ = 0.001 the estimator picked b = 8 instead of 4 on every day, and even the true-ρ table entry lost to b* under the estimated belief (1.150). At ρ = 0.01 the true-ρ entry equals b*, so the gain there (0.983) came from days when the estimate pointed to other entries. The gain is therefore not shown to come from choosing the right b for the true ρ.
+- At ρ = 0.001 the estimator picked b = 8 instead of 4 on every day from day 300 on, and even the true-ρ table entry lost to b* under the estimated belief (1.150). At ρ = 0.01 the true-ρ entry equals b*, so the gain there (0.983) came from days when the estimate pointed to other entries. The gain is therefore not shown to come from choosing the right b for the true ρ.
 - One posterior draw per day was worse than the median (1.047).
 - Looking up b by interpolation in log ρ instead of the nearest table point made no clear difference (1.013, CI 0.992 to 1.033; 48 instances, run after the primary analysis).
 

@@ -1,4 +1,4 @@
-# Colab version of the changing-world line (Q1, EX1, EX2, T1, T2a; report/dw). No Google Drive.
+# Colab version of the changing-world line (report/dw; covers EX1, EX2, T1, T2a, not Q1). No Google Drive.
 # Clones only the code (partial clone), reruns a few saved runs and checks they match exactly, reruns a reduced
 # version of the T2a primary comparison, and optionally recomputes each registered analysis from the saved results.
 import json, os
@@ -10,9 +10,9 @@ def code(s): return dict(cell_type='code', metadata={}, execution_count=None, ou
 
 
 cells = [md(r'''
-# Greedy route choice on a changing grid: sampling error, decision block length and an online estimate of the rate of change (Q1, EX1, EX2, T1, T2a)
+# Greedy route choice on a changing grid: Monte Carlo error as exploration, and setting the averaging window from an online estimate of the rate of change (EX1, EX2, T1, T2a)
 
-Colab companion to the technical report `report/dw/report.md` in https://github.com/mst-design2020/pbit-local-world-model. Everything is a software simulation on a CPU (NumPy and Numba); no p-bit hardware is used. No Google Drive is needed. Pre-registrations: osf.io/4keba (Q1), osf.io/g4q6c (EX1), osf.io/fw8h2 (EX2), osf.io/fk82v (T1), osf.io/9ehyd (T2a).
+Colab companion to the technical report `report/dw/report.md` in https://github.com/mst-design2020/pbit-local-world-model. Everything is a software simulation on a CPU (NumPy and Numba); no p-bit hardware is used. No Google Drive is needed. Pre-registrations: osf.io/g4q6c (EX1), osf.io/fw8h2 (EX2), osf.io/fk82v (T1), osf.io/9ehyd (T2a). Q1 (osf.io/4keba) is described in the report but not covered here.
 
 **What it runs**
 0. Setup: a partial clone of the repository (code only; saved results are fetched file by file when needed).
