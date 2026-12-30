@@ -1,16 +1,16 @@
-"""T1 (plan PLAN_T1_v2.md, v2.1) confirmatory analysis, run once after all files exist.
+"""T1 (plan PLAN_T1_v2.md, v2.2) confirmatory analysis, run once after all files exist.
 Args: N SEED0 NB BSEED COLLAPSE_LINE COLLAPSE_MIN_RHO (values fixed in the plan, recorded in the output).
 Seeds SEED0 .. SEED0+N-1, 8 rho from results/dw/ex2/frozen.json, rho_hat = geometric mean of that grid.
 Primary: G_hat = geometric mean over rho of (seed-mean D_A / seed-mean bstar), both with the rho_hat belief.
 Paired seed bootstrap (seeds resampled jointly across rho and arms), NB resamples, numpy seed BSEED, two-sided 95%:
 supported if the 97.5th percentile < 1, not supported if the 2.5th percentile > 1, otherwise inconclusive (as EX2 H1);
-plus the 0.95 flags. Descriptive (same bootstrap): G_true with the same three-way label and overlap with the EX2
-interval, harm of the wrong belief for each rule, interaction G_hat/G_true, per-rho ratios and differences (both
+plus the 0.95 flags. Descriptive (same bootstrap): G_true with the same three-way label,
+harm of the wrong belief for each rule, interaction G_hat/G_true, per-rho ratios and differences (both
 beliefs), the per-rho list ordered by |log(rho/rho_hat)|, G1024 and Gw against bstar, rule-b statistics for D_A and
 D_A_true on days t >= DW_WARM (share at b=1, at b=1024, share of days whose b differs from the previous day, share of
 the most frequent b; per seed, then averaged over seeds; 'collapsed' if b=1 plus b=1024 share or the most-frequent
 share reaches COLLAPSE_LINE), zero-regret counts. Stops on: any mismatch of seed, rho, T, rho_hat, rule settings or
-block length; fewer than 2 complete seeds; any zero or non-finite seed-mean ratio (in the estimate or any resample).
+block length; any missing file; any zero or non-finite seed-mean ratio (in the estimate or any resample).
 No seed is dropped: any missing file stops the analysis (rerun, or replace per plan with an explicit seed list as 7th arg).
 Exploratory: log G_true(T1) - log G(EX2) with an interval from independent bootstraps (seed BSEED+1 for EX2). Writes results/dw/t1/summary.json."""
 import json, math, os, subprocess, sys
@@ -28,6 +28,8 @@ if len(sys.argv) > 7:                               # replacement seeds per plan
     SEEDS = [int(x) for x in sys.argv[7].split(',')]
     if len(SEEDS) != N or len(set(SEEDS)) != N:
         sys.exit('seed list must have N distinct seeds')
+    if min(SEEDS) < SEED0:                          # plan range is SEED0..SEED0+N-1, replacements from SEED0+N up
+        sys.exit('replacement seeds must come from the plan range or above it')
 ARMS = ['D_A', 'bstar', 'G1024', 'Gw', 'D_A_true', 'bstar_true']
 T_DAYS, B_REF_LONG, B_REF_SHORT = 1000, 1024, 16   # plan section 2/3 (same as EX2)
 SESOI = 0.95                                       # plan section 5 (same as EX2)
@@ -132,6 +134,8 @@ dlog = np.log(gbt) - le2b
 desc['replication_logdiff_Gtrue_minus_EX2'] = dict(est=float(math.log(desc['G_true']['G']) - le2),
                                                    ci95=[float(np.quantile(dlog, .025)), float(np.quantile(dlog, .975))],
                                                    EX2_G_recomputed=float(math.exp(le2)), EX2_G_reported=EX2_SUM['H1']['G'])
+if abs(math.exp(le2) - EX2_SUM['H1']['G']) > 1e-9:
+    sys.exit('EX2 G recomputed does not match the reported value')
 inter = gbh / gbt
 desc['interaction_Ghat_over_Gtrue'] = dict(G=float(H['G'] / desc['G_true']['G']),
                                            ci95=[float(np.quantile(inter, .025)), float(np.quantile(inter, .975))])
