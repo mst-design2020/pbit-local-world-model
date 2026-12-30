@@ -16,13 +16,14 @@ for key in sorted(by):
     for f in ('mf', 'block'):
         for c in ('s', 'h'):
             dg[f + '_' + c] = float(np.median([(k(d, f + '_' + c) - k(d, 'exact_' + c)) / (k(d, 'prior_' + c) - k(d, 'exact_' + c)) for d in ds]))
-    row = dict(m_obs=key[0], q=key[1], r_obs=key[2], nseeds=len(ds), G_sensor_frac=float(np.median(g_s)), G_hidden_frac_ln2=float(np.median(g_h)), **dg)
+    g_n = [k(d, 'prior_s') - k(d, 'exact_s') for d in ds]
+    row = dict(m_obs=key[0], q=key[1], r_obs=key[2], nseeds=len(ds), G_sensor_nats=float(np.median(g_n)), G_sensor_frac=float(np.median(g_s)), G_hidden_frac_ln2=float(np.median(g_h)), **dg)
     row['informative'] = row['G_sensor_frac'] >= 0.20 and row['G_hidden_frac_ln2'] >= 0.10
     row['cheap_both_fail_sensor'] = dg['mf_s'] > 0.1 and dg['block_s'] > 0.1
     row['cheap_pass_two_score'] = {f: dg[f + '_s'] <= 0.1 and dg[f + '_h'] <= 0.1 for f in ('mf', 'block')}
     rows.append(row)
 elig = [r for r in rows if r['informative'] and r['cheap_both_fail_sensor']]
-primary = max(elig, key=lambda r: r['G_sensor_frac']) if elig else None
+primary = max(elig, key=lambda r: r['G_sensor_nats']) if elig else None   # plan section 5: largest G_sensor (nats)
 out = dict(rows=rows, n_informative=sum(r['informative'] for r in rows), n_cheap_both_fail=sum(r['cheap_both_fail_sensor'] for r in rows),
            primary=primary, stop='S0' if primary is None else None)
 json.dump(out, open('results/phys/h1_dev_select.json', 'w'), indent=1)

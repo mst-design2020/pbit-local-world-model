@@ -107,3 +107,14 @@ noise, finite device rates, resampling hardware, larger L.
 ## 8. Prior work
 /mnt/project-files/sims/phys/先行研究_ハイブリッドとイジング場_1231.md; factorized filtering (Boyen & Koller 1998),
 local particle filters (Rebeschini & van Handel 1301.6585).
+
+## Clarifications before the evaluation (v2.4 note, 2026-12-31 04:00 JST; development grid partly run)
+- "Largest G_sensor" in section 5 means the gap in nats (L_prior - L_exact), median over development seeds.
+  (Written after seeing 2 of 18 development combinations; the code first used the gap as a fraction.)
+- Common random numbers across N: the same filter seed for every N and nested initial particles; later random
+  streams differ with N (a resampling filter cannot share them exactly).
+- The sensor-neighbourhood near-exact filter (reported only) is dropped: with a 4,096-state block and a 0.01 step it
+  costs far more than the exact filter. Not used for any decision.
+- The mean-field and block filters are run with a numba copy of the same code (equal to rounding, 1e-15).
+- PF clipping frequency = hidden sites where every particle agrees; clipping cost = nats added at such sites when
+  they are right.

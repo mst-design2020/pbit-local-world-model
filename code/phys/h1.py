@@ -149,7 +149,7 @@ def run_exact(W, S=None, U=None, pi=None):
     hid = hidden_sites(W)
     Ssens = S[:, sens]; bitp = (S > 0)
     p = pi.copy(); tp = 0.0
-    Ls, Lh, Lps, Lph = [], [], [], []
+    Ls, Lh, Lps, Lph, MG = [], [], [], [], []
     pmarg_prior = bitp.T.astype(float) @ pi           # stationary marginals (0.5 by symmetry)
     for k in range(len(W['t'])):
         p = U.propagate(p, W['t'][k] - tp); tp = W['t'][k]
@@ -158,12 +158,13 @@ def run_exact(W, S=None, U=None, pi=None):
         pred = float(p @ lik); Ls.append(-np.log(pred))
         Lps.append(-np.log(float(pi @ lik)))
         p = p * lik / pred
-        m = bitp[:, hid].T.astype(float) @ p
+        mall = bitp.T.astype(float) @ p; MG.append(mall)
+        m = mall[hid]
         tr = W['truth'][k][hid] > 0
         Lh.append(float(np.mean(-np.log(np.clip(np.where(tr, m, 1 - m), 1e-300, None)))))
         mp = pmarg_prior[hid]
         Lph.append(float(np.mean(-np.log(np.where(tr, mp, 1 - mp)))))
-    return dict(exact_s=np.array(Ls), exact_h=np.array(Lh), prior_s=np.array(Lps), prior_h=np.array(Lph))
+    return dict(exact_s=np.array(Ls), exact_h=np.array(Lh), prior_s=np.array(Lps), prior_h=np.array(Lph), marg=np.array(MG))
 
 
 # ---------------------------------------------------------------- particle filter
@@ -194,7 +195,7 @@ def run_pf(W, N, seed, S0=None):
     init = np.random.default_rng([seed, 0]).choice(len(pi), size=max(N, NMAX), p=pi)[:N]
     P = S0[init].copy()
     tp = 0.0
-    Ls, Lh, ess, clips = [], [], [], []
+    Ls, Lh, ess, clips, MG, ccost = [], [], [], [], [], []
     for k in range(len(W['t'])):
         gap = W['t'][k] - tp; tp = W['t'][k]
         nev = rng.poisson(n * K0 * gap, size=N).astype(np.int64)
@@ -203,18 +204,23 @@ def run_pf(W, N, seed, S0=None):
         lik = np.prod(np.where(P[:, sens] == y[None, :], 1 - q, q), axis=1)
         pred = lik.mean(); Ls.append(-np.log(pred))
         w = lik / lik.sum(); ess.append(1.0 / np.sum(w ** 2))
+        tr = W['truth'][k][hid] > 0
         Wp = (w[:, None] * (P[:, hid] > 0)).sum(0)                 # weighted marginal P(s=+1), before resampling
         pc = (N * Wp + 0.5) / (N + 1)                              # plan v2.1 clipping rule
         tr = W['truth'][k][hid] > 0
         pt = np.where(tr, pc, 1 - pc)
+        MG.append(pc)
         Ph = P[:, hid] > 0
-        clips.append(int(np.sum(Ph.all(0) | (~Ph).all(0))))       # hidden sites where clipping matters
+        agree = Ph.all(0) | (~Ph).all(0)
+        clips.append(int(np.sum(agree)))                           # hidden sites where every particle agrees
+        right = agree & (Ph[0] == tr)
+        ccost.append(float(np.sum(right) * -np.log((N + 0.5) / (N + 1)) / len(hid)))   # nats added by clipping
         Lh.append(float(np.mean(-np.log(pt))))
         # systematic resampling
         cs = np.cumsum(w); cs[-1] = 1.0
         u = (rng.random() + np.arange(N)) / N
         P = P[np.searchsorted(cs, u)].copy()
-    return dict(s=np.array(Ls), h=np.array(Lh), ess=np.array(ess), clip=np.array(clips))
+    return dict(s=np.array(Ls), h=np.array(Lh), ess=np.array(ess), clip=np.array(clips), marg_h=np.array(MG), clip_cost=np.array(ccost))
 
 
 # ---------------------------------------------------------------- block filters (mean field = singleton blocks)
@@ -297,7 +303,7 @@ class BlockFilter:
         for bi, b in enumerate(self.blocks):
             code = ((S[:, b] > 0) * (1 << np.arange(len(b)))).sum(1)
             P.append(np.bincount(code, weights=pi, minlength=2 ** len(b)))
-        tp = 0.0; Ls, Lh = [], []
+        tp = 0.0; Ls, Lh, MG = [], [], []
         for k in range(len(W['t'])):
             P = self.propagate(P, W['t'][k] - tp); tp = W['t'][k]
             y = W['y'][k]; pred = 1.0
@@ -310,9 +316,9 @@ class BlockFilter:
                 pb = float(P[bi] @ lik); pred *= pb
                 P[bi] = P[bi] * lik / pb
             Ls.append(-np.log(pred))
-            m = self.marginals(P)[hid]; tr = W['truth'][k][hid] > 0
+            mall = self.marginals(P); MG.append(mall); m = mall[hid]; tr = W['truth'][k][hid] > 0
             Lh.append(float(np.mean(-np.log(np.clip(np.where(tr, m, 1 - m), 1e-300, None)))))
-        return dict(s=np.array(Ls), h=np.array(Lh))
+        return dict(s=np.array(Ls), h=np.array(Lh), marg=np.array(MG))
 
 
 def run_meanfield(W):
