@@ -1,0 +1,1 @@
+G and every ratio are geometric means over rho of ratios of seed means of Rmean. Estimator error: |log(median rho / rho)|. Coverage: share of days from day 300 on which the 90% interval (relabelled grid) contains the true rho.

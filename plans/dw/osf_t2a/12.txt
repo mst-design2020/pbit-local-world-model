@@ -1,0 +1,1 @@
+No parametric model. Paired percentile bootstrap over seeds: one seed is one block of 8 rho x 6 arms, and every resample draws whole blocks; 20000 resamples, numpy seed 20270201. Code: code/dw/analyze_t2.py at commit {FROZEN}, run as: analyze_t2.py 192 2601 20000 20270201.

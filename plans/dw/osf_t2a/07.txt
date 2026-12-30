@@ -1,0 +1,1 @@
+Precision-based, the same cap as EX2 and T1. With N = 192 the half-width of the G interval was about 2.2% on the log scale in EX2 and T1. The effect under estimation is unknown, so no power calculation is made; an interval containing both 0.95 and 1 is read as possibly underpowered.

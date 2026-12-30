@@ -1,0 +1,5 @@
+- Primary: two-sided 95% percentile interval of G, decision as stated under Hypotheses. Percentile intervals have approximate coverage.
+Interpretation fixed in advance:
+- Supported: estimating rho and looking up b beats fixed b* = 64 under the same estimated belief; reported together with the cost of estimation (E-tab / T-tab).
+- Inconclusive: the stage 0 results (accuracy needed, from the deliberate shifts) and the estimator error are set side by side to describe whether estimation is not accurate enough or the table's gain itself is small.
+- Not supported: under the estimated belief, importing the table costs regret; causes are described with the descriptive ratios (not an exact decomposition), and the 16x16 follow-up is not run.
