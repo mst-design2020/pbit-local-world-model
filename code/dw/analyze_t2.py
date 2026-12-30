@@ -93,7 +93,7 @@ desc = {k: est(X[a], X[b]) for k, (a, b) in dict(
 
 # estimator descriptives (frozen kappa, relabelled grid)
 kap = str(float(F2['kappa']))                      # record keys are str(float kappa)
-cal = None if F2['cal'] == 'none' else tuple(float(v) for v in F2['cal'].split(','))
+cal = None if F2['cal'] == 'none' else tuple(float(v) for v in F2['cal'].replace(':', ',').split(','))
 estd = {}
 for a in ('Etab', 'Ebs', 'EpTtab', 'Stab'):
     out = {}
