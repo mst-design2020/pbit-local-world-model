@@ -44,3 +44,8 @@ world W3 (Glauber-dynamics Ising field observed noisily at a few sites), W1 back
 - Prior work: Neural particle filter 2017; EPFL analog PF; EURASIP 2005 resampling hardware; sMTJ p-bit hardware
   (2304.05949, Nat Commun 2024); Dutt et al. learning Ising dynamics; 1405.4164 kinetic Ising hidden states.
 雅也 chose H on the card (2026-12-31 02:45 JST).
+
+# PLAN H1 reviews
+v1: all three revise (separate Claude: pass near-certain -> cheap baselines). v2: ChatGPT proceed; Gemini, separate
+Claude revise (near-exact neighbourhood filter, specs). v2.2: Gemini proceed; separate Claude: radius-0 = mean field.
+v2.3: separate Claude proceed, Gemini proceed, ChatGPT one clarification (block update with several sensors) -> v2.4.
