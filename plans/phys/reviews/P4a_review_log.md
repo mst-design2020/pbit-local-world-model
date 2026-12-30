@@ -37,3 +37,7 @@ Leftover clock block removed (one dead-time convention); attempt rule made a val
 left/right/stay at the active cell, one write sets both directional biases); per-bit schedules removed; feasibility gate
 aggregation fixed (max over members per observation, median over observations and landscapes, fraction failing; the
 ratio is device-independent except settling). Taken into v4.2.
+## Round 5b (v4.1): ChatGPT revise then proceed (3)
+Forward-sample initialisation settling enters chip time and the gate; full critical-path latency reported (parallel vs
+sequential steps); secondaries reported as sensitivity results, downgrade-only kept for this plan's verdict as a
+conservative convention (reconciles ChatGPT with the separate Claude). Taken into v4.3 together with round 5.
