@@ -1123,7 +1123,7 @@ Colab (no Google Drive needed): [https://colab.research.google.com/drive/1zwwBeh
 
 The gains from choosing the averaging window (EX2, T2a) are small. The main evaluations use one grid size and one observation model; only the Q1 prediction result was checked on 16×16. No p-bit hardware was used. **Files.** Code `code/dw/`, raw results `results/dw/`, plans, records of the AI reviews and result notes `plans/dw/` (Japanese, OSF texts in English).
 
-Colab (no Google Drive needed): `colab/dw_colab.ipynb` (built by `colab/build_nb_dw.py`). It reruns one saved run from each of EX1, EX2, T1 and T2a and checks that the regret matches exactly, reruns a reduced T2a comparison (8 seeds), and can recompute the registered analyses of EX1, EX2, T1 and T2a from the saved results (Q1 is not covered).
+Colab (no Google Drive needed): [open in Colab](https://colab.research.google.com/github/mst-design2020/pbit-local-world-model/blob/main/colab/dw_colab.ipynb), `colab/dw_colab.ipynb` (built by `colab/build_nb_dw.py`). It reruns one saved run from each of EX1, EX2, T1 and T2a and checks that the regret matches exactly, reruns a reduced T2a comparison (8 seeds), and can recompute the registered analyses of EX1, EX2, T1 and T2a from the saved results (Q1 is not covered).
 
 ## Computational details
 

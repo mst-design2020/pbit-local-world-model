@@ -1117,7 +1117,7 @@ Colab（Google ドライブ不要）：[https://colab.research.google.com/drive/
 
 平均するスイープの数を選ぶ方法（EX2・T2a）の改善は小さく、主な評価は格子の大きさ1つ・観測モデル1つでの結果です（16×16 で確かめたのは Q1 の予測だけ）。p-bit の回路は使っていません。**ファイル**：コード `code/dw/`、生の結果 `results/dw/`、計画・点検の記録（AI による）・結果のメモ `plans/dw/`（日本語、OSF の文は英語）。
 
-Colab（Google ドライブ不要）：`colab/dw_colab.ipynb`（`colab/build_nb_dw.py` で作成）。EX1・EX2・T1・T2a の保存した実行を1本ずつ再実行してリグレットが完全に一致するかを確かめ、T2a の主要な比較を小さく（8シード）再実行し、保存した結果から EX1・EX2・T1・T2a の登録した集計を計算し直せます（Q1 は含みません）。
+Colab（Google ドライブ不要）：[Colab で開く](https://colab.research.google.com/github/mst-design2020/pbit-local-world-model/blob/main/colab/dw_colab.ipynb)、`colab/dw_colab.ipynb`（`colab/build_nb_dw.py` で作成）。EX1・EX2・T1・T2a の保存した実行を1本ずつ再実行してリグレットが完全に一致するかを確かめ、T2a の主要な比較を小さく（8シード）再実行し、保存した結果から EX1・EX2・T1・T2a の登録した集計を計算し直せます（Q1 は含みません）。
 
 ## 計算の詳細
 
