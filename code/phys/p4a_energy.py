@@ -21,11 +21,10 @@ def lu(e, n=ND):
 
 def counts(rows):
     g = lambda k: np.mean([r[k] for r in rows])
-    lamf = np.array([r['lam_free'] for r in rows]); to = np.array([r['tau_obs'] for r in rows])
-    pul_max = np.mean([r['pulse_lam_max_over_free_median'] * r['lam_free'] * 3 * r['tau_obs'] for r in rows])
+    pm = np.concatenate([r['pulse_max_att_all'] for r in rows]); fr = np.concatenate([r['free_att_per_chain_all'] for r in rows])
     return dict(A_mf=g('att_free_members'), A_mp=g('att_pulse_members'), A_fw=g('att_fwd'),
-                free_per_chain=g('att_free_members') / N, pulse_max_per_chain=pul_max,
-                gap_attempts=np.mean(lamf * np.array([r['gap_mean'] for r in rows])))
+                free_per_chain=float(fr.mean()), pulse_max_per_chain=float(pm.mean()),
+                gap_attempts=float(fr.mean()), pm_all=pm, fr_all=fr)
 
 
 def draws():
@@ -61,7 +60,10 @@ def smtj(d, c, ta=None, I=None, flags=()):
     att = c['A_mf'] + c['A_mp'] + c['A_fw']
     if 'single_flip' in flags: att = att * 2
     nset = N * 2 + N * Mf
-    t_crit = 2 * d['settle'] + c['pulse_max_per_chain'] * f_eff_t + d['settle'] + max(1, 1) * c['free_per_chain'] * f_eff_t
+    # critical path per observation (sequential): program pulse biases (settle) -> slowest member's pulse ->
+    # restore free biases (settle) -> latch + forward-sample initialisation (settle) -> free run and forward
+    # samples in parallel over the gap -> readout (one attempt time).  Mean over observations (energy).
+    t_crit = 3 * d['settle'] + (c['pulse_max_per_chain'] + c['free_per_chain'] + 1) * f_eff_t
     E_static = Pch * att * f_eff_t + Pch * nset * d['settle']
     if 'no_gating' in flags:
         E_static = Pch * (N + N * Mf) * t_crit
@@ -81,15 +83,15 @@ def smtj(d, c, ta=None, I=None, flags=()):
 
 
 def exact_ops(c):
-    """Exact filter, eigenbasis: 32 exps, two 32x32 mat-vec, scalings, likelihood multiply, normalise."""
-    mac = 2 * 1024; other = 64 + 32 + 64
+    """Exact filter, eigenbasis: 32 exps, two 32x32 mat-vec (a MAC = 2 ops), scalings, likelihood, normalise."""
+    mac = 2 * 2 * 1024; other = 64 + 32 + 64
     mem = 2 * 1024 + 64
     return mac + other, 32, mem
 
 
 def unif_ops(c):
     s = c['gap_attempts']; steps = np.ceil(s + 4 * np.sqrt(s) + 1)
-    return steps * (96 + 64), 0, steps * 96
+    return steps * (2 * 96 + 64), 0, steps * 96
 
 
 def a2_ops(c, Np):
@@ -127,18 +129,29 @@ if __name__ == '__main__':
     conv = conv_costs(d, c, d['ov_frac'], d['ov_static'])          # primary: shared overhead draw
     best = np.minimum.reduce([conv[k] for k in conv])
     RE = Es / best
-    res = dict(counts=c, R_E_primary=summarize(RE), E_sMTJ=summarize(Es), E_best_conv=summarize(best),
+    res = dict(R_E_primary=summarize(RE), E_sMTJ=summarize(Es), E_best_conv=summarize(best),
                best_conv_name_share={k: float(np.mean(conv[k] == best)) for k in conv},
                conv={k: summarize(v) for k, v in conv.items()},
                sMTJ_parts_median={k: float(np.median(v)) for k, v in parts.items()},
                t_crit_s=summarize(tcrit))
     # feasibility gate (plan section 8): device independent ratio from the counts
-    res['gate'] = dict(ratio_median_over_landscapes=float(np.median([r['ratio_median'] for r in C])),
-                       frac_obs_failing_median=float(np.median([r['ratio_frac_fail'] for r in C])),
-                       bound=0.1)
+    ratio0 = c['pm_all'] / c['fr_all']
+    ft = d['ta'] / (1 - d['dead'])
+    rd = np.array([np.median((c['pm_all'] * ft[i] + 2 * d['settle'][i]) / (c['fr_all'] * ft[i])) for i in range(0, ND, 50)])
+    res['gate'] = dict(ratio_device_independent_pooled_median=float(np.median(ratio0)),
+                       frac_obs_failing_pooled=float(np.mean(ratio0 > 0.1)),
+                       ratio_with_settling_median_over_draws=summarize(rd), bound=0.1,
+                       note='the ratio depends on the device only through settling')
     res['shortest_obs_interval_s'] = summarize(tcrit)
     # break-even: chain power at which R_E = 1 (scale static part)
-    res['breakeven_static_scale'] = summarize((best - (Es - parts['static'])) / parts['static'])
+    Pcell = d['I'] * d['V'] + d['Pcomp']; Pch = 32 * Pcell + 31 * (Pcell + d['Pdac'])
+    scale = (best - (Es - parts['static'])) / parts['static']
+    res['breakeven_static_scale'] = summarize(scale)
+    res['breakeven_static_scale_frac_negative'] = float(np.mean(scale < 0))
+    res['breakeven_P_chain_W'] = summarize(Pch * scale)
+    att_tot = c['A_mf'] + c['A_mp'] + c['A_fw']
+    res['breakeven_e_per_attempt_J'] = summarize(best / att_tot)
+    res['attempts_total_per_obs'] = float(att_tot)
     # secondaries
     sec = {}
     for nm, kw in (('no_power_gating', dict(flags=('no_gating',))), ('single_flip_pessimistic', dict(flags=('single_flip',))),
@@ -149,10 +162,16 @@ if __name__ == '__main__':
     best_spec = np.minimum.reduce([conv_spec[k] for k in conv_spec]); sec['asic_overhead_architecture_specific'] = summarize(Es / best_spec)
     # actuated sMTJ
     att = c['A_mf'] + c['A_mp'] + c['A_fw']; ta_ac = 9.6e-9
-    Eac = 63 * d['ac_Pstat'] * att * ta_ac + att * 2 * (d['ac_E'] + d['ac_read']) + (Es - parts['static'] - parts['read'])
+    t_ac = 3 * d['settle'] + (c['pulse_max_per_chain'] + c['free_per_chain'] + 1) * ta_ac
+    dyn_other = parts['write'] + parts['fan'] + parts['cnt'] + parts['shared']
+    Eac = (63 * d['ac_Pstat'] * (att * ta_ac + (N * 2 + N * Mf) * d['settle']) + att * 2 * (d['ac_E'] + d['ac_read'])
+           + dyn_other * (1 + d['ov_frac']) + d['ov_static'] * t_ac)
     sec['actuated_sMTJ'] = summarize(Eac / best)
-    # FPGA p-bits: 2 p-bit updates per attempt
-    sec['FPGA_pbit'] = summarize(att * 2 * d['e_fpga_pbit'] / best)
+    # FPGA p-bits: whole-platform power x wall time (plan section 4). Aadit et al. 2026: 150-180 W for 50,653
+    # p-bits at 50 MHz; scaled to this design's 1,088 x 63 p-bits; one attempt per clock, chains in parallel.
+    Pplat = rng.uniform(150, 180, ND) * (1088 * 63) / 50653
+    t_fp = (c['pulse_max_per_chain'] + c['free_per_chain'] + 1) / 50e6
+    sec['FPGA_pbit_whole_platform'] = summarize(Pplat * t_fp / best)
     res['secondary_R_E'] = sec
     # per-landscape spread of the primary median
     pl = []
@@ -161,10 +180,19 @@ if __name__ == '__main__':
         pl.append(float(np.median(e / np.minimum.reduce([cv[k] for k in cv]))))
     res['R_E_median_per_landscape'] = dict(min=min(pl), median=float(np.median(pl)), max=max(pl))
     med = res['R_E_primary']['median']
-    feasible = res['gate']['ratio_median_over_landscapes'] <= 0.1
+    feasible = res['gate']['ratio_device_independent_pooled_median'] <= 0.1
+    res['t_crit_pooled_median_s'] = summarize(3 * d['settle'] + (np.median(c['pm_all'] + c['fr_all']) + 1) * d['ta'] / (1 - d['dead']))
+    res['calibration'] = dict(qmin=float(min(r['qmin'] for r in C)), qmax=float(max(r['qmax'] for r in C)),
+                              note='q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only')
+    res['departures'] = ['ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)',
+                         'A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)',
+                         'FPGA p-bit platform power scaled linearly with p-bit count',
+                         'duty-cycle and hardware-reuse cases not computed (no frozen range); reuse changes time, not energy, in this model',
+                         'counting code had Lambda = smallest exit rate in the first run (bug found in review); corrected and rerun once']
     res['reading'] = ('R_E median > 10: no hardware case in this world; change the world, not P2' if med > 10 else
                       '1 <= R_E <= 10: change the world, not P2' if med >= 1 else
                       ('R_E < 1 and feasible: P2 may proceed' if feasible else 'R_E < 1 but infeasible: no favourable verdict'))
     res['feasible'] = bool(feasible)
+    res['counts'] = {k: v for k, v in c.items() if k not in ('pm_all', 'fr_all')}
     json.dump(res, open('results/phys/p4a_energy.json', 'w'), indent=1)
-    print(json.dumps({k: res[k] for k in ('R_E_primary', 'E_sMTJ', 'E_best_conv', 'best_conv_name_share', 'gate', 'reading', 'secondary_R_E', 'R_E_median_per_landscape', 'sMTJ_parts_median', 't_crit_s')}, indent=1))
+    print(json.dumps({k: res[k] for k in ('R_E_primary', 'E_sMTJ', 'E_best_conv', 'best_conv_name_share', 'gate', 'reading', 'secondary_R_E', 'R_E_median_per_landscape', 'sMTJ_parts_median', 't_crit_s', 'breakeven_P_chain_W', 'breakeven_e_per_attempt_J', 'breakeven_static_scale_frac_negative', 'attempts_total_per_obs', 'calibration', 't_crit_pooled_median_s')}, indent=1))
