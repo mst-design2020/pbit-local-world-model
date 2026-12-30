@@ -22,9 +22,9 @@ Per rho (descriptive, no multiplicity control): 1.064 [1.017,1.112] (0.001), 0.9
 - Shard 3 ran from a separate worktree (/tmp/wt3, same commit); the separate reviewer re-ran 4 jobs (3 from shard 3, 1 from shard 0) with the frozen code and got bit-identical Rmean, R2, b and median.
 
 ## Our reading (please check for overclaiming)
-- Claim: in this grid world with the frozen estimator and table, estimating rho and looking up b gives a small average gain (about 4%) over fixed b* under the same estimated belief. Descriptive pattern only: the per-rho intervals lie below 1 only at rho 0.03 and above, and there is a loss at 0.001.
+- Claim: in this grid world with the frozen estimator and table, estimating rho and looking up b gives a small average gain (about 4%; geometric mean with equal weight on the 8 pre-set rho values, so grid-dependent) over fixed b* under the same estimated belief. Descriptive pattern only: the per-rho intervals lie below 1 only at rho 0.03 and above, and there is a loss at 0.001.
 - Not claimed: a gain above 5%, a gain at slow change, a calibrated posterior, other grid sizes. The table and calibration were made at the same rho values used in evaluation, and the estimator's prior range was built from the evaluation rho set (both favourable).
-- The cost of estimation is large (26% worse than knowing rho), so better estimation has much room.
+- The cost of estimation is large (26% worse than knowing rho), but it is not shown that better estimation alone would close this gap: even the true-rho entry loses at rho 0.001 under the estimated belief, so the table and the belief's error structure may also contribute.
 - Next per plan: the interpolated-table arm on seeds 2601-2648 (descriptive). The 16x16 follow-up stays a candidate since the primary is supported; per plan its first step is the true-rho T-tab / T-b* at 16x16, under a separate registration.
 
 Question: is this report accurate and free of overclaiming? Answer "proceed" (report can stand) or "fix first" with numbered required fixes.
