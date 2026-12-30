@@ -1,6 +1,6 @@
 {
- "_note": "P4a numeric ranges v4 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log.",
- "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static (static) ; P_edge = P_cell + P_DAC_static (static). Reads are charged separately and only once: per attempt, the two pair units adjacent to the active cell are read (2 x E_read); no other device is read. Bias writes are dynamic and separate (no double counting).",
+ "_note": "P4a numeric ranges v6 for plan v4.4 (design frozen at commit f9be5c8eb). Revised after range reviews by the separate Claude (x2), ChatGPT and Gemini. Each entry: low, high (log-uniform; low==high marks a point value, not sampled), unit, label, source with PDF page (PDF page index of the arXiv PDF). Entries in one device group come from one joint draw. Frozen before any count once reviewed. Horowitz 2014, named in plan section 3, is not used as a numeric source (no page-verified copy); this is recorded as a deviation in the review log. 'plan_commit' is the frozen plan; the frozen ranges commit is recorded in the review log at freeze.",
+ "P_cell_rule": "thermal sMTJ: P_cell = I^2 R + P_comparator_static (static) ; P_edge = P_cell + P_DAC_static (static). Reads are charged separately and only once: per attempt of each chain (one active cell per chain), the two pair units adjacent to that cell are read (2 x E_read per chain per attempt); no other device is read. Bias writes are dynamic and separate (no double counting).",
  "settling_per_bias_write": {
   "low": 1e-09,
   "high": 1e-08,
@@ -168,7 +168,8 @@
    "fraction_of_dynamic": {
     "low": 0.3,
     "high": 2.7,
-    "label": "projected (high, p-bit ASIC links, Aadit et al. 2026 PDF p.30) / assumed (low)"
+    "label": "projected (high, p-bit ASIC links, Aadit et al. 2026 PDF p.30) / assumed (low)",
+    "unit": "dimensionless fraction added to dynamic energy"
    },
    "static_W": {
     "low": 0.0001,
@@ -181,7 +182,8 @@
    "fraction_of_dynamic": {
     "low": 0.1,
     "high": 1.0,
-    "label": "assumed: single small core, no multi-partition links"
+    "label": "assumed: single small core, no multi-partition links",
+    "unit": "dimensionless fraction added to dynamic energy"
    },
    "static_W": {
     "low": 1e-05,
