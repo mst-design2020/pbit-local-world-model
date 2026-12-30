@@ -1,0 +1,5 @@
+# ChatGPT on P1 pilot — accept the stop, different next step
+Distinguish: decaying-bias architecture inadequate for this world vs broader hypothesis not falsified. Reading mostly right; tuned EXPF grid ends at 0.01 tau_w with optimum at the edge -> "no single tau_b" premature. 12 landscapes and 2-landscape chip diagnostic limit generalisation. Stop: yes. Redesign directionally right, but arbitrary transition kernels need not admit a simple pairwise energy; Poisson gaps need Delta-t dependent couplings. Next: validate the previous/current energy representation against the exact filter on a small two-timescale world in software, then the physical sampler.
+
+# Gemini on P1 pilot — accept the stop, different next step
+Reading mostly right; unnormalised summed log-likelihoods without propagation over-accumulate and go stale; tau_w reflects inter-well escape. Stop: yes. CRBM not yet: risks conflating Markov propagation with hardware relaxation; A/B already break locality/admissibility. First test normalised/resetting bias decay (or proper HMM update on the same M-cell graph) before temporal layers.

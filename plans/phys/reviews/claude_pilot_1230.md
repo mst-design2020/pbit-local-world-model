@@ -1,0 +1,4 @@
+# Separate Claude on P1 pilot — accept the stop, different next step
+(1) Reading mostly correct; no code bug found (sign, coarse_lik, evaluation before use, bias decay, CEIL_F≈CEIL_M). Own checks: scaling bias gain 0.03–0.3 at tau_b=tau_w still Delta/G 0.8–6; shrinking W to 0.01 tau_obs changes almost nothing. Failure is the form (decayed evidence sum, no propagation). Caveats: shallow wells (1–3 kT), timescale separation depends on regime — state it; best tau_b at grid edge 0.01, widen grid.
+(2) Stop is right.
+(3) Not yet: software pre-check first. (previous,current) machine with one sample = one-particle filter sampling K(prev,.)·lik in the infinite-speed limit. Simulated on coarse chain: N=1 Delta/G 0.08–1.23; N=4 0.02–0.37; N=32 ~0.01. One chip likely won't reach eps; need parallel chips. Kernel depends on Delta t (Poisson gaps) -> couplings reprogrammed per gap. Pre-register the 1-/N-particle floor before building the CRBM.
