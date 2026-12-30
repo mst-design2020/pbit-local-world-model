@@ -62,7 +62,7 @@ here is cheap digitally).
   back to the block product after each step. Observation update exact within each sensor's block. It carries
   short-range correlations at a cost far below the exact filter.
 - Sensor-neighbourhood filter (reported only, near-exact reference): exact on the sensors and nearest neighbours
-  (12 of 16 sites at L = 4, m_obs = 4; 10 at m_obs = 2), the rest as in cheap 2. Not used for S0b; P4b may reuse it as the
+  (12 of 16 sites at L = 4, m_obs = 4; 10 at m_obs = 2), the rest factorized as in cheap 1. Not used for S0b; P4b may reuse it as the
   light-cone comparator.
 - Prior: stationary distribution.
 
