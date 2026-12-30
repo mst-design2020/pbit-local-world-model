@@ -11,7 +11,7 @@ The second part is the design rule: the tolerated speed mismatch κ (sampler rel
 - Legenstein & Maass 2014, PLoS Comput Biol 10:e1003859: ensembles of stochastic spiking neurons approximate optimal filtering in a changing environment; each neuron's sampling dynamics carries the prediction. Closest in idea; neural, not p-bit, and without a measured speed-mismatch tolerance.
 - Kutschireiter et al. 2017 (arXiv:1508.06818, Sci Rep): neural particle filter without weights; independent particles with an observation-driven drift. Our stage A1 is its discrete-state analogue.
 - Standard particle filters with optimal proposal (Doucet & Johansen tutorial) as the reference for A2.
-- p-bit / sMTJ hardware: Bayesian inference demonstrations are static (e.g. Wanless et al. 2026, arXiv:2611.14782; Daniel et al. 2024 Nat Commun on-chip p-bit core). We found no p-bit work on filtering a moving hidden state. Search not exhaustive.
+- p-bit / sMTJ hardware: Bayesian inference demonstrations are static (e.g. Wanless et al. 2026, arXiv:2611.14782; on-chip p-bit core with sMTJs and MoS2 transistors, Nat Commun 2024, doi:10.1038/s41467-024-48152-0). We found no p-bit work on filtering a moving hidden state. Search not exhaustive.
 
 ## 3. World, regimes, ceiling (unchanged from P1 code)
 World, coarse model (M = 32), CEIL_M, FLOOR, PRIOR×LAST, λ = 10⁻³ (with 10⁻² and 10⁻⁴), loss at observation times before use: as in `code/phys/p1world.py`. Primary regime: 10 observations per τ_w, σ_obs = 0.1 (from the pilot grid: G ≈ 0.6 nats; PRIOR×LAST ≈ 0.58, so the filter is clearly better than following the last observation). Secondary: 3 per τ_w, σ_obs = 0.1. Landscapes 1–12 (development) for stage A.
