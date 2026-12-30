@@ -11,7 +11,7 @@ field with continuous-time Glauber dynamics at beta = ln(1 + sqrt 2)/2 (nominal)
 a binary symmetric channel at Poisson times, does a bootstrap particle filter with exact asynchronous Glauber
 proposals reach the exact filter's accuracy within 0.1 of the exact-to-prior gap with N <= 256, while a factorized
 (mean-field) filter and a 2x2 block (Boyen-Koller) filter do not? Plan, code and development results:
-github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-w2pgdo, commit 8af737e34f9f801291440ae00464eeb482a252b0
+github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-w2pgdo, commit 688eace8592abdd11c2af90b3155f30bc01c8a57
 (plans/phys/PLAN_H1_v2_4.md).
 
 Hypotheses / questions (no direction claimed): Q1 (primary decision): on the primary combination, the PF passes at
