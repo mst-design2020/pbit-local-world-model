@@ -1,0 +1,8 @@
+# ChatGPT round 2 on P1 v1 — verdict: proceed after fixes
+- Mostly fixed. Check Bayes ceiling numerically accurate at evaluation resolution. Clarify prior floor (stationary / time-dependent / true initial).
+- H1 can fail (T, J change stationary distribution, barrier crossing, metastability, response to observations). Leave-one-r-out is exploratory; hold out entire landscapes. Margin = practical equivalence, frozen with independent justification before evaluation. Compare with model including interaction terms.
+- Chip encodes the transition structure: state explicitly this is a test of a physically constrained sampler with encoded structure, not world-model discovery. Likelihood injection + relaxation is not Bayesian filtering; occupancy need not be calibrated.
+- W per configuration is a serious confound: common W as primary sensitivity analysis, per-config W secondary.
+- PF convergence/particle diagnostics; RESTART same compute budget; EXPF tuned without evaluation landscapes. Add observation-only accumulated-likelihood baseline (LASTOBS too weak). INDEP on an optimal filter is not a matched stochastic baseline. MIS: stationary KL does not measure transition misspecification.
+- §7 engineering extrapolation only: flip-attempt rate ≠ useful sampling throughput (autocorrelation, peripheral energy, readout, communication). Do not extrapolate CPU benchmark into device energy comparison.
+- Verdict: proceed after fixes (landscape-level held-out, frozen margin, common-W sensitivity, accumulated-likelihood baseline, describe chip as sampler with encoded transition model). Do not register H1 as confirmatory until done.
