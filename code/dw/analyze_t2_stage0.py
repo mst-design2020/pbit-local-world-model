@@ -109,7 +109,7 @@ stab = {'%g' % r: min(kappas, key=lambda k: (abs(k_res[k]['coverage_per_rho']['%
         for r in RHOS}
 
 
-def day_err(day, kap='1'):
+def day_err(day, kap='1.0'):   # record keys are str(float kappa)
     out = {}
     for r in RHOS:
         e = [abs(lr[rec[(arm, r, i)]['kq'][kap][day][0]] - np.log(r)) for arm in ('Ebs', 'Etab') for i in SEEDS]
