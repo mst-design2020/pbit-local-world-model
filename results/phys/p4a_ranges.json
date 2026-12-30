@@ -1,6 +1,6 @@
 {
  "_note": "P4a numeric ranges v2 (plan v4.4 section 6), revised after range review 1 (separate Claude). Each entry: low, high (log-uniform), unit, label, source with PDF page (page = PDF page index of the arXiv PDF). Entries sharing 'device_group' come from one joint draw. Frozen before any count once reviewed.",
- "P_cell_rule": "thermal sMTJ: P_cell = E_per_random_bit / attempt_time (e.g. 2 fJ / 1 ns = 2 uW). actuated sMTJ: energy per attempt charged as E_per_switching_event x switching probability per attempt (bounded above by 1 per attempt; primary secondary-case uses 1, conservative).",
+ "P_cell_rule": "thermal sMTJ: P_cell (x P_cell_high_factor) held fixed in a draw; chip time and energy scale with attempt_time. actuated sMTJ: E_per_switching_event per attempt (conservative).",
  "P_edge_over_P_cell": {
   "low": 1.0,
   "high": 3.0,
@@ -46,19 +46,12 @@
  "excluded": "arXiv:2503.10302 gives no energy per flip in the text we checked (misattributed in plan v1); arXiv:2110.02481 reports flips/s scaling but no energy figure used here.",
  "device_groups": {
   "thermal_sMTJ (primary)": {
-   "E_per_random_bit": {
-    "low": 2e-15,
-    "high": 2e-14,
-    "unit": "J",
-    "label": "projected (low) / assumed (high)",
-    "source": "Singh et al. 2024 (arXiv:2304.05949) Fig. 4b, PDF p.7: sMTJ p-bit 2 fJ per random bit, repeated from their Ref. 28, assuming ~nanosecond fluctuations (PDF p.7). The x10 high end is assumed (not from the paper)."
-   },
    "attempt_time": {
     "low": 1e-09,
-    "high": 1e-09,
+    "high": 1e-06,
     "unit": "s",
-    "label": "projected",
-    "source": "Singh et al. 2024 PDF p.3: attempt time 1 ns (Neel-Arrhenius prefactor, their Ref. 40); projected fluctuation time ~ns (PDF p.7, Ref. 28). Fixed at 1 ns because the 2 fJ energy is tied to it."
+    "label": "projected (low) / measured circuit (high)",
+    "source": "Low: ~ns fluctuations projected for in-plane sMTJs (Singh et al. PDF p.7). High: fastest demonstrated sMTJ p-bit circuits fluctuate on microsecond scales (Singh et al. PDF p.24). The 1 ns on PDF p.3 is the Neel-Arrhenius prefactor, not the fluctuation time."
    },
    "readout_dead_fraction": {
     "low": 0.0,
@@ -66,6 +59,20 @@
     "unit": "fraction",
     "label": "assumed",
     "source": "Continuous comparator readout of a free-running thermal sMTJ; small dead time assumed."
+   },
+   "P_cell": {
+    "low": 2e-06,
+    "high": 2e-06,
+    "unit": "W (bias + driver/comparator per cell)",
+    "label": "projected",
+    "source": "Singh et al. 2024 PDF p.7: 2 fJ per random bit at ~1 ns fluctuations (their Ref. 28) -> ~2 uW held fixed across attempt times, so energy per bit = P_cell x tau."
+   },
+   "P_cell_high_factor": {
+    "low": 1.0,
+    "high": 10.0,
+    "unit": "multiplier on P_cell",
+    "label": "assumed",
+    "source": "x10 margin for periphery not in Ref. 28's estimate (assumed, not from the paper)."
    }
   },
   "actuated_sMTJ (secondary, can only lower the verdict)": {
@@ -97,14 +104,15 @@
   "high": 1.07e-12,
   "unit": "J",
   "label": "projected",
-  "source": "Aadit et al. 2026 (arXiv:2606.25313) PDF p.30: 0.29 pJ local logic per flip (one 8442-p-bit partition, 248 mW at 100 MHz, Table S4) plus 0.39-0.78 pJ links. Low end = one partition without links."
+  "source": "Aadit et al. 2026 (arXiv:2606.25313) PDF p.30: 0.29 pJ local logic per flip (one 8442-p-bit partition, 248 mW at 100 MHz, Table S4) plus 0.39-0.78 pJ links. Low end = one partition without links.",
+  "note": "Includes links at the high end; chip_overhead.fraction_of_dynamic is NOT applied to this entry (no double counting)."
  },
  "ASIC_op_energy_7nm": {
-  "low": 3e-14,
+  "low": 3e-15,
   "high": 3e-13,
   "unit": "J per 16-bit fixed-point op (add or multiply, incl. local register access)",
-  "label": "projected (derived)",
-  "source": "Anchored to the same ASAP7 7 nm design as the p-bit ASIC: 0.29 pJ per p-bit update (Aadit et al. 2026 PDF p.30), an update being a small fixed-point MAC over its neighbours plus an RNG compare (several ops). Range 0.03-0.3 pJ per op; the high end covers a 16-bit multiply. Horowitz 2014 is background only (no page-verified copy available here), not a numeric source."
+  "label": "assumed (low) / projected anchor (high)",
+  "source": "Anchored to the same ASAP7 7 nm design as the p-bit ASIC: 0.29 pJ per p-bit update (Aadit et al. 2026 PDF p.30), an update being a small fixed-point MAC over its neighbours plus an RNG compare (several ops). Range 0.03-0.3 pJ per op; the high end covers a 16-bit multiply. Horowitz 2014 is background only (no page-verified copy available here), not a numeric source. Low end lowered to 3 fJ (16-bit add at 7 nm, assumed) because most of the 0.29 pJ anchor is RNG+LUT (Singh et al. PDF p.7: LFSR+LUT 145 fJ, Xoshiro+LUT 293 fJ at ASAP7)."
  },
  "ASIC_mem_access_7nm": {
   "low": 3e-14,
@@ -127,7 +135,8 @@
    "unit": "W per chip (controller, clock, leakage)",
    "label": "projected (anchor) / assumed (range)",
    "source": "Aadit et al. 2026 PDF p.30: leakage 0.52 mW for an 8442-p-bit 7 nm partition. Range 0.1-10 mW per chip; the same absolute term is charged to the sMTJ chip and the digital ASIC filter, multiplied by each one's time per observation."
-  }
+  },
+  "sharing": "fraction_of_dynamic and static_W are drawn once per Monte Carlo sample and applied identically to the sMTJ chip and the digital ASIC filter (correlated)."
  },
  "interconnect_E_per_bit": {
   "low": 5e-15,
