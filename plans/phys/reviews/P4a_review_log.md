@@ -84,3 +84,5 @@ ChatGPT: independent device draws vs plan section 6 joint draws (labelled as dep
 medians 4.2e4); break-even per attempt relabelled a ceiling; json field names for mean vs median chip time; calibration
 makes the estimate conditional. Gemini: field-name mismatch; negative break-even explained; calibration check listed
 as a departure; comparator ops included; FPGA departure vs frozen rule explained. All applied; reading unchanged.
+
+## Final (b246fcca6): ChatGPT accept (no blocking issues), Gemini accept (none). Separate Claude: accept after fixes, all applied.
