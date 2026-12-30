@@ -1,35 +1,195 @@
 {
- "_note": "P4a numeric ranges (plan v4.4 section 6). Each entry: low, high (log-uniform), unit, label (measured/projected/assumed), source with PDF page. Frozen before any count once reviewed. Same-device entries share one draw via 'device_group'.",
- "sMTJ_E_per_random_bit": {"low": 2e-15, "high": 2e-14, "unit": "J", "label": "projected", "device_group": "smtj",
-   "source": "Singh et al. 2024 (arXiv:2304.05949) Fig. 4b, PDF p.7: sMTJ p-bit 2 fJ per random bit (repeated from their Ref. 28, assumes ~1 ns fluctuations); high end x10 because the same paper says Ref. 28's digital estimate was low by about an order of magnitude once periphery is included."},
- "sMTJ_attempt_time": {"low": 1e-9, "high": 1e-6, "unit": "s", "label": "projected (low) / measured (high)", "device_group": "smtj",
-   "source": "1 ns: in-plane sMTJ projection, Singh et al. 2024 PDF p.7 (tau ~1 ns, their Ref. 19). 29 ns to 2.3 us dwell times measured in actuated sMTJs, Sidi El Valli & Kent 2025 (arXiv:2509.13458) PDF p.1; their experiment used ~ms-scale devices (Singh et al. PDF p.3, up to 20 ms) which are excluded as too slow."},
- "P_cell_rule": "P_cell = sMTJ_E_per_random_bit / sMTJ_attempt_time (same device draw). E.g. 2 fJ at 1 ns = 2 uW.",
- "P_edge_over_P_cell": {"low": 1.0, "high": 3.0, "unit": "ratio", "label": "assumed",
-   "source": "No pair-unit device exists (plan section 4, optimistic primary). Assumed 1-3x a cell: one comparator/driver per direction plus a shared bias input."},
- "readout_dead_fraction": {"low": 0.1, "high": 0.8, "unit": "fraction of attempt time", "label": "measured (high) / assumed (low)",
-   "source": "Sidi El Valli & Kent 2025 PDF p.3: 1 ns actuation then 0.4 ns gap and 4.6 ns read pulse (read longer than actuation, ~0.8 of the cycle). Low end assumed for integrated sensing."},
- "settling_per_bias_write": {"low": 1e-9, "high": 1e-8, "unit": "s", "label": "assumed",
-   "source": "On-chip DAC/bias settling of a few ns at 7-28 nm nodes; assumed range, no paper value for this circuit."},
- "E_bias_write": {"low": 1e-14, "high": 1e-12, "unit": "J per pair-unit write", "label": "assumed",
-   "source": "Small SRAM/register write plus DAC update; between the 0.29 pJ per digital p-bit update (Aadit et al. 2026 PDF p.30) and 10 fJ."},
- "sMTJ_chip_overhead_fraction": {"low": 0.1, "high": 1.0, "unit": "fraction added to cell+edge power", "label": "assumed",
-   "source": "Controller, clock, leakage, peripheral static power on the same basis as the ASIC comparator (plan section 4). Aadit et al. 2026 PDF p.30: links add 0.39-0.78 pJ to 0.29 pJ local logic per flip, i.e. 1.3-2.7x, used as a reference for the high end."},
- "FPGA_E_per_update": {"low": 5.9e-11, "high": 7.1e-11, "unit": "J per attempted update (whole platform)", "label": "measured",
-   "source": "Aadit et al. 2026 (arXiv:2606.25313) PDF p.5: 2.53e12 updates/s at 50 MHz with the six-FPGA platform drawing 150-180 W -> 59-71 pJ per attempted update; most of it static device power (PDF p.29)."},
- "digital_ASIC_E_per_pbit_update_7nm": {"low": 2.9e-13, "high": 1.07e-12, "unit": "J", "label": "projected",
-   "source": "Aadit et al. 2026 PDF p.30: 0.29 pJ local logic per flip (ASAP7, 8442-p-bit partition, 248 mW at 100 MHz, Table S4) plus 0.39-0.78 pJ links."},
- "digital_RNG_E_per_bit_7nm": {"low": 2.3e-14, "high": 2.93e-13, "unit": "J", "label": "projected",
-   "source": "Singh et al. 2024 Fig. 4b PDF p.7 (ASAP7 HSPICE): LFSR 23 fJ, LFSR+LUT 145 fJ, Xoshiro+LUT 293 fJ per random bit."},
- "ASIC_op_energy_7nm": {"low": 5e-15, "high": 1e-13, "unit": "J per 16-bit fixed-point op (add or multiply)", "label": "projected",
-   "source": "Horowitz 2014 ISSCC 45 nm operation energies (8/32-bit int add 0.03/0.1 pJ, 32-bit int mult 3.1 pJ, 16-bit FP mult ~1.1 pJ; page to be confirmed) scaled to 7 nm by 3-10x; range chosen to include 16-bit multiplies at the high end."},
- "ASIC_mem_access_7nm": {"low": 1e-14, "high": 1e-12, "unit": "J per 16-bit SRAM access (small local SRAM/registers)", "label": "projected",
-   "source": "Horowitz 2014: 8 KB SRAM 64-bit read ~10 pJ at 45 nm; registers/small SRAM at 7 nm 10 fJ-1 pJ (assumed scaling)."},
- "ASIC_exp_cost_ops": {"low": 10, "high": 40, "unit": "ops per exponential (fixed-point, table + polynomial)", "label": "assumed", "source": "Fixed-point exp by small table plus polynomial."},
- "ASIC_overhead_fraction": {"low": 0.1, "high": 1.0, "unit": "fraction added to op energy", "label": "assumed",
-   "source": "Same range as sMTJ_chip_overhead_fraction (same accounting boundary)."},
- "CPU_E_per_op_system": {"low": 2e-11, "high": 1e-9, "unit": "J per arithmetic op, whole system share", "label": "assumed",
-   "source": "Horowitz 2014: ~70 pJ per instruction overhead at 45 nm vs a few pJ of arithmetic; low end for vectorised modern cores, high end includes memory hierarchy and idle/static share."},
- "photonic_E_per_flip": {"low": 4.9e-9, "high": 4.9e-9, "unit": "J", "label": "measured", "source": "arXiv:2511.04300 PDF p.1: 2.7e9 flips/s, 4.9 nJ/flip (reference only, not a decision input)."},
- "excluded": "arXiv:2503.10302 gives no energy per flip in the text we checked (misattributed in plan v1); arXiv:2110.02481 reports flips/s scaling but no energy figure used here."
+ "_note": "P4a numeric ranges v2 (plan v4.4 section 6), revised after range review 1 (separate Claude). Each entry: low, high (log-uniform), unit, label, source with PDF page (page = PDF page index of the arXiv PDF). Entries sharing 'device_group' come from one joint draw. Frozen before any count once reviewed.",
+ "P_cell_rule": "thermal sMTJ: P_cell = E_per_random_bit / attempt_time (e.g. 2 fJ / 1 ns = 2 uW). actuated sMTJ: energy per attempt charged as E_per_switching_event x switching probability per attempt (bounded above by 1 per attempt; primary secondary-case uses 1, conservative).",
+ "P_edge_over_P_cell": {
+  "low": 1.0,
+  "high": 3.0,
+  "unit": "ratio",
+  "label": "assumed",
+  "source": "No pair-unit device exists (plan section 4, optimistic primary). Assumed 1-3x a cell: one comparator/driver per direction plus a shared bias input."
+ },
+ "settling_per_bias_write": {
+  "low": 1e-09,
+  "high": 1e-08,
+  "unit": "s",
+  "label": "assumed",
+  "source": "On-chip DAC/bias settling of a few ns at 7-28 nm nodes; assumed range, no paper value for this circuit."
+ },
+ "E_bias_write": {
+  "low": 1e-14,
+  "high": 1e-12,
+  "unit": "J per pair-unit write (both directions)",
+  "label": "assumed",
+  "source": "Register write plus DAC update; between 10 fJ and the 0.29-1 pJ digital update scale (Aadit et al. 2026 PDF p.30)."
+ },
+ "digital_RNG_E_per_bit_7nm": {
+  "low": 2.3e-14,
+  "high": 2.93e-13,
+  "unit": "J",
+  "label": "projected",
+  "source": "Singh et al. 2024 Fig. 4b PDF p.7 (ASAP7 HSPICE): LFSR 23 fJ, LFSR+LUT 145 fJ, Xoshiro+LUT 293 fJ per random bit."
+ },
+ "ASIC_exp_cost_ops": {
+  "low": 10,
+  "high": 40,
+  "unit": "ops",
+  "label": "assumed",
+  "source": "Fixed-point exp by small table plus polynomial."
+ },
+ "photonic_E_per_flip": {
+  "low": 4.9e-09,
+  "high": 4.9e-09,
+  "unit": "J",
+  "label": "measured",
+  "source": "arXiv:2511.04300 PDF p.1: 2.7e9 flips/s, 4.9 nJ/flip (reference only, not a decision input)."
+ },
+ "excluded": "arXiv:2503.10302 gives no energy per flip in the text we checked (misattributed in plan v1); arXiv:2110.02481 reports flips/s scaling but no energy figure used here.",
+ "device_groups": {
+  "thermal_sMTJ (primary)": {
+   "E_per_random_bit": {
+    "low": 2e-15,
+    "high": 2e-14,
+    "unit": "J",
+    "label": "projected (low) / assumed (high)",
+    "source": "Singh et al. 2024 (arXiv:2304.05949) Fig. 4b, PDF p.7: sMTJ p-bit 2 fJ per random bit, repeated from their Ref. 28, assuming ~nanosecond fluctuations (PDF p.7). The x10 high end is assumed (not from the paper)."
+   },
+   "attempt_time": {
+    "low": 1e-09,
+    "high": 1e-09,
+    "unit": "s",
+    "label": "projected",
+    "source": "Singh et al. 2024 PDF p.3: attempt time 1 ns (Neel-Arrhenius prefactor, their Ref. 40); projected fluctuation time ~ns (PDF p.7, Ref. 28). Fixed at 1 ns because the 2 fJ energy is tied to it."
+   },
+   "readout_dead_fraction": {
+    "low": 0.0,
+    "high": 0.2,
+    "unit": "fraction",
+    "label": "assumed",
+    "source": "Continuous comparator readout of a free-running thermal sMTJ; small dead time assumed."
+   }
+  },
+  "actuated_sMTJ (secondary, can only lower the verdict)": {
+   "E_per_switching_event": {
+    "low": 8e-13,
+    "high": 8e-13,
+    "unit": "J",
+    "label": "measured",
+    "source": "Sidi El Valli & Kent 2025 (arXiv:2509.13458) PDF p.5: approximately 0.8 pJ per switching event."
+   },
+   "attempt_time": {
+    "low": 9.6e-09,
+    "high": 9.6e-09,
+    "unit": "s",
+    "label": "measured",
+    "source": "PDF p.3: cycle S1 1 ns, gap 2.6 ns, S2 1 ns, gap 0.4 ns, read 4.6 ns = 9.6 ns per attempt. (Dwell times 29 ns-2.3 us on PDF p.1 are inverse switching rates, not attempt times.)"
+   },
+   "readout_dead_fraction": {
+    "low": 0.48,
+    "high": 0.79,
+    "unit": "fraction",
+    "label": "measured",
+    "source": "PDF p.3 arithmetic: read 4.6/9.6 = 0.48; all non-pulse time 7.6/9.6 = 0.79."
+   }
+  }
+ },
+ "digital_ASIC_E_per_pbit_update_7nm": {
+  "low": 2.9e-13,
+  "high": 1.07e-12,
+  "unit": "J",
+  "label": "projected",
+  "source": "Aadit et al. 2026 (arXiv:2606.25313) PDF p.30: 0.29 pJ local logic per flip (one 8442-p-bit partition, 248 mW at 100 MHz, Table S4) plus 0.39-0.78 pJ links. Low end = one partition without links."
+ },
+ "ASIC_op_energy_7nm": {
+  "low": 3e-14,
+  "high": 3e-13,
+  "unit": "J per 16-bit fixed-point op (add or multiply, incl. local register access)",
+  "label": "projected (derived)",
+  "source": "Anchored to the same ASAP7 7 nm design as the p-bit ASIC: 0.29 pJ per p-bit update (Aadit et al. 2026 PDF p.30), an update being a small fixed-point MAC over its neighbours plus an RNG compare (several ops). Range 0.03-0.3 pJ per op; the high end covers a 16-bit multiply. Horowitz 2014 is background only (no page-verified copy available here), not a numeric source."
+ },
+ "ASIC_mem_access_7nm": {
+  "low": 3e-14,
+  "high": 1e-12,
+  "unit": "J per 16-bit local SRAM access",
+  "label": "assumed",
+  "source": "Small local SRAM at 7 nm; low end equal to a register-level op, high end ~30x an op (memory access well above arithmetic, Sze et al. 2017 arXiv:1703.09039 PDF p.13-14)."
+ },
+ "chip_overhead": {
+  "fraction_of_dynamic": {
+   "low": 0.3,
+   "high": 2.7,
+   "unit": "fraction added",
+   "label": "projected (high) / assumed (low)",
+   "source": "Aadit et al. 2026 PDF p.30: links add 0.39-0.78 pJ to 0.29 pJ local logic (1.3-2.7x). Applied identically to the sMTJ chip and the digital ASIC filter."
+  },
+  "static_W": {
+   "low": 0.0001,
+   "high": 0.01,
+   "unit": "W per chip (controller, clock, leakage)",
+   "label": "projected (anchor) / assumed (range)",
+   "source": "Aadit et al. 2026 PDF p.30: leakage 0.52 mW for an 8442-p-bit 7 nm partition. Range 0.1-10 mW per chip; the same absolute term is charged to the sMTJ chip and the digital ASIC filter, multiplied by each one's time per observation."
+  }
+ },
+ "interconnect_E_per_bit": {
+  "low": 5e-15,
+  "high": 5e-13,
+  "unit": "J per bit moved on chip (fan-out, latch distribution, readout)",
+  "label": "assumed (high end anchored)",
+  "source": "High end 0.25-0.5 pJ/bit is the die-to-die UCIe figure (Aadit et al. 2026 PDF p.30); on-chip short wires assumed down to ~5 fJ/bit."
+ },
+ "E_latch_write_and_readout": {
+  "rule": "5 bits per latch/state word (one-hot index), charged as interconnect_E_per_bit x bits plus one ASIC op per word",
+  "label": "assumed"
+ },
+ "power_gated_leakage_fraction": {
+  "low": 0.01,
+  "high": 0.1,
+  "unit": "fraction of P_cell while gated",
+  "label": "assumed",
+  "source": "Gated sMTJ bias and driver leakage."
+ },
+ "counters_normalisation_smoothing": "Charged with ASIC_op_energy_7nm and ASIC_mem_access_7nm per operation (N*m increments, 32 divides, 32 smoothing MACs).",
+ "FPGA_pbit": {
+  "E_per_update": {
+   "low": 5.9e-11,
+   "high": 7.1e-11,
+   "unit": "J per attempted update (whole platform)",
+   "label": "measured",
+   "source": "Aadit et al. 2026 PDF p.5: 2.53e12 updates/s at 50 MHz, six-FPGA platform 150-180 W; static share dominant (PDF p.28)."
+  },
+  "rule": "Whole-platform energy per attempted update at the measured 50 MHz; secondary report only."
+ },
+ "conventional_FPGA_filter": {
+  "P_device_W": {
+   "low": 2.0,
+   "high": 30.0,
+   "unit": "W whole device",
+   "label": "assumed",
+   "source": "One mid-size FPGA running a small fixed-point filter; 49 W static of a large FPGA (Aadit et al. 2026 PDF p.28) as an upper reference; low end a small device."
+  },
+  "clock_Hz": {
+   "low": 100000000.0,
+   "high": 300000000.0,
+   "unit": "Hz",
+   "label": "assumed"
+  },
+  "ops_per_cycle": {
+   "low": 16,
+   "high": 256,
+   "unit": "parallel fixed-point ops",
+   "label": "assumed"
+  }
+ },
+ "CPU": {
+  "E_per_op_system": {
+   "low": 2e-11,
+   "high": 1e-09,
+   "unit": "J per arithmetic op, whole-system share",
+   "label": "assumed",
+   "source": "Vectorised modern core at the low end; memory hierarchy, instruction overhead and idle/static share at the high end. No page-verified source; reported as assumed."
+  }
+ },
+ "explicit_zeros": {
+  "synchronisation": "0: members and forward samples run independently between observations; the observation clock is shared with the conventional side.",
+  "reset": "0 beyond the latch and initialisation writes already counted."
+ }
 }
