@@ -17,3 +17,8 @@ Stage A assumes exact local proposal sampling a pulse won't execute. T1 sensible
 - Separate Claude: accept after fixes — no bug found (Expm vs scipy 3e-11, N→∞ agrees with N=128 Gillespie, pulse energy and timing right). But "limited by δ < τ_obs" is wrong: longer pulses hurt because the pulse targets π·lik and erases the prediction; tempering α<1 also worse (post hoc, landscapes 13–14). Next step if any: member that keeps its pre-pulse state. (Fixed in the result text.)
 - ChatGPT: accept after fixes — discrepancy mixed readouts (0.27; matched 0.23); call it finite-pulse architectural bias, not an intrinsic p-bit limit; end the line; memory-retaining pulse only as a separate hypothesis. (Fixed.)
 - Gemini: accept as is — caveat δ at grid edge; kernel TV small but compounds; next, if any, local reweighting or light resampling on the same benchmark.
+
+# P1c plan v1.1, round 1
+- Separate Claude (on v1): proceed after fixes — C1 cannot be built, make C2 the test; sweep pulse rate; κ on pulse; latch cost; prior work (sequential MCMC, FPF, nudging). No code bugs (C1 at L=30τ_obs equals A1 to 1e-12). → v1.1.
+- ChatGPT: do not proceed — latch kept without Z(x̄) reweighting, so C1 at L→∞ is A1, not Bayes. → v1.2 §10.1 (by design; bias measured, labelled).
+- Gemini: proceed after fixes — report cut-pulse fraction in the s sweep; note τ-dependent coupling as unmodelled control cost; prior work (IF2, SMC samplers, AIS, Landauer). → v1.2 §10.2–10.3.
