@@ -41,3 +41,7 @@ ratio is device-independent except settling). Taken into v4.2.
 Forward-sample initialisation settling enters chip time and the gate; full critical-path latency reported (parallel vs
 sequential steps); secondaries reported as sensitivity results, downgrade-only kept for this plan's verdict as a
 conservative convention (reconciles ChatGPT with the separate Claude). Taken into v4.3 together with round 5.
+## Round 6 (v4.3): separate Claude revise then proceed (4, no redesign)
+Settling term T_set added to the energy formula (dead-time fraction = per-attempt only, per-write settling separate);
+no-power-gating case powered for the critical-path latency; A2 ineligible if no grid N qualifies; header reviewer
+counts corrected. Taken into v4.4.
