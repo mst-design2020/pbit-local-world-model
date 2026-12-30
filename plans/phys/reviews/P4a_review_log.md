@@ -61,3 +61,4 @@ R4 (ChatGPT, v5): two coherent readout scenarios (PCSA primary, constant current
 R5 (separate Claude, v6.1): primary bias-path power undefined -> continuous bias_current x V_supply (series NMOS-MTJ, Singh Fig. 1), separate constant-current case dropped. -> v6.2.
 R5 (Gemini, v6.2): secondary direction wording; actuated wording; gated leakage scope. -> v6.4.
 R5 (ChatGPT, v6.1/v6.3): agrees continuous bias power must be charged; probability-to-voltage calibration with both DAC tails and rail check; low-current sensitivity; version label. "After these three corrections, freeze and proceed to the calculation." -> v6.5.
+R6 (separate Claude, v6.5): calibration check must not add a hard-fail condition outside the frozen gate; floor should come from V_IN quantisation. -> v6.6: calibration is reported only (rail check and quantisation error), descriptive; recorded here as an addition to the frozen plan that does not change any reading rule.
