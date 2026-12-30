@@ -62,3 +62,7 @@ R5 (separate Claude, v6.1): primary bias-path power undefined -> continuous bias
 R5 (Gemini, v6.2): secondary direction wording; actuated wording; gated leakage scope. -> v6.4.
 R5 (ChatGPT, v6.1/v6.3): agrees continuous bias power must be charged; probability-to-voltage calibration with both DAC tails and rail check; low-current sensitivity; version label. "After these three corrections, freeze and proceed to the calculation." -> v6.5.
 R6 (separate Claude, v6.5): calibration check must not add a hard-fail condition outside the frozen gate; floor should come from V_IN quantisation. -> v6.6: calibration is reported only (rail check and quantisation error), descriptive; recorded here as an addition to the frozen plan that does not change any reading rule.
+## Ranges frozen
+Gemini: proceed as is (v6.5). ChatGPT: freeze after its three v6.3 changes (all in v6.5). Separate Claude: its two v6.5 points in v6.6.
+Frozen ranges file: results/phys/p4a_ranges.json at commit f35d0680152ed2ec77843597ee6461aa5585d6e4 (v6.6), for plan v4.4 (f9be5c8eb).
+Nothing in that file changes after counting starts.
