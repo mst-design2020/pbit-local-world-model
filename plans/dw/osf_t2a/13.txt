@@ -1,0 +1,1 @@
+Logarithms of ratios of seed means, averaged over rho and exponentiated (geometric mean). Days 0 to 499 are summarised as 2 x Rmean - R2 for one descriptive comparison.

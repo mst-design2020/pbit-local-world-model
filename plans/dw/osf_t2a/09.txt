@@ -1,0 +1,1 @@
+Arm (6 levels, see Study design) and rho (8 levels). The estimator's kappa ({KAPPA}) and calibration ({CAL}) are fixed from stage 0 and are not manipulated.
