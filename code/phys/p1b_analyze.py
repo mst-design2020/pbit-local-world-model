@@ -42,7 +42,7 @@ for b in (0.5, 0.75, 1, 1.25, 1.5):
     i_ = med('A1p', 'primary', f"R2_{FR['lam']}", N='inf', kappa=1.0, beta=b, kpulse=None)[0]
     a2 = med('A2', 'primary', 'R1_0.001', N=64, kappa=1.0, beta=b)[0]
     print(f'b={b:5} {f_:6.3f} | {i_:6.3f} | {a2:6.3f}'); out[f'beta_{b}'] = dict(frozen=f_, inf=i_, A2_R1=a2)
-disc = inf - med('A1', 'primary', 'R1_0.001', N='inf', kappa=1.0, beta=1.0)[0]
-print(f'filtering-performance discrepancy (A1p inf frozen - A1 inf R1 1e-3): {disc:.3f}')
+disc = med('A1p', 'primary', 'R1_0.001', N='inf', kappa=1.0, beta=1.0, kpulse=None)[0] - med('A1', 'primary', 'R1_0.001', N='inf', kappa=1.0, beta=1.0)[0]
+print(f'filtering-performance discrepancy (A1p inf - A1 inf, population readout, lam 1e-3): {disc:.3f}')
 out['discrepancy'] = disc
 json.dump(out, open('results/phys/p1b_summary.json', 'w'), indent=1)
