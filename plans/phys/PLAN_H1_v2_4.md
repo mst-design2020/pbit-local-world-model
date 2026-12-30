@@ -115,6 +115,7 @@ local particle filters (Rebeschini & van Handel 1301.6585).
   streams differ with N (a resampling filter cannot share them exactly).
 - The sensor-neighbourhood near-exact filter (reported only) is dropped: with a 4,096-state block and a 0.01 step it
   costs far more than the exact filter. Not used for any decision.
+- Sensitivity: the primary under the fraction reading (m_obs = 2, q = 0.05, r_obs = 0.5) is reported next to the primary.
 - The mean-field and block filters are run with a numba copy of the same code (equal to rounding, 1e-15).
 - PF clipping frequency = hidden sites where every particle agrees; clipping cost = nats added at such sites when
   they are right.

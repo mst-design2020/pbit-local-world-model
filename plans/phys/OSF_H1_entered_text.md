@@ -1,7 +1,6 @@
 <!-- working file: everything below this line is entered -->
 
-Title: Does a partially observed, time-changing Ising field need a particle filter? Accuracy gate for a bootstrap
-particle filter with asynchronous Glauber proposals against exact, mean-field and block (Boyen-Koller) filters
+Title: Accuracy gate for a bootstrap particle filter with asynchronous Glauber proposals on a partially observed, time-changing Ising field, against exact, mean-field and block (Boyen-Koller) filters
 
 Description: First registration in a line on probabilistic-bit (p-bit) hardware for sequential inference. An earlier
 cost estimate (not registered; commit-frozen in the repository) found that a weightless physical correction of
@@ -18,12 +17,22 @@ github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-w
 Hypotheses / questions (no direction claimed): Q1 (primary decision): on the primary combination, the PF passes at
 some N <= 256 and both cheap filters fail. Readings fixed in advance: (a) PF passes and both cheap filters fail ->
 a cost study follows; (b) a cheap filter passes -> too easy at this size (stop); (c) no N <= 256 passes -> stop.
-(b) is checked first, then (a), otherwise (c).
+(b) is checked first, then (a), otherwise (c). A cheap filter passes by the same rule as the PF (both medians <= 0.1).
+The primary combination was chosen on development seeds among those where both cheap filters failed on the sensor
+score, so (b) tests whether that failure holds on new seeds.
 
 Design: simulation. World seeds 101-124 (24), 4 filter replicates per seed, N in {16, 32, 64, 128, 256, 512, 1024}.
 Run length 2,000 time units (1/k0). Primary combination selected on development seeds 1-6 by the written rule
 (informative: exact gain >= 20% of the prior sensor loss and >= 10% of ln 2 for hidden sites; both cheap filters'
 sensor Delta/G > 0.1; largest sensor gain in nats; if none, stop): m_obs = 4, q = 0.05, r_obs = 0.5 (development medians: exact sensor gain 0.665 nats = 0.32 of the prior loss; mean-field Delta/G sensors 0.32, hidden 0.29; block Delta/G sensors 0.14, hidden 0.10). Development grid: 12 of 18 combinations informative; in 8 of 18 both cheap filters have sensor Delta/G > 0.1 (all at r_obs = 0.5 or with q = 0.2); 4 eligible; full table in results/phys/h1_dev_select.json.
+Disclosure: the plan said "largest G_sensor" without units. After 2 of the 18 development combinations had been seen
+(both with m_obs = 2), this was fixed as the gap in nats; the code had first used the gap as a fraction of the prior
+loss. Under the fraction reading the primary would be m_obs = 2, q = 0.05, r_obs = 0.5 (0.387 vs 0.316). All 18
+combinations are evaluated, and that combination's result is reported as a sensitivity next to the primary.
+Other clarifications before evaluation (plan note): the sensor-neighbourhood near-exact filter is dropped (cost);
+the block filter's observation update is one joint Bayes update per block; at L = 3 some outside neighbours share a
+block (an extra approximation there); mean-field and block filters run in a numba copy equal to the reference code
+to 1e-15.
 
 Outcomes: sensor score = mean predictive log-loss of the joint sensor reading at each observation; hidden-site score
 = mean posterior-marginal log-loss of the true spin at non-sensor sites. Delta/G = (L_filter - L_exact) / (L_prior -

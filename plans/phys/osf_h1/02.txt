@@ -1,0 +1,1 @@
+Computer simulation, no human or animal subjects. Code, settings, the primary combination and the analysis script are frozen before the evaluation seeds are generated; the analysis is run once.

@@ -1,0 +1,1 @@
+No randomization of units. World seeds 101-124 and replicate seeds are fixed in advance; common random numbers across N (same seed for every N, nested initial particles).
