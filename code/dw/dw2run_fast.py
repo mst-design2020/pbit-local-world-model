@@ -14,12 +14,13 @@ from dw1core import (make_grid, dijkstra_path, obs_field, SNR, make_world, predi
 from pfx import PFX
 from fastchain import wg_day
 from ex2rule import ex2_decide, ex2_observe, ex2_record
+from t2est import make_t2, t2_gamma, t2_decide, t2_observe, t2_record
 from hyfield import HyPredictor, _logit, _sig
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 H_PRIOR = json.load(open(os.path.join(HERE, '..', 'ts', 'h_prior.json')))
 Q_DIR = os.path.join(HERE, '..', '..', 'results', 'dw', 'prior_q')
-CHAIN_KINDS = ('WGD', 'WG', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
+CHAIN_KINDS = ('WGT', 'WGD', 'WG', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGt', 'WGm', 'WGg', 'WGind', 'CG', 'HY', 'HYmf', 'HYind', 'HYmfind')
 LMULT = float(os.environ.get('DW2_LMULT', '3'))   # PFX window = LMULT/rho days (chosen on the selection half)
 ALL_TS = ['FF', 'FFmf', 'WG16', 'WG1', 'CG1', 'WGg16', 'WGind16', 'PFX256']
 ALL_METHODS = ALL_TS + [m + 'g' for m in ALL_TS if m != 'WGind16']
@@ -145,7 +146,7 @@ def calibrated_h(g, J, q, meanfield=False):
 def split_name(m):
     greedy = m.endswith('g')
     base = m[:-1] if greedy else m
-    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGD', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
+    for pre in ('HYmfind', 'HYmf', 'HYind', 'HY', 'WGT', 'WGD', 'WGm', 'WGind', 'WGg', 'WGt', 'WGd', 'WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WG', 'CG', 'PFX', 'FFmfcal', 'FFcal', 'FFmf', 'FF'):
         if base.startswith(pre):
             rest = base[len(pre):]
             return pre, (int(rest) if rest else None), greedy
@@ -206,6 +207,8 @@ def run(n, J, snr, rho, inst, methods, T):
                     st['D'] = np.zeros(E)
                     st['x'] = (rng.random_sample(E) < q).astype(np.int8)
                     ops[1] += E
+                    if kind == 'WGT':
+                        st['t2'] = make_t2(q, t0, a, s, rho)
                     if kind.startswith('HY'):
                         st['hp'] = HyPredictor(lambda m0, mf: FF2(g, h, J, m0, meanfield=mf), q, J, A, rho)
                         st['hpkind'] = 'LRmf' if kind.startswith('HYmf') else 'LR'
@@ -215,6 +218,9 @@ def run(n, J, snr, rho, inst, methods, T):
                         st['D'] = st['hp'].predict(st['hpkind'], st['D'], st['mpost'])
                     elif kind == 'WGg':
                         st['D'] = gam * st['D']; ops[3] += E
+                    elif kind == 'WGT':                 # T2a: the day's rate from the estimator (or the true rate)
+                        st['D'] = predict_field_refresh(st['D'], q, t2_gamma(st['t2'], t, inst))
+                        ops[3] += 3 * E; ops[0] += 4 * E
                     else:
                         st['D'] = predict_field_refresh(st['D'], q, gam)
                         ops[3] += 3 * E; ops[0] += 4 * E
@@ -225,9 +231,9 @@ def run(n, J, snr, rho, inst, methods, T):
                 tau = float(os.environ['DW_TAU']) if kind == 'WGt' else 1.0
                 Hf = tau * (h + st['D']); Jt = tau * J
                 rb = np.zeros(E)
-                keep = kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD')
+                keep = kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD', 'WGT')
                 if keep:
-                    W = int(os.environ['DW_WIN']) if kind != 'WGD' else k; P = np.empty((k, E))
+                    W = int(os.environ['DW_WIN']) if kind not in ('WGD', 'WGT') else k; P = np.empty((k, E))
                 rb = wg_day(st['x'], Hf, Jt, ptr, idx, order, k, ops, P if keep else np.empty((1, 1)), keep)
                 mhat = rb / k
                 # EX1 (plan v7). The belief, its chain and its k sweeps are those of WG-k; only the estimate used
@@ -248,6 +254,8 @@ def run(n, J, snr, rho, inst, methods, T):
                 mhat_dec = None
                 if kind == 'WGD':
                     mhat_dec = ex2_decide(st, t, inst, k, P, mhat, path, t0, a)
+                elif kind == 'WGT':
+                    mhat_dec = t2_decide(st['t2'], t, inst, k, P, mhat)
                 elif keep:
                     mfull = mhat
                     rs7 = np.random.RandomState([7, inst, t])
@@ -296,7 +304,7 @@ def run(n, J, snr, rho, inst, methods, T):
                 xsmp = X[rng.randint(k)].copy()
             else:
                 raise ValueError(m)
-            dec = mhat_dec if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD') else None
+            dec = mhat_dec if kind in ('WGl', 'WGw', 'WGs', 'WGc', 'WGe', 'WGD', 'WGT') else None
             w = t0 * (1.0 + a * ((mhat if dec is None else dec) if greedy else xsmp))
             mask = path(w)
             masks[t] = mask
@@ -314,6 +322,8 @@ def run(n, J, snr, rho, inst, methods, T):
             elif kind in CHAIN_KINDS:
                 if kind == 'WGD':
                     ex2_observe(st, on, y, mhat, mask, t0, a, s)
+                if kind == 'WGT':
+                    te = time.time(); t2_observe(st['t2'], t, on, y, mhat, xs[t], E); st['t2sec'] = st.get('t2sec', 0.0) + time.time() - te
                 st['D'] = st['D'].copy(); st['D'][on] += dH; ops[0] += len(on)
                 if kind.startswith('HY'):           # posterior marginals: RB marginals, observed edges updated
                     mp = mhat.copy(); mp[on] = _sig(_logit(mhat[on]) + dH); st['mpost'] = mp
@@ -351,6 +361,8 @@ def run(n, J, snr, rho, inst, methods, T):
             rec['err_nbcorr'] = float(np.corrcoef(Er[:, ii].ravel(), Er[:, jj].ravel())[0, 1])
         if kind == 'WGD':
             rec['ex2'] = ex2_record(st)
+        if kind == 'WGT':
+            rec['t2'] = t2_record(st['t2']); rec['t2']['est_sec'] = st.get('t2sec', 0.0)
         if kind == 'PFX':
             rec['ess'] = float(np.mean(st['pf'].ess)); rec['C'] = st['pf'].C; rec['L'] = st['pf'].L
             rec.update(st['pf'].summary())
