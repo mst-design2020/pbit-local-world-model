@@ -16,3 +16,13 @@ Gemini: split chip time by chain role (forward samples have no pulse); synapse/c
 gate on the favourable branch; verify ranges with page citations; A2 as the iso-accuracy denominator if cheaper; note
 the P1d narrow pass.
 All taken into v3.
+## Round 3 (v3): Gemini proceed as is (verify ranges before freezing); ChatGPT revise then proceed (4); separate Claude revise then proceed (8)
+ChatGPT: parallel vs reuse of 1,024 chains; synapse accounting without double counting; observation-gap reference
+including init/programming/settling/readout; update this log.
+Separate Claude: fix device dynamics (uniformization at the true largest rate, e^15 spread from ECLIP) and the one-hot
+neighbour move; freeze ranges as numbers with citations before counting; same accounting boundary (sMTJ controller,
+clock, leakage); add a projected digital ASIC exact filter; restate feasibility gate as rates; secondary results can
+only downgrade, must survive no power gating; middle-band decision recorded now; fixed A2 N grid, optimal proposal
+charged at exact-filter cost.
+All taken into v4. Still open by design: the numeric ranges file (results/phys/p4a_ranges.json) is built, cited and
+reviewed before any count.
