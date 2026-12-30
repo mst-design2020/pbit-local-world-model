@@ -11,7 +11,8 @@ D_A_true on days t >= DW_WARM (share at b=1, at b=1024, share of days whose b di
 the most frequent b; per seed, then averaged over seeds; 'collapsed' if b=1 plus b=1024 share or the most-frequent
 share reaches COLLAPSE_LINE), zero-regret counts. Stops on: any mismatch of seed, rho, T, rho_hat, rule settings or
 block length; fewer than 2 complete seeds; any zero or non-finite seed-mean ratio (in the estimate or any resample).
-A seed missing any arm at any rho is dropped and listed. Writes results/dw/t1/summary.json."""
+No seed is dropped: any missing file stops the analysis (rerun, or replace per plan with an explicit seed list as 7th arg).
+Exploratory: log G_true(T1) - log G(EX2) with an interval from independent bootstraps (seed BSEED+1 for EX2). Writes results/dw/t1/summary.json."""
 import json, math, os, subprocess, sys
 import numpy as np
 from ex2stats import boot_idx
@@ -23,13 +24,17 @@ RHO_HAT = math.exp(sum(math.log(r) for r in RH) / len(RH))
 N, SEED0, NB, BSEED = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 CLINE, CMIN = float(sys.argv[5]), int(sys.argv[6])
 SEEDS = list(range(SEED0, SEED0 + N))
+if len(sys.argv) > 7:                               # replacement seeds per plan section 4 (only if a seed failed 3 reruns)
+    SEEDS = [int(x) for x in sys.argv[7].split(',')]
+    if len(SEEDS) != N or len(set(SEEDS)) != N:
+        sys.exit('seed list must have N distinct seeds')
 ARMS = ['D_A', 'bstar', 'G1024', 'Gw', 'D_A_true', 'bstar_true']
 T_DAYS, B_REF_LONG, B_REF_SHORT = 1000, 1024, 16   # plan section 2/3 (same as EX2)
 SESOI = 0.95                                       # plan section 5 (same as EX2)
 RULE = dict(DW_HLONG_CAP=fz['DW_HLONG_CAP'], DW_WARM=fz['DW_WARM'], DW_BSTAR=fz['bstar'],
             **{k: v for k, v in fz['rules']['D_A'].items() if k.startswith('DW_')})
 WARM = int(fz['DW_WARM'])
-EX2_CI = json.load(open(ROOT + '/ex2/eval_summary.json'))['H1']['ci95']
+EX2_SUM = json.load(open(ROOT + '/ex2/eval_summary.json'))
 
 
 def same(x, v):
@@ -68,9 +73,9 @@ for a in ARMS:
                     sys.exit('block length mismatch ' + f)
             raw[(a, r, i)] = m['Rmean']
 drop = sorted({i for i in SEEDS for a in ARMS for r in RH if (a, r, i) not in raw})
-keep = [i for i in SEEDS if i not in drop]
-if len(keep) < 2:
-    sys.exit('fewer than 2 complete seeds')
+if drop:                                            # plan section 4: no dropping; rerun or replace, then analyse
+    sys.exit('incomplete seeds (rerun or replace per plan): %s' % drop)
+keep = list(SEEDS)
 X = {a: np.array([[raw[(a, r, i)] for r in RH] for i in keep]) for a in ARMS}   # (seed, rho)
 idx = boot_idx(np.random.RandomState(BSEED), len(keep), NB)
 
@@ -112,8 +117,21 @@ for k, (n_, d_) in dict(G_true=('D_A_true', 'bstar_true'), harm_D_A=('D_A', 'D_A
                         G1024_vs_bstar=('G1024', 'bstar'), Gw_vs_bstar=('Gw', 'bstar')).items():
     desc[k], _ = est(n_, d_)
 desc['G_true']['decision'] = decide(*desc['G_true']['ci95'])
-desc['G_true']['overlaps_EX2_ci'] = bool(desc['G_true']['ci95'][0] <= EX2_CI[1] and desc['G_true']['ci95'][1] >= EX2_CI[0])
 _, gbt = est('D_A_true', 'bstar_true')
+# exploratory replication check: log G_true(T1) - log G(EX2), independent seed sets, independent bootstraps
+ex2_seeds = range(2101, 2101 + int(EX2_SUM['N']))
+E2 = {a: np.array([[list(json.load(open('%s/ex2/eval/%s_r%g_i%d.json' % (ROOT, a, r, i)))['methods'].values())[0]['Rmean']
+                    for r in RH] for i in ex2_seeds]) for a in ('D_A', 'bstar')}
+ie2 = boot_idx(np.random.RandomState(BSEED + 1), len(ex2_seeds), NB)
+with np.errstate(divide='ignore', invalid='ignore'):
+    le2 = np.log(E2['D_A'].mean(0) / E2['bstar'].mean(0)).mean()
+    le2b = np.log(E2['D_A'][ie2].mean(1) / E2['bstar'][ie2].mean(1)).mean(1)
+if not (np.isfinite(le2) and np.isfinite(le2b).all()):
+    sys.exit('non-finite EX2 ratio')
+dlog = np.log(gbt) - le2b
+desc['replication_logdiff_Gtrue_minus_EX2'] = dict(est=float(math.log(desc['G_true']['G']) - le2),
+                                                   ci95=[float(np.quantile(dlog, .025)), float(np.quantile(dlog, .975))],
+                                                   EX2_G_recomputed=float(math.exp(le2)), EX2_G_reported=EX2_SUM['H1']['G'])
 inter = gbh / gbt
 desc['interaction_Ghat_over_Gtrue'] = dict(G=float(H['G'] / desc['G_true']['G']),
                                            ci95=[float(np.quantile(inter, .025)), float(np.quantile(inter, .975))])
@@ -143,7 +161,7 @@ try:
 except Exception:
     commit, dirty = None, None
 out = dict(plan='T1', commit=commit, code_dir_dirty=dirty, args=dict(N=N, seed0=SEED0, NB=NB, BSEED=BSEED, collapse_line=CLINE,
-           collapse_min_rho=CMIN), rho_hat=RHO_HAT, dropped_seeds=drop, n_missing_files=len(missing),
+           collapse_min_rho=CMIN), rho_hat=RHO_HAT, dropped_seeds=drop, n_missing_files=len(missing), seeds=SEEDS if len(sys.argv) > 7 else None,
            primary=H, descriptive=desc, per_rho=per_rho, per_rho_by_misspecification=by_mis,
            n_rho_collapsed=n_collapsed, read_as_fixed_b=n_collapsed >= CMIN,
            best_fixed_b_arm_hat=best_fixed, zero_regret_counts=zero, nonfinite_resamples=NONFINITE,
