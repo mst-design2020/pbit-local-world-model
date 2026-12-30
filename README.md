@@ -1111,6 +1111,20 @@ All results are CPU simulations (NumPy/Numba) with an implementation-independent
 
 Colab (no Google Drive needed): [https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1](https://colab.research.google.com/drive/1zwwBehELgIPqdksLXppW7d9OmwkIzxe1) (`colab/ts_colab.ipynb`, built by `colab/build_nb_ts.py`). It clones the repository, reruns two instances and checks that regret and operation counts match the saved runs exactly (under a minute), and recomputes every table of the report from the saved raw results.
 
+## Separate line: greedy route choice on a changing grid, five pre-registered studies (2026-12-27 to 12-30)
+
+**Technical report:** [report/dw/report.md](report/dw/report.md). The congestion pattern of an 8×8 grid road network follows an Ising prior and changes over time (Glauber dynamics at rate ρ per edge per day); only the chosen route is observed. A warm-started Gibbs sampler tracks the belief, and the route is chosen greedily. Each study was pre-registered on OSF before its evaluation data existed, and each analysis was run once.
+
+- **Q1** ([osf.io/4keba](https://osf.io/4keba)). 1024 Gibbs sweeps per day instead of 16 improved next-day predictive log loss by about 11% (0.894, 95% CI 0.889 to 0.899), but greedy regret was 11% higher.
+- **EX1** ([osf.io/g4q6c](https://osf.io/g4q6c)). Deciding on the mean of one random 16-sweep block of the 1024-sweep chain cut greedy regret by about 38% in a slowly changing world (0.620, 0.544 to 0.706) and raised it in a fast one (1.179). The leftover Monte Carlo error works as exploration. A role for the correlation of the errors was not shown.
+- **EX2** ([osf.io/fw8h2](https://osf.io/fw8h2)). A rule that sets the decision block length from the agent's route-switching history beat the best fixed length by about 4% (0.959, 0.938 to 0.982); the belief used the true ρ. The primary hypothesis was changed after seeing power-seed results (disclosed).
+- **T1** ([osf.io/fk82v](https://osf.io/fk82v)). With a fixed wrong ρ in the belief, the same rule was about 5% worse (1.046, 1.033 to 1.059).
+- **T2a** ([osf.io/9ehyd](https://osf.io/9ehyd)). Estimating ρ online and using it for both the belief's forgetting and a table of block lengths gave about 4% lower regret than a fixed length under the same estimated belief (0.962, 0.948 to 0.977); the gain came from faster-changing worlds, with a loss in the slowest one.
+
+All gains are small and come from one grid size and one observation model. No p-bit hardware was used. **Files.** Code `code/dw/`, raw results `results/dw/`, plans, review records and result notes `plans/dw/` (Japanese, OSF texts in English).
+
+Colab (no Google Drive needed): `colab/dw_colab.ipynb` (built by `colab/build_nb_dw.py`). It reruns one saved run from each of EX1, EX2, T1 and T2a and checks that the regret matches exactly, reruns a reduced T2a comparison (8 seeds), and can recompute each registered analysis from the saved results.
+
 ## Computational details
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).

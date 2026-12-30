@@ -121,8 +121,8 @@ fetch('/results/dw/ex1/')
 show(['analyze_ex1.py', '../../results/dw/ex1/eval', '../../results/dw/ex1/eval_cfg.json', '/tmp/ex1_summary.json'])
 '''),
  code(r'''
-# T1 (110 MB)
-fetch('/results/dw/t1/')
+# T1 (110 MB; also needs the EX2 runs for its comparison with EX2, about 230 MB)
+fetch('/results/dw/t1/', '/results/dw/ex2/eval/')
 show(['analyze_t1.py', '192', '2301', '20000', '20270101', '0.9', '4'])
 '''),
  code(r'''
