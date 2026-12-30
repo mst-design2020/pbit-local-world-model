@@ -49,3 +49,4 @@ m= 2: secondary 0.227 | kappa 1/2 0.214 | kappa 2 0.252
 m= 4: secondary 0.131 | kappa 1/2 0.170 | kappa 2 0.200
 m= 8: secondary 0.103 | kappa 1/2 0.144 | kappa 2 0.170
 m=16: secondary 0.091 | kappa 1/2 0.193 | kappa 2 0.128
+c* bootstrap: median 0.438, 95% [0.375, 0.938], undefined 11.62%, c*>=1 0.00%
