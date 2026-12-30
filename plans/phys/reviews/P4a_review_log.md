@@ -26,3 +26,9 @@ only downgrade, must survive no power gating; middle-band decision recorded now;
 charged at exact-filter cost.
 All taken into v4. Still open by design: the numeric ranges file (results/phys/p4a_ranges.json) is built, cited and
 reviewed before any count.
+## Round 4 (v4): ChatGPT revise then proceed (4); separate Claude revise then proceed (5)
+ChatGPT: edge power times chain time; forward generator's rate shown equal to free; one dead-time convention; optimal
+proposal outside the selection. Separate Claude: one device clock T = Lambda t / f with Lambda per chain and segment,
+pulse speed not a free parameter; attempts to device action (logit(Q/Lambda) biases, 31 writes); devices per chain
+(32 cells + 31 pair units) and a pessimistic single-flip secondary; remove "forward samples dominate"; ordering.
+All taken into v4.1.
