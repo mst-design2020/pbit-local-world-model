@@ -26,6 +26,9 @@ if len(sys.argv) > 5:
     SEEDS = [int(x) for x in sys.argv[5].split(',')]
     if len(SEEDS) != N or len(set(SEEDS)) != N or min(SEEDS) < SEED0 or any(2549 <= s < SEED0 for s in SEEDS):
         sys.exit('bad replacement seed list')
+    base = set(range(SEED0, SEED0 + N)); extra = sorted(set(SEEDS) - base)
+    if extra != list(range(SEED0 + N, SEED0 + N + len(extra))):   # plan: replacements taken in order from 2793
+        sys.exit('replacement seeds must be the next ones in order after the base range')
 SESOI = 0.95
 EVAL = os.environ.get('T2_EVAL_DIR') or os.path.join(ROOT, 't2', 'eval')   # override only for the dry run
 OUTF = os.environ.get('T2_EVAL_OUT') or os.path.join(ROOT, 't2', 'summary.json')
@@ -44,7 +47,8 @@ for a, (pred, bm) in ARMS.items():
                 sys.exit('mismatch ' + f)
             m = d['methods']['WGT1024g']; env = m['t2']['env']
             if env['DW_T2_PRED'] != pred or env['DW_T2_B'] != bm or env.get('DW_T2_PRED_K') not in (None, '1') \
-                    or env.get('DW_T2_TAB_K') not in (None, '1'):
+                    or env.get('DW_T2_TAB_K') not in (None, '1') or env.get('DW_T2_GRIDK') not in (None, '49') \
+                    or env.get('DW_T2_WIDEN') not in (None, '1') or env.get('DW_T2_KAPPAS') not in (None, '1,2,4,8,16,32'):
                 sys.exit('arm setting mismatch ' + f)
             if pred != 'true' and (env['DW_T2_KAPPA'] != F2['kappa'] or env['DW_T2_CAL'] != F2['cal']):
                 sys.exit('kappa/calibration mismatch ' + f)

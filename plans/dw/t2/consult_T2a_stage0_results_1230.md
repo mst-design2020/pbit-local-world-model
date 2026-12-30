@@ -42,6 +42,15 @@ Points we want you to check:
 
 code/dw/analyze_t2.py was run on a 2-seed, real-format evaluation (all 6 arms × 8 rho, T=1000, seeds 2501–2502 = stage 0 seeds, written to /tmp, flagged dry_run). It ran end to end with frozen kappa/calibration checks, no NaN. Numbers are not interpreted. Small code fixes before freezing: the calibration value is written "c0:c1" (the job runner splits env on commas); identity test re-run after the change: all_ok.
 
+## 4b. Added after the first reviewer (separate Claude: "proceed", no required code fix)
+
+Descriptive addendum, code/dw/t2_stage0_addendum.py -> results/dw/t2/stage0_addendum.json (stage0_summary.json unchanged):
+- After calibration the kappa-8 median is still biased, depending on rho (log units): +1.03, +0.57, +0.33, -0.05, -0.28, -0.38, -0.56, -0.65 for rho 0.001 … 0.3.
+- Share of days (>= 300) on which the estimated table entry differs from the true-rho entry: 1.00, 0.15, 0.26, 0.49, 0.44, 0.48, 0.60, 0.43. At rho 0.001 the calibrated estimate always picks b=8 instead of 4 (stage 0b suggests this costs little). The rule's criterion (pooled |log error| and coverage) is not decision-aware; this is a consequence of the frozen rule and we do not change it.
+- The plan's split of coverage by high/low observation days is not applicable: the observed fraction is exactly 1/8 on every day (the path always crosses 14 of 112 edges). We report it as not applicable.
+- To be stated in the registration as well: the calibration line was fitted on the same 8 rho values used in evaluation (a favourable condition); kappa and calibration were chosen on kappa=1, uncalibrated closed-loop runs, so stage-0 coverage and error are not predictions for evaluation (they are re-measured); stage-0 Etab/Ebs (0.905) was already close to true-rho Ttab/Tbs (0.919), and we do not claim the frozen settings will improve on it; the model-mismatch explanation stays an untested conjecture.
+- analyze_t2.py now also checks DW_T2_GRIDK/WIDEN/KAPPAS are at defaults and that replacement seeds are the next ones in order from 2793. The registration will cite the exact commit of the evaluation code.
+
 ## 5. Question
 
 Do you approve proceeding with these frozen values (kappa=8, calibration 1.2308 + 0.9777 log rho_hat) to OSF registration and then the evaluation (6 arms × 8 rho × seeds 2601–2792), with the two points in §1 and the bias in §2 stated in the registration? Please answer "proceed" or "fix first" with required fixes.
