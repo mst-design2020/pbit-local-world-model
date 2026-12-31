@@ -3,6 +3,7 @@ All numbers come from results/phys/p4a_ranges.json, p4b_ranges.json (P4b, frozen
 10,000 log-uniform draws, seed fixed below.  -> results/phys/p5s0_breakeven.json
 Per independent sample (interval dt):
   H'  = P_on * dt + 2 E_clock + 2 E_sampler + 4 E_wire_bit + E_hold   (P4b cell as is, dt = (1 + r*) tau_c, r* = 1;
+        (the no-clock-MTJ variant still charges 2 clock events: slightly harsh on H')
         P_on includes the P4b input circuit (its driver), the clock-source MTJ bias and two comparators; a variant
         without the clock MTJ and its comparator is also reported)
   H'' = (P_tilt + P_driver) * dt + E_read + E_hold   (current-mode voltage tilt, PRIMARY)
@@ -19,6 +20,7 @@ import json, hashlib, sys, numpy as np
 
 RA = json.load(open('results/phys/p4a_ranges.json')); RB = json.load(open('results/phys/p4b_ranges.json'))
 R5 = json.load(open('results/phys/p5s0_ranges.json'))
+assert R5['_note'].startswith('P5 stage 0 numeric ranges, FROZEN')
 LOCK = json.load(open('results/phys/p4b_lock_N128.json'))
 ND = 10000; rng = np.random.default_rng(20270101)
 TH = RA['device_groups']['thermal_sMTJ (primary)']

@@ -1,5 +1,5 @@
 {
- "_note": "P5 stage 0 numeric ranges, DRAFT v0.3 (not frozen). New terms only; all P4b terms are read from p4a_ranges.json / p4b_ranges.json v1.0 unchanged. Log-uniform draws between low and high.",
+ "_note": "P5 stage 0 numeric ranges, FROZEN v1.0 (12-31, before any run). New terms only; all P4b terms are read from p4a_ranges.json / p4b_ranges.json v1.0 unchanged. Log-uniform draws between low and high.",
  "E_read_pulse": {
   "low": 2e-15,
   "high": 2e-14,
@@ -97,7 +97,7 @@
   {
    "name": "Hayakawa et al., PRL 126, 117202 (2021), in-plane sMTJ",
    "mean_dwell_s": 8e-09,
-   "note": "tau_ave = sqrt(tau_P tau_AP), mean event time, at 0.1 V / 19 uA read bias; tilt power for this use not reported"
+   "note": "tau_ave = sqrt(tau_P tau_AP), mean event time, at 0.1 V / 19 uA read bias; tilt power for this use not reported; the read current may itself change the dwell time"
   },
   {
    "name": "Safranski et al., Nano Lett. 2021",
@@ -124,7 +124,7 @@
   "low": 1e-08,
   "high": 1e-06,
   "unit": "W, static power of the circuit that holds the summed voltage and supplies the tilt current (about 100 nA) during dt",
-  "label": "assumed",
+  "label": "assumed (low = optimistic end)",
   "source": "assumed: driver static current 10 nA-1 uA at about 1 V. Sensitivity: the P4b input_coupling_static range (0.1-10 uW) is also reported."
  },
  "rng_bits_rule": {
