@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.dirname(__file__)); import h1, p4b_cells as pc, p4b_a
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 128
 CF = json.load(open(f'results/phys/p4b_confirm_N{N}.json'))
+if CF['fallback_required']:
+    sys.exit(f'N = {N} not robust on the new seeds (ideal control failed): use the N = 256 fallback (plan section 2)')
 RSTAR = float(CF['lock']['r_star']) if CF['H_eligible'] else None
 EVAR = CF['E_variant']
 STORED = {d['seed']: d for d in json.load(open('results/phys/h1_eval_runs.json'))
@@ -66,7 +68,7 @@ def job(seed):
 if __name__ == '__main__':
     with Pool(4) as pool:
         rows = sorted(pool.map(job, range(101, 125)), key=lambda d: d['seed'])
-    json.dump(dict(N=N, r_star=RSTAR, E_variant=EVAR, rows=rows), open(f'results/phys/p4b_counts_N{N}.json', 'w'))
+    json.dump(dict(N=N, r_star=RSTAR, E_variant=EVAR, lock_sha256=CF['lock_sha256'], rows=rows), open(f'results/phys/p4b_counts_N{N}.json', 'w'))
     if N == 128 and not all(r['reproduced'] for r in rows):
         sys.exit('STOP (plan section 10): counts do not reproduce the stored H1 outputs')
     print('counts done; reproduced:', [r['reproduced'] for r in rows].count(True), 'of', len(rows))

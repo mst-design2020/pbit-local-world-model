@@ -88,12 +88,17 @@ def confirm(N):
     L = json.load(open(f'results/phys/p4b_lock_N{N}.json'))
     assert hashlib.sha256(json.dumps(load(N, SEL), sort_keys=True).encode()).hexdigest() == L['sha256_201_224']
     rows = load(N, CONF); T = table(rows)
-    res = dict(N=N, lock=dict(r_star=L['r_star'], d1_rung=L['d1_rung'], E_tol_32bit=L['E_tol_32bit']),
-               ideal_pass=T['ideal']['pass'],
+    lock_hash = hashlib.sha256(open(f'results/phys/p4b_lock_N{N}.json', 'rb').read()).hexdigest()
+    res = dict(N=N, lock=dict(r_star=L['r_star'], d1_rung=L['d1_rung'], E_tol_32bit=L['E_tol_32bit']), lock_sha256=lock_hash,
+               ideal_pass=T['ideal']['pass'], ideal_pass_selection=L['ideal_pass'],
+               fallback_required=bool(not (L['ideal_pass'] and T['ideal']['pass'])),   # plan section 2: N not robust
                H_eligible=bool(L['r_star'] is not None and T['cells'][L['r_star']]['pass']),
                D1_eligible=bool(L['d1_rung'] is not None and T['d1'][L['d1_rung']]['pass']),
-               E_variant=('32bit_' + L['E_tol_32bit']) if (L['E_tol_32bit'] is not None and T['E'][L['E_tol_32bit']]['pass']) else 'float64_1e-13',
                table=T)
+    if 'E' in T:
+        res['E_variant'] = ('32bit_' + L['E_tol_32bit']) if (L['E_tol_32bit'] is not None and T['E'][L['E_tol_32bit']]['pass']) else 'float64_1e-13'
+    else:   # E does not depend on N: under the N = 256 fallback its variant comes from the N = 128 confirmation
+        res['E_variant'] = json.load(open('results/phys/p4b_confirm_N128.json'))['E_variant']
     if L['r_star'] is not None:
         res['asym_at_r_star_reported'] = summarize([rep_dg(d, d['cells_asym'][L['r_star']]) for d in rows])
         L_sel = load(N, SEL)
