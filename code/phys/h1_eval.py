@@ -53,11 +53,16 @@ if __name__ == '__main__':
     order = [prim] + [g for g in GRID if g != prim]
     jobs = [(4, h1.BETA_C, g, s) for g in order for s in SEEDS]
     jobs += [(4, 0.3, prim, s) for s in SEEDS] + [(3, h1.BETA_C, g, s) for g in order for s in SEEDS]
-    done = json.load(open(OUT)) if os.path.exists(OUT) else []
+    # Sharding across machines (does not change any result: every job has its own fixed seeds).
+    # H1_SHARD=k H1_NSHARD=n: the primary block (first 24 jobs) goes to shard 0; job i (i >= 24) to shard (i - 24) % n.
+    K = int(os.environ.get('H1_SHARD', 0)); NSH = int(os.environ.get('H1_NSHARD', 1))
+    jobs = [j for i, j in enumerate(jobs) if (K == 0 if i < len(SEEDS) else (i - len(SEEDS)) % NSH == K)]
+    out = OUT if K == 0 else OUT.replace('.json', f'_shard{K}.json')
+    done = json.load(open(out)) if os.path.exists(out) else []
     key = lambda d: (d['L'], round(d['beta'], 6), d['m_obs'], d['q'], d['r_obs'], d['seed'])
     have = {key(d) for d in done}
     todo = [j for j in jobs if (j[0], round(j[1], 6), *j[2], j[3]) not in have]
     with Pool(4) as pool:
         for res in pool.imap(job, todo):
-            done.append(res); json.dump(done, open(OUT, 'w'))
+            done.append(res); json.dump(done, open(out, 'w'))
             print(len(done), key(res), flush=True)
