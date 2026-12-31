@@ -5,7 +5,7 @@ cell static power would make R_E = 1?  Uses the frozen p4b_energy.py functions u
 Grid: tau_c fixed to a value on a log grid (1e-10 .. 1e-5 s) for every draw; every cell static power (sampler and
 clock bias current, both comparators, input circuit, hold leakage, gating-circuit leakage) multiplied by a factor k on
 a log grid (1e-3 .. 1).  All other numbers (write energies, events, gather, digital step, chip static power,
-comparators) stay at their drawn values.  Output: median R_E and the fraction of draws with R_E < 1 per grid point.
+comparators, and the pin current, which is a write current) stay at their drawn values.  Output: median R_E and the fraction of draws with R_E < 1 per grid point.
 -> results/phys/p4b_map_posthoc.json, figures/phys/p4b_map_posthoc.png
 """
 import sys, json, os
@@ -27,6 +27,7 @@ for i, k in enumerate(K):
     dk = dict(d)
     for key in ('Pcomp', 'Pin', 'Phold', 'Pgc'):
         dk[key] = d[key] * k
+    dk['s_pin'] = d['s_pin'] / k   # pin (write) current = s_pin * I * ln g stays at its drawn value
     for j, t in enumerate(TAU):
         e, _, _ = P.energy_H(dk, c, I=d['I'] * k, tau_c=np.full(P.ND, t))
         r = e / best; med[i, j] = np.median(r); frac[i, j] = np.mean(r < 1)
