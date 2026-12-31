@@ -46,9 +46,9 @@ The count step re-ran the H1 PF at N = 128 and matched the stored H1 sums on 24 
 
 The cheapest comparator was D1 on an ASIC in 52.9% of draws and D2 on an ASIC in 47.1%. E was never the cheapest: on this world the exact filter has 2^16 states, so the PF is the cheap digital method (unlike P4a).
 
-Where H's energy goes (median shares): propagation 51%, settle 38%, fixed costs 3%, gather 3%, write-back 1%, digital step 0.2%. About 89% is cell power drawn while the cells run between and after observations; it scales with bias power x chip time.
+Where H's energy goes (median shares): propagation 51%, settle 38%, fixed costs 3%, gather 3%, write-back 1%, digital step 0.2%. The median shares of propagation and settle add to about 89%. Both are cell static power (sampler and clock bias, two comparators, input circuit, hold leakage) x powered chip time, which is proportional to tau_c.
 
-Break-even (all other H terms kept, solve for the powered-cell power P_on that gives R_E = 1): in 94.6% of draws no P_on reaches R_E = 1, because H's other terms (fixed costs, gather, write-back, events, digital step; about 11% of H) already exceed the cheapest comparator's whole energy. In the other 5.4% of draws the break-even P_on has median 1.3e-7 W per cell, against a drawn P_on of median 1.5e-5 W (5-95%: 4.9e-6 to 3.3e-5 W).
+Break-even (all other H terms kept, solve for the powered-cell power P_on that gives R_E = 1): in 94.6% of draws no P_on reaches R_E = 1, because H's other terms (fixed costs, gather, write-back, events, digital step; about 11% of H) already exceed the cheapest comparator's whole energy. In the other 5.4% of draws the break-even P_on has median 1.3e-7 W per cell. For scale, the drawn P_on over all draws has median 1.5e-5 W (5-95%: 4.9e-6 to 3.3e-5 W); the two medians come from different sets of draws.
 
 ## Secondaries that can only lower the verdict (medians)
 
@@ -70,22 +70,22 @@ Break-even (all other H terms kept, solve for the powered-cell power P_on that g
 | FPGA p-bit test bed as H | 53 |
 | Comparators with ASIC-filter chip overhead | 31 |
 | Joint device draws, same / opposite direction | 18.6 / 19.8 |
-| D2 under the plan's literal reading | 0.0003 (this reading prices one D2 update as the whole PF step and is not a fair cost; see departure (b)) |
+| D2 ASIC energy under the plan's literal reading (5 kernel ops per attempt added) | 0.31 mJ (0.13 to 0.75), against 0.26 mJ in the primary (an energy, not an R_E) |
 
-Time per observation (plan section 6; offline processing of the recorded stream): H about 6.6 us (mean), D1 ASIC about 82 ns (median), E ASIC about 0.3 ms. Largest observation rate processed: H about 1.5e5 per s, D1 ASIC about 1.1e7 per s, E ASIC about 2.6e3 per s.
+Time per observation (plan section 6; offline processing of the recorded stream): halt time T_halt median 58 ns, which is 0.022 of the propagation time at the median observation and 0.14 at the 90th-percentile observation (per-draw medians); H about 6.6 us (mean), D1 ASIC about 82 ns (median), E ASIC about 0.3 ms. Largest observation rate processed: H about 1.5e5 per s, D1 ASIC about 1.1e7 per s, E ASIC about 2.6e3 per s.
 
 ## Reading
 
 1. Accuracy is not the problem. The cell network reaches the H1 accuracy rule at every ratio tried, including tau = tau_c. The latch lag costs a little on the sensor score (0.066 vs 0.053) but stays inside the gate.
-2. Energy is. The digital PF on a 7 nm ASIC does about 4,100 random-site attempts per observation at a few pJ each. The cell network does a similar number of events, but its cells draw bias and comparator power continuously over a chip time of microseconds (tau_c = 0.3 to 3 us in the frozen ranges). That static power x time is about 89% of H's energy.
-3. The result moves most with the device time scale. At tau_c = 1 ns (reported only, speculative) R_E is about 1. With the 2017 measured device it is about 13,500. So on this world the case for H depends on sMTJs much faster than the frozen thermal range. Lower cell power alone is not enough in most draws: even at zero cell power, H's other terms exceed the cheapest comparator in 94.6% of draws.
+2. Energy is. The digital PF on a 7 nm ASIC does about 4,100 random-site attempts per observation at a few pJ each. The cell network makes about twice as many clock events (about 8,200 per observation at r* = 1), and its cells draw static power (bias, comparators, input circuit) continuously over a chip time of microseconds (tau_c = 0.3 to 3 us in the frozen ranges). The median shares of these terms add to about 89% of H's energy.
+3. The result moves most with the device time scale. With the 2017 measured device R_E is about 13,500. Even with a speculative 1 ns device at the same cell powers, H reaches only about parity (R_E 0.97, 0.65 to 1.39; reported only). Lower cell power alone is not enough in most draws: even at zero cell power, H's other terms, which include the chip static power x wall time (also proportional to tau_c), exceed the cheapest comparator in 94.6% of draws. A faster device lowers both parts.
 4. Compared with P4a (median R_E about 4.7e4 on a different, non-hybrid design and world), the hybrid design moved the gap from four orders of magnitude to about one. This comparison is descriptive; the two studies differ in world, design and comparator.
 
 Per the registered reading (above 10), there is no energy case for H on this world, and P2 does not start on this world.
 
 ## Deviations and run notes
 
-- The selection run stopped once at seed 208 (the machine was stopped at 05:13 UTC while no turn was active) and was resumed at 06:53 UTC from commit 5624850c7 with the same seeds; it stopped again at the 2 h task limit after seed 236 and was resumed. `git diff 89292bcc2 5624850c7 -- code/` is empty, so every seed after 208 ran on the frozen code cited in the registration. The registration text said seeds 201-248 would come from commit 489afbc96 and 249-251 from 89292bcc2; seeds 209-248 came from 89292bcc2-identical code instead. The registration's own diff check states the two commits give the same accuracy runs (h1.py identical, p4b_accuracy.py differs only in its seed list, p4b_cells.py only in counter output). Raw outputs were committed before the lock (49300721c, sha256 566bce08...).
+- The selection run stopped once at seed 208 (the machine was stopped at 05:13 UTC while no turn was active) and was resumed at 06:53 UTC from commit 5624850c7 with the same seeds; it stopped again at the 2 h task limit after seed 236 and was resumed, also from 5624850c7. A job is one whole seed and is deterministic in its seeds, so every seed that was running at a stop was recomputed from scratch. `git diff 89292bcc2 5624850c7 -- code/` is empty, so every seed after 208 ran on the frozen code cited in the registration. The registration text said seeds 201-248 would come from commit 489afbc96 and 249-251 from 89292bcc2; seeds 209-248 came from 89292bcc2-identical code instead. The registration's own diff check states the two commits give the same accuracy runs (h1.py identical, p4b_accuracy.py differs only in its seed list, p4b_cells.py only in counter output). Raw outputs were committed before the lock (49300721c, sha256 566bce08...).
 - Seeds 201-203 were computed by the same run (the code's range is 201-251) and excluded by the lock as registered.
 - No other departure from the registered steps.
 
