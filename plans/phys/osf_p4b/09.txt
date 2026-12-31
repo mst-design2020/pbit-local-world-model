@@ -1,0 +1,1 @@
+Selection knobs: tau/tau_c in {1, 3, 10, 30, 100}; D1 precision rung {12, 16 bit, float32}; E tolerance. The cost model's draws are not a manipulated variable.

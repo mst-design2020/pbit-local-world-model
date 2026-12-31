@@ -1,0 +1,1 @@
+Computer simulation and a model-based cost estimate; no human or animal subjects. Plan, numeric ranges and all analysis code are frozen before any selection, count or energy result is computed; each analysis step is run once, in the order below.
