@@ -1,5 +1,5 @@
 {
- "_note": "P5 stage 0 numeric ranges, DRAFT v0.2 (not frozen). New terms only; all P4b terms are read from p4a_ranges.json / p4b_ranges.json v1.0 unchanged. Log-uniform draws between low and high.",
+ "_note": "P5 stage 0 numeric ranges, DRAFT v0.3 (not frozen). New terms only; all P4b terms are read from p4a_ranges.json / p4b_ranges.json v1.0 unchanged. Log-uniform draws between low and high.",
  "E_read_pulse": {
   "low": 2e-15,
   "high": 2e-14,
@@ -11,22 +11,22 @@
   "low": 1e-09,
   "high": 4e-08,
   "unit": "W, power drawn while the voltage-controlled tilt is applied",
-  "label": "measured (high) / assumed (low)",
-  "source": "high: Jia et al., arXiv:2412.06256, abstract (about 40 nW for the voltage-controlled exchange-coupling device); low: assumed 1 nW. The same paper states about two orders of magnitude lower than STT-tilted sMTJs; the STT case is covered by the P4b cell H-prime."
+  "label": "measured (high) / assumed, optimistic end (low)",
+  "source": "high: Jia et al., arXiv:2412.06256, abstract (about 40 nW for the voltage-controlled exchange-coupling device); low: assumed 1 nW. The same paper states about two orders of magnitude lower than STT-tilted sMTJs; the STT case is covered by the P4b cell H-prime. The 40 nW is the device power only (no supply or hold circuit), so P_tilt_driver is not a double count."
  },
  "E_tilt_field_only": {
   "low": 1e-16,
   "high": 1e-14,
   "unit": "J per change of the tilt voltage (gate charging C V^2), used instead of P_tilt x dt in the field-only variant",
   "label": "assumed",
-  "source": "assumed, SECONDARY (speculative): requires a three-terminal or gated device (a two-terminal MTJ always conducts tunnel current under bias). Gate and wire capacitance 0.1-10 fF at about 1 V. Jia et al. arXiv:2412.06256 quote a VCMA coefficient of about 2.43 fJ/(V m): mechanism only, not this energy."
+  "source": "assumed, SECONDARY (speculative): requires a three-terminal or gated device (a two-terminal MTJ always conducts tunnel current under bias). Gate and wire capacitance 0.1-10 fF at about 1 V. Jia et al. arXiv:2412.06256 quote a VCMA coefficient of about 2.43 fJ/(V m): mechanism only, not this energy. Static holding of the gate voltage and its driver are neglected (optimistic, secondary only)."
  },
  "E_hold": {
   "low": 1e-15,
   "high": 1e-14,
   "unit": "J per sample to write and hold the summed value on a capacitor",
   "label": "assumed",
-  "source": "assumed: hold capacitor 1-10 fF at about 1 V (C V^2), leakage over one sample interval neglected against this term; applied equally to H-prime and H-double-prime"
+  "source": "assumed: hold capacitor 1-10 fF at about 1 V (C V^2); leakage over one sample interval neglected. Charged to H-prime and H-double-prime only; C compares during the crossbar read and needs no hold (conservative against the p-bit)."
  },
  "E_comparator": {
   "low": 5e-15,
@@ -63,7 +63,14 @@
    12
   ],
   "unit": "bits of probability resolution for C",
-  "label": "design choice (reported for each)"
+  "label": "design choice (reported for each)",
+  "primary": [
+   4,
+   8
+  ],
+  "reference": [
+   12
+  ]
  },
  "crossbar_G": {
   "low": 1e-06,
@@ -122,7 +129,8 @@
  },
  "rng_bits_rule": {
   "rule": "primary: E_uniform x k/32 (k random bits taken from a 32-bit LFSR word); sensitivity: one whole 32-bit word per sample",
-  "label": "design rule"
+  "label": "design rule",
+  "why_k_over_32": "One 32-bit LFSR update supplies 32/k independent k-bit fields, so the generator cost per k-bit draw is about k/32 of a word when samples are drawn in batches; this favours C (conservative against the p-bit). One whole word per draw is reported as sensitivity."
  },
  "device_point_rule": "Device points use only the reported time. The tilt power is drawn from P_tilt_current_mode for every point: this combines a speed from one device with a power from another (stated in the report)."
 }

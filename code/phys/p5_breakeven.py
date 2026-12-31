@@ -9,7 +9,10 @@ Per independent sample (interval dt):
         E_tilt + E_read + E_hold                      (field-only, SECONDARY, needs a 3-terminal / gated device)
         dt = 2 tau, tau = mean dwell time without tilt (Daniels et al. 2020 independence condition)
         assumes the tilt can set the probability with k-bit resolution, and the tilt is applied during dt
-  C(k) = E_uniform * k/32 + E_comparator + a 2^k C_u V^2       (sensitivity: one whole word per sample)
+  C(k) = E_uniform * k/32 + E_comparator + a 2^k C_u V^2       (sensitivity: one whole word per sample; C-2C DAC ~3k C_u)
+        C compares during the crossbar read, so it needs no hold (E_hold is charged to H' and H'' only: conservative
+        against the p-bit).  k = 4 and 8 are primary; k = 12 is reference (binary DAC becomes a pessimistic upper bound).
+  Device points combine a speed from one device with the tilt power range from another (Jia et al.): composite points.
 Amdahl bounds: share of the random part in a digital update (D) and possible saving against C with a crossbar.
 """
 import json, hashlib, sys, numpy as np
@@ -35,7 +38,8 @@ for k, e in (('tau_c', TH['attempt_time']), ('I', TH['bias_current']), ('V', TH[
              ('Ehold', R5['E_hold']), ('Ecmp', R5['E_comparator']), ('Cu', R5['DAC_unit_cap']), ('alpha', R5['DAC_switch_factor']),
              ('Vref', R5['V_ref']), ('G', R5['crossbar_G']), ('Vr', R5['crossbar_V_read']), ('tr', R5['crossbar_t_read'])):
     d[k] = lu(e)
-RSTAR = float(LOCK.get('r_star', LOCK.get('lock', {}).get('r_star', 1)))
+RSTAR = float(LOCK['r_star'])
+assert RSTAR == 1.0, 'plan v1.2 assumes r* = 1 so that (1 + r*) tau_c = 2 tau_c matches dt = 2 tau'
 KS = R5['k_bits']['values']
 Pon = 2 * d['I'] * d['V'] + 2 * d['Pcomp'] + d['Pin'] + d['Phold'] + d['Pgc']
 Pon_noclk = d['I'] * d['V'] + d['Pcomp'] + d['Pin'] + d['Phold'] + d['Pgc']
@@ -44,7 +48,9 @@ Pon_noclk = d['I'] * d['V'] + d['Pcomp'] + d['Pin'] + d['Phold'] + d['Pgc']
 def E_Hp(dt, P=None): return (Pon if P is None else P) * dt + 2 * d['Eclk'] + 2 * d['Esmp'] + 4 * d['ebit'] + d['Ehold']
 def E_Hpp(dt, Pdrv=None): return (d['Ptilt'] + (d['Pdrv'] if Pdrv is None else Pdrv)) * dt + d['Eread'] + d['Ehold']
 def E_Hpp_field(): return d['Etilt'] + d['Eread'] + d['Ehold']
-def E_C(k, word=False): return d['eunif'] * (1.0 if word else k / 32) + d['Ecmp'] + d['alpha'] * 2 ** k * d['Cu'] * d['Vref'] ** 2
+def E_C(k, word=False, dac_linear=False):
+    dac = d['alpha'] * (3 * k if dac_linear else 2 ** k) * d['Cu'] * d['Vref'] ** 2    # binary array, or C-2C ladder (about 3k units)
+    return d['eunif'] * (1.0 if word else k / 32) + d['Ecmp'] + dac
 
 
 def q(x):
@@ -94,6 +100,9 @@ out['breakeven_power'] = be
 out['sensitivity'] = {
     'Hpp_driver_at_P4b_input_range_frac_lt_C8': {str(t): float(np.mean(E_Hpp(2 * t, Pdrv=d['Pin']) < E_C(8))) for t in (8e-9, 6.5e-8, 3e-7)},
     'C_whole_word_E_C': {str(k): q(E_C(k, word=True)) for k in KS},
+    'C_dac_linear_E_C': {str(k): q(E_C(k, dac_linear=True)) for k in KS},
+    'frac_Hpp_lt_C_dac_linear': {f'{k}_{t}': float(np.mean(E_Hpp(2 * t) < E_C(k, dac_linear=True))) for k in KS for t in (8e-9, 6.5e-8, 3e-7)},
+    'frac_Hpp_lt_C_whole_word': {f'{k}_{t}': float(np.mean(E_Hpp(2 * t) < E_C(k, word=True))) for k in KS for t in (8e-9, 6.5e-8, 3e-7)},
     'Hp_no_clock_MTJ_at_P4b_tau': q(E_Hp((1 + RSTAR) * d['tau_c'], P=Pon_noclk)),
 }
 dev = []
