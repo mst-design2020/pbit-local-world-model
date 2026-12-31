@@ -57,7 +57,7 @@ Each of the 16 sites of each particle is a cell with three parts:
 - a sampler sMTJ, a telegraph process with up and down rates p/τ_c and (1 − p)/τ_c, where p = σ(2βh) and h is the sum of the four neighbouring cells' latches;
 - a latch that copies the sampler's state at each clock event.
 
-With fixed neighbours, the latch then follows the heat-bath kernel at rate 1/(τ + τ_c). World time between observations maps to chip time × (τ + τ_c). The only kernel error is the lag after a neighbour changes. After each observation, the digital side weights and resamples the particles and writes the chosen states back into the cells, pinning both sampler and latch. The cells then settle for 3τ_c with clocks gated.
+With fixed neighbours, the latch then follows the heat-bath kernel at rate 1/(τ + τ_c). A world-time interval t takes chip time t(τ + τ_c). The only kernel error is the lag after a neighbour changes. After each observation, the digital side weights and resamples the particles and writes the chosen states back into the cells, pinning both sampler and latch. The cells then settle for 3τ_c with clocks gated.
 
 The simulator is an exact event-driven (Gillespie) simulation of this specification. A unit test checks the implementation against the specification, not against devices.
 
@@ -158,7 +158,7 @@ Everything is in github.com/mst-design2020/pbit-local-world-model:
 - outputs: `results/phys/`;
 - logs: `logs/`.
 
-The P4b frozen code is commit 89292bcc2. Raw outputs were committed before each lock. Each analysis step prints the hash of its inputs.
+The P4b frozen code is commit 89292bcc2. A Colab notebook (`colab/phys_colab.ipynb`) reruns the P4b counting step on all 24 counting seeds, the energy estimate and the post-hoc map in about ten minutes and checks the outputs against the saved files. Raw outputs were committed before each lock. Each analysis step prints the hash of its inputs.
 
 ## 9. How this work was done
 
