@@ -1,6 +1,6 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4.4, 2026-12-31 (JST). v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.5, 2026-12-31 (JST). v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -49,10 +49,11 @@ Accuracy check (before any count). The H1 PF code at N = 128 with only the propa
 this cell network (Poisson clocks, telegraph samplers with lag, latches, write-back of sampler and latch, gated settle),
 using the H1 world and filter streams (4 filter replicates per world seed, averaged before the ratio, as in H1).
 - Code check first: the ideal control (same code, tau_c -> 0, fresh heat-bath draws at the Poisson clock times) on
-  seeds 101-124 must reproduce the stored H1 PF at N = 128 in distribution: for each score, |median Delta/G of the
-  control - stored median| at most sqrt(2) x the half-width of the stored bootstrap 95% interval (stored: sensor 0.050
-  [0.045, 0.057], hidden 0.072 [0.066, 0.080]; RESULT_H1_1231.md; the streams differ, so exact reproduction is not
-  expected). This uses no r* and no comparator. If it fails, stop and fix the code.
+  seeds 101-124 must agree with the stored H1 PF at N = 128 (per-seed values in results/phys/h1_eval_runs.json). Test,
+  fixed now, for each score: the paired bootstrap 95% interval (10,000 resamples of the 24 world seeds, the same seeds
+  in both) of median(control) - median(stored) must lie inside [-0.02, +0.02] (an equivalence margin of one fifth of
+  the 0.1 gate). The streams differ, so exact reproduction is not expected; the interval accounts for the uncertainty of
+  both results through the per-seed pairing. This uses no r* and no comparator. If it fails, stop and fix the code.
 - Ideal control on the selection and confirmation sets: if it fails there although the code check passed, this is
   reported as "N = 128 not robust on new seeds", not as a code fault. Fallback fixed now: N = 256 for H and for D1/D2
   (E is unaffected), the whole selection repeated once at N = 256; if the ideal control also fails at N = 256, stop and
@@ -112,18 +113,25 @@ Per observation k and seed:
   widths (site index, threshold, per-gap Poisson, one resampling uniform per observation); likelihood 128 x 4 channel
   factors; normalisation; systematic resampling; the gather of parent states (128 destination slots, each reading one
   parent's 16 bits; duplicates allowed); hidden-marginal estimate (128 x 12 accumulations);
-- H: sampler telegraph transitions (rate 2 p (1 - p) / tau_c per cell while the sampler is biased, propagation and
-  settle; counted in the cell simulation); clock events per cell (2,048 x gap_k x (tau + tau_c) / tau expected, counted in the cell simulation); latch
+- H: sampler telegraph transitions, counted as the actual transitions of the simulated telegraph process (which
+  includes the lag after neighbour changes), in propagation and settle; the fixed-bias stationary rate 2 p (1 - p) /
+  tau_c is used only as a check of the simulator; clock events per cell (2,048 x gap_k x (tau + tau_c) / tau expected, counted in the cell simulation); latch
   changes (each drives 4 neighbours' input circuits); powered propagation time 2,048 x gap_k x (tau + tau_c); settle
   3 tau_c per gap; snapshot of 2,048 bits; write-back (section 5); the same digital weights, resampling uniform,
   resampling and marginal estimate as D1;
 - E: uniformization terms K_k per gap (H1 code at the chosen tolerance), each a sparse product on 65,536 states with 17
   nonzeros per row (rates recomputed on the fly from the state's 4-neighbour sums; a stored rate table, about 9 MB,
   is charged instead only if cheaper), the accumulation out = out + w v, the traffic of the state vectors (each 65,536 x
-  4 bytes = 256 KB; per term one read of v and one read and write of out), likelihood, normalisation and the hidden
-  marginals over 65,536 states.
+  4 bytes = 256 KB), likelihood, normalisation and the hidden marginals over 65,536 states. Traffic per term follows
+  the section 5 schedule: the product reads v 17 times per state (one per nonzero class, no caching) and writes the new
+  vector once per state from the lane-local accumulators (once per block); the series accumulation, fused into the
+  same pass, reads and writes the running result once per state.
 
 ## 5. Energy model (fixed before counting)
+All counts and architectures are parameterised by N and written out for N = 128: H has 16N cells in N networks (2,048
+at N = 128) with N write ports; the digital filters have N engines; the gather crossbar is N to N; likelihood N x 4,
+marginals N x 12; T_halt's digital step uses N lanes. Under the N = 256 fallback of section 2 every N-dependent item
+uses N = 256 (4,096 cells, 256 engines), on both sides.
 H, per observation:
   E_H = 2,048 x P_on x gap_k x (tau + tau_c)                  (propagation, full power)
       + 2,048 x P_on x 3 tau_c                                (settle, clocks gated, sampler bias on)

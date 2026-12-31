@@ -77,3 +77,10 @@ All taken in v4.3.
 Revise first (3), all taken: D1/D2 exclusion by the confirmation set cannot favour H (R_E also with D1/D2 at the
 locked rung, verdict uses the larger); wording (section 10 stop rule, code-check exemption from the lock, N = 256
 secondary dropped under the fallback); code check is distributional against the stored H1 N = 128 intervals.
+
+## v4.4 reviews (e0e66de53) -> v4.5
+- Separate Claude: proceed as is.
+- ChatGPT, revise first (4), all taken: everything parameterised by N so the N = 256 fallback is costed
+  consistently; E traffic matches the 17-class schedule (17 v reads per state, one write, fused accumulation);
+  sampler transitions counted from the simulated process (stationary formula only as a check); code check is a
+  paired bootstrap of the median difference that must lie within +-0.02.
