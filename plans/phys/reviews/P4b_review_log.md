@@ -111,3 +111,4 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - ChatGPT on v0.7, revise (1): charge mux and broadcast-buffer switching energy of the gather separately from wire length. Added routing_factor.gather_logic (0.5-5 fJ per bit per stage, log2 N + 2 sqrt(N) stages). Gemini on v0.7: freeze as is. Separate Claude on v0.7: freeze as is.
 - ChatGPT, revise (1): define 'bits moved' for gather_logic. Now explicit: 16N x N fan-out buffer toggles plus 16N x log2 N mux-stage toggles; parent indices point to point (N x log2 N bits, wire term only).
 - ChatGPT, revise (1): all mux nodes, 16N(N-1), as the all-nodes bound. Taken.
+- ChatGPT, revise (1): mux-node energy anchor. E_stage_per_bit high raised to 15 fJ (three gate-equivalents), labelled assumed.
