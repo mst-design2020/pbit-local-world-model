@@ -44,3 +44,10 @@ tolerance; ideal control; grid adds tau/tau_c = 1; full E_H formula with T_halt,
 T_wall; gather crossbar; sampler and latch both written; ASIC/FPGA architectures for D1 and E, D2 ASIC only;
 uniform cost per bit at the LFSR figure with lookup and compare as ops; 1-engine dropped; static_W not scaled
 (conservative for H); 2017 and 1 ns cases reported only; exponential-in-L^2 wording.
+
+## v4 review, separate Claude (2c0d6d3dc) -> v4.1
+Revise first, 5 changes, all taken: uniform charged once per sample (per-bit charge reported only); sMTJ-chip
+fraction_of_dynamic on all of H's on-chip dynamic terms; Arrhenius alternative reworded as a different kernel;
+ideal control on both seed sets, monotone rule after confirmation, seeds 201-224 defined; N = 256 secondary is H at
+256 against the N = 128 denominator. Its other checks of v4 (E_H formula complete, no double count; two-seed rule
+sound) passed.

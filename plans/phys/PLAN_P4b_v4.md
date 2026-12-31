@@ -1,6 +1,6 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4, 2026-12-31 (JST). Revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.1, 2026-12-31 (JST). v4.1 takes the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -27,8 +27,8 @@ Design (fixed): a latched, Poisson-clocked heat-bath p-bit cell. Each cell has
 - a sampler: an sMTJ telegraph process with rates r_up = p / tau_c and r_down = (1 - p) / tau_c, p = sigmoid(2 beta
   h_i), h_i = sum of the 4 neighbour cells' latched outputs (+1/-1), so the total rate is constant and tau_c =
   1/(r_up + r_down) is its autocorrelation time at every bias. The alternative (a symmetric Arrhenius tilt, total rate
-  growing with |h|) is not modelled; it gives a shorter correlation time at large |h| and so cannot make the primary
-  model optimistic. That the P4a bias mechanism (input voltage on a series NMOS) gives these rate-tilted dynamics with
+  depending on |h|) is not modelled: it changes the per-site update rate with |h| and so is a different kernel from H1's,
+  not only a shorter lag; the constant-total-rate form is a device assumption. That the P4a bias mechanism (input voltage on a series NMOS) gives these rate-tilted dynamics with
   a lag of order tau_c is a device assumption (labelled);
 - a latch that takes the sampler's value only at the cell's clock events and holds it otherwise; an input/coupling
   circuit per cell including the fan-out wiring to the 4 neighbours.
@@ -49,12 +49,14 @@ Accuracy check (before any count). The H1 PF code at N = 128 with only the propa
 this cell network (Poisson clocks, telegraph samplers with lag, latches, write-back of sampler and latch, gated settle),
 using the H1 world and filter streams (4 filter replicates per world seed, averaged before the ratio, as in H1).
 - Ideal control first: same code and streams with tau_c -> 0 (fresh heat-bath draws at the Poisson clock times). It
-  must pass the H1 rule; if it fails, stop and fix the code or streams (this is not a result about H).
+  must pass the H1 rule on both seed sets; if it fails, stop and fix the code or streams (this is not a result about H).
 - Grid fixed now: tau / tau_c in {1, 3, 10, 30, 100}.
-- Selection seeds 201-224 (new world seeds, exact-filter references computed with the frozen H1 code) choose r*: the
+- Selection seeds 201-224: new worlds generated with the H1 primary parameters and length; their prior and exact-filter
+  references are computed with the frozen H1 code before any cell or D1 run. They choose r*: the
   smallest grid ratio that passes and above which every larger grid ratio also passes.
 - Confirmation on the H1 evaluation seeds 101-124 (the counting seeds): r* must also pass there; if not, r* moves to the
-  next larger grid ratio that passes on both seed sets (the rule can only make H more expensive). Both results are
+  smallest grid ratio that passes on both seed sets and above which every larger grid ratio also passes on both (the rule
+  can only make H more expensive). Both results are
   reported. If no ratio passes on both, H is not eligible and the plan stops with that result.
 "Ideal parts" is kept only for device spread and coupling accuracy.
 
@@ -129,8 +131,10 @@ H, per observation:
   parallel across the 128 networks (one write port each; one settling time per observation); plus the gather network:
   a 128-source to 128-destination crossbar with fan-out moving 16-bit states, and the broadcast of the parent indices
   (interconnect_E_per_bit x bits x routing factor). Secondary: Hamming-count writes.
-- E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies,
-  with the same chip_overhead.fraction_of_dynamic as D1.
+- E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies.
+- chip_overhead.fraction_of_dynamic (the P4a sMTJ-chip value) is applied to all of H's on-chip dynamic energy:
+  E_gate, E_clock_event, E_latch_drive, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
+  to all of D1's and E's dynamic energy.
 Digital comparators:
 - ASIC (7 nm, 1 GHz). D1 and D2: 128 engines, one per particle, one attempt per cycle. E: 128 lanes, each lane handling
   one row (state) per cycle with 17 rate evaluations and multiply-accumulates; state vectors in on-chip SRAM (three
@@ -142,16 +146,18 @@ Digital comparators:
 - FPGA: whole-device power (P4a conventional_FPGA_filter.P_device_W) x wall time; architecture fixed: D1 with 128
   engines and E with 32 lanes, at the P4a FPGA clock range, state vectors in on-chip block/ultra RAM (768 KB; a device
   with that RAM is assumed), wall time from the counts. No extra overhead.
-- Random numbers (both sides): every uniform charged as bits x digital_uniform_E_per_bit (new p4b entry: low = the
-  LFSR-only 23 fJ per bit of Singh et al. 2024; high assumed 3x for wiring), with the threshold lookup and compare
-  charged as separate ops. The LUT-inclusive Singh figures are not used for D1, to avoid charging the lookup twice. The
-  change from the frozen P4a wording ("per random bit") is recorded as a labelled note in the p4b ranges file. D2's
+- Random numbers (both sides), primary: every uniform is charged once (one LFSR word), at digital_uniform_E_per_sample
+  (new p4b entry: low = the LFSR-only 23 fJ of Singh et al. 2024 Fig. 4b, high = 3x that, labelled assumed for
+  wiring), with the threshold lookup and compare charged as separate ops. The LUT-inclusive Singh figures are not used
+  for D1, to avoid charging the lookup twice. Whether Singh's "per random bit" means one p-bit sample (one LFSR word)
+  is checked on that page before the ranges freeze and recorded as a labelled note in the p4b ranges file. Charging
+  per bit of the uniform is reported only (it raises the digital cost, so it favours H). D2's
   threshold uniform is inside its per-update entry and is not charged again.
 Ranges: from results/phys/p4a_ranges.json (frozen, reviewed) where an entry exists. New entries go into
 results/phys/p4b_ranges.json with page citations and labels (measured / projected / assumed): the mapping
 tau_c = attempt_time, tau = r* tau_c; clock-source MTJ bias power; detector, latch, gating (leak_frac, E_gate) and
 event energies (E_clock_event, E_latch_drive); input/coupling circuit static; E_cell_write, E_latch_write and settling;
-routing factor; digital_uniform_E_per_bit; SRAM energy per 32-bit access for the E buffers if not in P4a.
+routing factor; digital_uniform_E_per_sample; SRAM energy per 32-bit access for the E buffers if not in P4a.
 Reviewed and frozen before any count.
 Combining: log-uniform draws, 10,000 draws, device-group numbers drawn jointly (P4a section 6).
 
@@ -165,7 +171,8 @@ separate plan.
 ## 7. Outcomes
 Primary: R_E = (total energy of H over all observations and seeds 101-124) / (total energy of the cheapest eligible
 filter over the same observations), computed within each range draw; median and 5-95% over draws.
-Secondary (each can only lower the verdict): clock dwell asymmetry 1:2; N = 256. Reported but not used for the verdict: the
+Secondary (each can only lower the verdict): clock dwell asymmetry 1:2; H at N = 256 against the N = 128
+denominator. Reported but not used for the verdict: the
 2017-device and 1 ns cases, Hamming-count write-back, FPGA p-bit side (test bed), cost shares, break-even P_on at
 R_E = 1, the time numbers of section 6.
 Descriptive only: per-site scaling of each cost with L^2 at fixed N (the exact filter grows exponentially in L^2, with
