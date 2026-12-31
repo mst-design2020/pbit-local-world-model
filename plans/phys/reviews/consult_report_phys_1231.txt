@@ -1,5 +1,5 @@
 Review request: a short technical report that combines H1 (osf.io/87w5x), P4a and P4b (osf.io/3ymfd), plus a post-hoc map made after the P4b verdict. Please read it at this fixed-commit URL:
-https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/c57a2165aa81a166c19cf9e74fcc3a361831d4a0/report/phys/report.md
+https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/5c7aea1cf6c8b59c062389a947a108b1dc967b2c/report/phys/report.md
 The figure is figures/phys/p4b_map_posthoc.png at the same commit; the map code is code/phys/p4b_map_posthoc.py and its output results/phys/p4b_map_posthoc.json.
 
 Please check:
