@@ -48,7 +48,9 @@ clocks stay gated for a settle of 3 tau_c (sampler relaxes under its new bias); 
 Accuracy check (before any count). The H1 PF code at N = 128 with only the propagation step replaced by a simulation of
 this cell network (Poisson clocks, telegraph samplers with lag, latches, write-back of sampler and latch, gated settle),
 using the H1 world and filter streams (4 filter replicates per world seed, averaged before the ratio, as in H1).
-- Code check first: the ideal control (same code, tau_c -> 0, fresh heat-bath draws at the Poisson clock times) on
+- Simulator unit test first: with fixed neighbours, the measured per-site heat-bath update rate must be within 1% of
+  1/(tau + tau_c) at each grid ratio, and the measured sampler transition rate within 1% of 2 p (1 - p) / tau_c.
+- Code check: the ideal control (same code, tau_c -> 0, fresh heat-bath draws at the Poisson clock times) on
   seeds 101-124 must agree with the stored H1 PF at N = 128 (per-seed values in results/phys/h1_eval_runs.json). Test,
   fixed now, for each score: the paired bootstrap 95% interval (10,000 resamples of the 24 world seeds, the same seeds
   in both) of median(control) - median(stored) must lie inside [-0.02, +0.02] (an equivalence margin of one fifth of
