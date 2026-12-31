@@ -8,4 +8,4 @@ Please check:
 End with a verdict: publish as is / fix first, with the list of fixes.
 
 Article (Markdown):
-https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/COMMIT/plans/phys/zenn/zenn-21-draft.md
+https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/2d7a0faa5e4fb7f65e6fb3248ae837df3d5a8f4b/plans/phys/zenn/zenn-21-draft.md
