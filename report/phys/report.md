@@ -8,12 +8,12 @@ Technical report, 31 December 2026
 
 We asked whether probabilistic bits (p-bits) built from thermal stochastic magnetic tunnel junctions (sMTJs) could run a sequential inference task with less energy than conventional digital hardware at the same accuracy. The task is filtering a 4 × 4 periodic Ising field that evolves by continuous-time Glauber dynamics and is observed at four sites through a noisy channel.
 
-- **H1 (preregistered, osf.io/87w5x).** A bootstrap particle filter (PF; Gordon et al. 1993; Doucet et al. 2001) with N = 128 particles reaches the exact filter's accuracy within 10% of the exact-to-prior gap. Mean-field and 2 × 2 block filters do not (the block filter fails narrowly, on one score). Among the filters tested in this setting, the PF is therefore the reference method for a hardware comparison.
-- **P4b (preregistered, osf.io/3ymfd).** A hybrid PF in which networks of sMTJ cells carry out the propagation between observations, while weighting and resampling stay digital, meets the same accuracy rule. Under a cost model with frozen, page-cited parameter ranges, it uses a median of **22 times** (5–95% over parameter draws: 4.8 to 116) the energy of the cheapest eligible digital filter, a PF on a modelled 7 nm ASIC (the conventional fixed-point PF in 53% of draws, the same kernel on a digital p-bit ASIC in 47%). The registered reading is "no energy case on this world".
+- **H1 (preregistered, osf.io/87w5x).** A bootstrap particle filter (PF; Gordon et al. 1993; Doucet et al. 2001) with N = 128 particles has a normalized error within 10% of the exact-to-prior gap. Mean-field and 2 × 2 block filters do not (the block filter fails narrowly, on one score). Among the filters tested in this setting, the PF is therefore the reference method for a hardware comparison.
+- **P4b (preregistered, osf.io/3ymfd).** A hybrid PF in which an sMTJ-cell network performs the particle propagation between observations, while weighting and resampling stay digital, meets the same accuracy rule. Under a cost model with frozen, page-cited parameter ranges, its modelled energy is a median of **22 times** (5–95% over parameter draws: 4.8 to 116) that of the cheapest eligible digital filter, a PF on a modelled 7 nm ASIC (the conventional fixed-point PF in 53% of draws, the same kernel on a digital p-bit ASIC in 47%). Under the registered decision rule, this means no modelled energy advantage on this world.
 - **Why.** About 89% of the hybrid's energy is cell static power multiplied by the time the cells run. With correlation times around 1 µs, this comes to about 20 pJ per cell update (about 100 pJ per sampler transition), against about 3 pJ per digital kernel attempt on the ASIC, overheads included.
 - **Post-hoc map (not registered).** Even with a 0.1 ns device and one thousandth of the cell power, the median ratio only falls to 0.94. At that point the remaining cost is dominated by moving resampled particle states into the cell networks. Our model charges the digital PF the same data-movement cost, which favours the hybrid, so near parity is the best case on the explored grid under this cost model, not a physical limit.
 
-None of this is measured hardware. Every cell figure is conditional on stated device assumptions.
+None of this is measured hardware. All cell-energy estimates are conditional on stated device assumptions.
 
 ## 1. Background
 
@@ -92,9 +92,9 @@ Seeds whose results had been seen before registration were excluded and replaced
 
 ### 5.4 Results
 
-Every τ/τ_c passed the accuracy rule, including τ = τ_c, so the smallest ratio, τ/τ_c = 1, was locked; D1 was locked at 12 bits and E at tolerance 10⁻². The sampler's lag behind neighbour changes costs a little on the sensor score (confirmation Δ/G 0.070 for the cells against 0.051 for an ideal sampler) but stays inside the rule. All choices passed confirmation, and in the counting step the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds, as the registered stop rule requires.
+All five tested values of τ/τ_c passed the accuracy rule, including τ = τ_c, so the smallest ratio, τ/τ_c = 1, was locked; D1 was locked at 12 bits and E at tolerance 10⁻². The sensor score was slightly worse with the cell sampler than with an ideal sampler (confirmation Δ/G 0.070 against 0.051) but stayed inside the rule. All locked settings passed confirmation, and in the counting step the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds, as required by the registered stop rule.
 
-Over the 24,085 observations of the counting seeds, the energies were as follows.
+Across the 24,085 observations of the counting seeds, the modelled energies were as follows.
 
 | | Energy, median (5–95%) |
 |---|---|
@@ -103,11 +103,11 @@ Over the 24,085 observations of the counting seeds, the energies were as follows
 | D1 on ASIC / D2 on ASIC | 0.28 / 0.26 mJ |
 | E on ASIC | 5.6 J |
 
-This gives **R_E = 22.1 (4.8–116)**. The cheapest option was a digital PF on an ASIC in every draw (D1 in 53%, D2 in 47%). The exact filter was never cheapest, because with 2¹⁶ states it is expensive; in P4a it had been the cheapest.
+This gives **R_E = 22.1 (4.8–116)**. The cheapest comparator was an ASIC implementation of a digital PF in every draw (D1 in 53%, D2 in 47%). The exact filter was never the cheapest, because it must update all 2¹⁶ states; in P4a it had been the cheapest.
 
-Five secondary cases that could only raise R_E left the band unchanged: a 1:2 clock asymmetry (22.1), measured bias currents of 14–20 µA (67), the hybrid with twice the particles against the N = 128 denominator (43), a float64 digital step (23.7) and one packed random word per D1 attempt (22.6). Two cases were reported only: a junction measured in 2017 with a correlation time of about 0.6 ms (about 13,500) and a 1 ns device at the same cell powers (0.97, 0.65–1.39).
+Five secondary analyses, each specified in the registration as able only to lower the verdict, did not change the band: a 1:2 clock asymmetry (22.1), measured bias currents of 14–20 µA (67), the hybrid with twice the particles against the N = 128 denominator (43), a float64 digital step (23.7) and one packed random word per D1 attempt (22.6). Two cases were reported descriptively and not used for the verdict: a device from a 2017 measurement with a correlation time of about 0.6 ms (about 13,500) and a 1 ns device at the same cell powers (0.97, 0.65–1.39).
 
-**Where the energy goes.** The median shares of propagation and settle add to about 89%. Both are cell static power × running time, proportional to τ_c. The digital PF needs about 4,100 kernel attempts per observation at a few pJ each. The cell networks have about 8,200 clock events per observation, and every cell draws static power throughout.
+**Where the energy goes.** The median shares of propagation and settle add to about 89%. Both are cell static power × running time, proportional to τ_c. In the cost model, the digital PF makes about 4,100 kernel attempts per observation at a few pJ each. The hybrid has about 8,200 cell clock events per observation, and its cells draw static power while the network runs.
 
 Even with the cell static power set to zero, the hybrid's remaining terms would exceed the cheapest digital filter in 94.6% of draws.
 
@@ -119,7 +119,7 @@ After the verdict, we used the frozen cost model, counts and draws to fix τ_c o
 
 ![Figure 1. Median R_E over device correlation time and cell static power (post hoc). Thick line: R_E = 1. Shaded band: the frozen τ_c range. Star: the primary median.](../../figures/phys/p4b_map_posthoc.png)
 
-At the drawn cell powers (k = 1), the median R_E falls below 1 only for τ_c of about 2 ns or less. With k = 10⁻³ it falls below 1 for τ_c below about 35 ns. The lowest median on the explored grid is about 0.94, at the smallest tested τ_c and k, and even there only about 64% of draws have R_E < 1. This is a grid result, not a lower bound outside the explored range.
+At the drawn cell powers (k = 1), the median R_E falls below 1 only at the grid points with τ_c of about 2 ns or less. With k = 10⁻³ it falls below 1 at the grid points with τ_c below about 35 ns. The lowest median on the explored grid is about 0.94, at the smallest tested τ_c and k, and even there only about 64% of draws have R_E < 1. This is a grid result, not a lower bound outside the explored range.
 
 At that corner, about 71% of the hybrid's remaining energy is the gather network, which moves resampled parent states into the child cells. Our frozen model charges the digital PF the same gather (an all-nodes multiplexer tree); in the primary it is about two thirds of the cheapest digital filter's energy. What the physical sampler can save is the propagation, and on a 7 nm ASIC the propagation is already cheap.
 
