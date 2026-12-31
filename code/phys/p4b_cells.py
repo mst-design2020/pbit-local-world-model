@@ -168,8 +168,9 @@ def run_pf_cells(W, N, seed, r, mode=1, asym=False, S0=None, counters=False):
         idx = np.searchsorted(cs, u)
         newL = LS[idx].copy()
         if counters:
-            written = int(np.sum(np.any(newL != LS, axis=1)))
-            per.append((gap, int(cnt[0]), int(cnt[1]), int(cnt[2]), written))
+            diff = newL != LS
+            written = int(np.sum(np.any(diff, axis=1)))
+            per.append((gap, int(cnt[0]), int(cnt[1]), int(cnt[2]), written, int(diff.sum())))   # last: Hamming bits
         LS = newL; XS = newL.copy()          # write-back: latch and sampler both set
     out = dict(s=np.array(Ls), h=np.array(Lh), marg_h=np.array(MG))
     if counters:
