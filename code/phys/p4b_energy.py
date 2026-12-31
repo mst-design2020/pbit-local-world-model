@@ -235,6 +235,13 @@ if __name__ == '__main__':
         Dp = energy_D(d, packed=True); bp = np.minimum.reduce(list({**Ee, **Dp}.values()))
         sec['D1_one_packed_uniform_per_attempt'] = summ(EH / bp)
     res['secondary_can_only_lower'] = sec
+    # reading rule (plan section 8), operational: band of the verdict median, moved to the less favourable band if any
+    # can-only-lower secondary's median falls there (bands: <1 favourable, 1-10 not favourable, >10 no case)
+    band = lambda m: 0 if m < 1 else (1 if m <= 10 else 2)
+    names = ['below 1: model-based energy advantage on this world (P2 may start)', '1 to 10: not favourable; next = a larger world',
+             'above 10: no energy case for H on this world']
+    b0 = band(res['R_E_verdict']['median']); b1 = max([b0] + [band(v['median']) for v in sec.values()])
+    res['reading'] = dict(primary_band=names[b0], final_band=names[b1], lowered_by=[k for k, v in sec.items() if band(v['median']) > b0])
     rep = {}
     e, _, _ = energy_H(d, c, tau_c=np.full(ND, float(TH['attempt_time_2017_device']['low'])))
     rep['device_2017_tau_c_only'] = summ(e / best)
@@ -281,4 +288,4 @@ if __name__ == '__main__':
                                 E_ASIC=float(NOBS / tw_e_asic.sum())),
         note='offline processing of the recorded stream; obs rate = observations processed per second of wall time')
     json.dump(res, open(f'results/phys/p4b_energy_N{N}.json', 'w'), indent=1)
-    print(json.dumps({k: res[k] for k in ('R_E_primary', 'R_E_verdict', 'best_share', 'secondary_can_only_lower')}, indent=1))
+    print(json.dumps({k: res[k] for k in ('R_E_primary', 'R_E_verdict', 'reading', 'best_share', 'secondary_can_only_lower')}, indent=1))
