@@ -26,7 +26,7 @@ clocks, no correlated noise, exact coupling weights. One world time unit equals 
 
 ## 3. Comparators (selection rule fixed now)
 Eligible conventional set: {exact filter by uniformization on the 2^16 states (sparse; the H1 reference code),
-bootstrap PF N = 128 with exact Gillespie proposals (H1 code)}. Mean-field and block filters failed the H1 accuracy rule
+bootstrap PF N = 128 with exact Glauber proposals by the random-site clock (H1 code)}. Mean-field and block filters failed the H1 accuracy rule
 and are not eligible. Each eligible method is costed on a CPU, a fixed-point FPGA design, and a projected fixed-point
 digital ASIC at the same node as the projected sMTJ chip (7 nm figures as in P4a). The denominator is the lowest-energy
 member of this set. The exact filter is not preferred for being exact; if it is cheapest the comparison is labelled
@@ -36,8 +36,9 @@ conservative.
 Re-run the H1 primary combination with counters added; the stored H1 outputs must be reproduced (equality checked) so
 the counts belong to the evaluated runs. Per observation k and seed:
 - gap_k (world time since the previous observation);
-- PF (digital): number of Gillespie events per particle in the gap (sum over particles), each event = 2 random
-  numbers, one neighbour sum, one rate update, one exponential (or table) and the bookkeeping of the total rate;
+- PF (digital): number of attempts of the random-site Poisson clock per particle in the gap (the H1 code draws
+  Poisson(16 x gap) attempts per particle; each attempt = choose a site, one neighbour sum, one exponential or table
+  lookup, one uniform, one compare, a possible flip), summed over particles;
   likelihood 128 x 4 channel factors; normalisation; systematic resampling (128 draws on one uniform); copies of
   16-bit states for resampled slots;
 - hybrid (p-bit side): powered device time = 2,048 x gap_k x tau; device attempts = 2,048 x gap_k (one per tau per
