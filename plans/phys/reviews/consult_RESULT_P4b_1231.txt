@@ -1,0 +1,11 @@
+P4b is finished. It was preregistered at https://osf.io/3ymfd (the registration you reviewed), and each step was run once in the registered order. Please read the result write-up at this fixed-commit URL:
+https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/af443091329d4508dd9119a62c90a2c9e2fe25d6/plans/phys/RESULT_P4b_1231.md
+The outputs are in results/phys/p4b_{lock,confirm,counts,energy}_N128.json at the same commit.
+
+Please check:
+1. Does the reading follow the registered rule? (R_E median 22.1 gives "above 10, no energy case for H on this world".)
+2. Is anything overclaimed or underclaimed, especially the reading items 1-4 and the tau_c = 1 ns line (reported only)?
+3. Are the run notes (two resumes on code identical to the frozen commit, raw outputs committed before the lock) disclosed well enough?
+4. What would you do next in this line, given this result and P4a? Please search prior work if useful.
+
+Reply with must-fix / should-fix / fine and a one-line verdict: accept as is, or accept after fixes.
