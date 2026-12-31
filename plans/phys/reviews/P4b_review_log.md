@@ -24,3 +24,23 @@ energy, neighbour fan-out, index broadcast; D2 overhead bundling; exact table re
 the below-1 branch; section 9 wording.
 ChatGPT: could not open the pinned raw files; v3 sent as text.
 -> v3: all taken.
+
+## v3 reviews (2026-12-31, 56af63cf3) -> v4
+All three: revise first.
+- Separate Claude (9 changes): cell rate is k0_eff = 1/(tau + tau_c), not 1/tau (only the lag is a kernel error);
+  fix the sampler rate form (constant total rate) and state tau_c = attempt_time is conservative; accuracy protocol
+  (4 replicates, ideal control, monotone r*, include halt/restart); define T_halt and the gated settle; per-event
+  dynamic cell energies; RNG double counting (LUT-inclusive figure; D2's threshold uniform); 1-engine secondary favours
+  H, drop; D1 precision ladder; E is float64 in the code, label 32-bit as favouring E.
+- ChatGPT (5): free-running Poisson clock is not shown by arXiv:2412.10317 (device assumption or rearming circuit);
+  tau_c from transition rates; missing terms (halt duration, settle, gate energy, event energies, gateable split,
+  resampling uniform both sides); resampling is a gather with fan-out, and write-back must also set the sampler state;
+  E's ASIC architecture, D2 ASIC only, FPGA architecture; selection on the evaluation seeds (validate on independent
+  seeds); wording on the 2017 device and on exact-filter scaling.
+- Gemini (4): basis of r* selection; T_halt missing; static rule for E and FPGA; 256 KB vector wording.
+All taken in v4: k0_eff mapping in sections 2, 4, 5; sampler model and device assumptions labelled; two seed sets
+(selection 201-224, confirmation 101-124, the rule can only make the choice stricter) for r*, D1 precision and E
+tolerance; ideal control; grid adds tau/tau_c = 1; full E_H formula with T_halt, settle, gating, event energies and
+T_wall; gather crossbar; sampler and latch both written; ASIC/FPGA architectures for D1 and E, D2 ASIC only;
+uniform cost per bit at the LFSR figure with lookup and compare as ops; 1-engine dropped; static_W not scaled
+(conservative for H); 2017 and 1 ns cases reported only; exponential-in-L^2 wording.
