@@ -162,7 +162,8 @@ H, per observation:
   parallel across the N networks (one write port each; one write time per observation, inside T_halt); plus the gather network:
   an N-source to N-destination crossbar with fan-out moving 16-bit states, and the broadcast of the parent indices
   (interconnect_E_per_bit x bits x routing_factor.gather; the gather is a multicast: one N-to-1 multiplexer tree per
-  destination fed by a broadcast of every source state). Secondary: Hamming-count writes.
+  destination fed by a broadcast of every source state; plus the mux and broadcast-buffer switching energy,
+  routing_factor.gather_logic). Secondary: Hamming-count writes.
 - E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies.
 - chip_overhead.fraction_of_dynamic (the P4a sMTJ-chip value) is applied to all of H's on-chip dynamic energy:
   E_gate, E_clock_event, E_latch_drive, E_sampler_transition, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
