@@ -110,3 +110,4 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - Separate Claude on v0.6, revise (3): gather factor length-based 8-30 (log2 N + 1 to 2 sqrt(N) + log2 N), gather share reported; plan status line consistent; added secondary named as an addition. Taken in v0.7.
 - ChatGPT on v0.7, revise (1): charge mux and broadcast-buffer switching energy of the gather separately from wire length. Added routing_factor.gather_logic (0.5-5 fJ per bit per stage, log2 N + 2 sqrt(N) stages). Gemini on v0.7: freeze as is. Separate Claude on v0.7: freeze as is.
 - ChatGPT, revise (1): define 'bits moved' for gather_logic. Now explicit: 16N x N fan-out buffer toggles plus 16N x log2 N mux-stage toggles; parent indices point to point (N x log2 N bits, wire term only).
+- ChatGPT, revise (1): all mux nodes, 16N(N-1), as the all-nodes bound. Taken.
