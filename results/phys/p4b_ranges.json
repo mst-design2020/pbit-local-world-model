@@ -160,7 +160,6 @@
    "label": "assumed",
    "source": "Used only for E's 128-lane XOR permutation network (a true permutation). Low = 1: one on-chip crossing (P4a interconnect_E_per_bit already covers one). High = 13: a rearrangeable (Benes) network on 128 ports has 2 log2(128) - 1 = 13 switch stages."
   },
-  "index_broadcast": "The parent-index broadcast (N x log2 N bits) uses routing_factor.gather.",
   "gather_logic": {
    "E_stage_per_bit": {
     "low": 5e-16,
@@ -169,8 +168,8 @@
     "label": "assumed",
     "source": "One 7 nm gate stage switching about 1-10 fF at 0.7 V gives about 0.5-5 fJ; anchored to about 0.7 fJ per flip-flop per clocked cycle in ASAP7 (Singh et al. 2024 PDF p.7, Fig. 4b; 23 fJ per 32-bit LFSR cycle)."
    },
-   "stages_per_bit": "log2 N mux levels at the destination plus 2 sqrt(N) broadcast repeater/buffer stages along the broadcast (about 7 + 23 = 30 at N = 128), counted for every bit moved to a destination slot; plus, per source bit, one fan-out buffer per destination tree reached by the broadcast is inside the repeater count (assumed).",
-   "rule": "E_gather_logic = bits moved x stages_per_bit x E_stage_per_bit, added to the wire term interconnect_E_per_bit x bits x routing_factor.gather. Also applied to the parent-index broadcast. Not applied to E's permutation network (its switch energy is covered by routing_factor.permutation's count of switch stages as crossings; conservative for H since it lowers E's cost)."
+   "stages_per_bit": "Replaced by the explicit counts in 'rule'.",
+   "rule": "Explicit counts per observation (conservative: every node is charged as switching). (a) Broadcast fan-out: each of the 16N source bits is presented to all N destination mux trees through one fan-out buffer per tree input, so 16N x N buffer toggles (262,144 at N = 128). (b) Destination mux trees: each of the 16N delivered bits passes log2 N mux levels, so 16N x log2 N stage toggles (14,336 at N = 128). E_gather_logic = (16N x N + 16N x log2 N) x E_stage_per_bit; at N = 128 and 5 fJ this is at most about 1.4 nJ per observation. Wire term separately: interconnect_E_per_bit x 16N delivered bits x routing_factor.gather (the log2 N crossings in that factor are the tree's wiring between levels; this term is the gates' switching). Parent indices: each destination slot receives only its own log2 N-bit index (N x log2 N bits delivered point to point), charged as interconnect_E_per_bit x bits x routing_factor.gather with no mux-tree term. Not applied to E's permutation network (conservative for H, as it lowers E's cost)."
   }
  },
  "digital_uniform_E_per_sample": {
