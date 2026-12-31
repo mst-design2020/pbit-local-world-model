@@ -112,3 +112,4 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - ChatGPT, revise (1): define 'bits moved' for gather_logic. Now explicit: 16N x N fan-out buffer toggles plus 16N x log2 N mux-stage toggles; parent indices point to point (N x log2 N bits, wire term only).
 - ChatGPT, revise (1): all mux nodes, 16N(N-1), as the all-nodes bound. Taken.
 - ChatGPT, revise (1): mux-node energy anchor. E_stage_per_bit high raised to 15 fJ (three gate-equivalents), labelled assumed.
+- ChatGPT: after the upper-bound text fix (7.8 nJ at 15 fJ), freeze as is. Gemini and separate Claude: freeze as is. Ranges FROZEN v1.0.

@@ -2,7 +2,7 @@
 
 Status: v4.6 (design frozen 35ec5ee43) with ranges-review edits made before any count: clarifications (2 x comparator
 static, multicast gather architecture) plus one added secondary (measured bias current), which can only lower the verdict. 2026-12-31 (JST). v4.6 writes the energy model in N and the E traffic by word width (ChatGPT, v4.5); v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
-issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Design frozen; ranges under review. No counting has been
+issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Design frozen; ranges frozen (results/phys/p4b_ranges.json v1.0). No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
 
