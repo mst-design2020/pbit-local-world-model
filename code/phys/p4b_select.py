@@ -7,7 +7,9 @@ before the ratio (H1 rule); a method passes if the median over seeds is <= 0.1 o
 import sys, json, hashlib, numpy as np
 
 GATE = 0.1; NB = 10000; BSEED = 20261231
-SEL = range(201, 225); CONF = range(225, 249)
+# Seeds 201-203 were seen before registration (timing test, code review check); they are replaced by 249-251 and
+# excluded from every registered analysis (OSF departure, made before any selection result).
+SEL = sorted([s for s in range(201, 225) if s not in (201, 202, 203)] + [249, 250, 251]); CONF = range(225, 249)
 RATIOS = ['1', '3', '10', '30', '100']; RUNGS = ['12', '16', '32']
 TOLS = ['0.01', '0.001', '0.0001', '1e-05', '1e-06', '1e-07', '1e-08', '1e-09', '1e-10', '1e-13']
 
@@ -64,12 +66,12 @@ def codecheck():
 
 def load(N, seeds):
     rows = [d for d in json.load(open(f'results/phys/p4b_select_N{N}.json')) if d['seed'] in seeds]
-    assert sorted(d['seed'] for d in rows) == list(seeds), 'missing seeds'
+    assert sorted(d['seed'] for d in rows) == sorted(seeds), 'missing seeds'
     return sorted(rows, key=lambda d: d['seed'])
 
 
 def lock(N):
-    rows = load(N, SEL)                         # 225-248 are not read here
+    rows = load(N, SEL)                         # 225-248 (and 201-203) are not read here
     h = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
     T = table(rows)
     passing = [T['cells'][r]['pass'] for r in RATIOS]
@@ -79,14 +81,14 @@ def lock(N):
     if 'E' in T:
         ok = [t for t in TOLS if T['E'][t]['pass']]
         tol = ok[0] if ok else None             # TOLS run loose to strict: the first passing is the largest tolerance
-    res = dict(N=N, sha256_201_224=h, ideal_pass=T['ideal']['pass'], r_star=rstar, d1_rung=rung, E_tol_32bit=tol, table=T)
+    res = dict(N=N, selection_seeds=SEL, sha256_selection=h, ideal_pass=T['ideal']['pass'], r_star=rstar, d1_rung=rung, E_tol_32bit=tol, table=T)
     json.dump(res, open(f'results/phys/p4b_lock_N{N}.json', 'w'), indent=1)
     print(json.dumps({k: v for k, v in res.items() if k != 'table'}, indent=1))
 
 
 def confirm(N):
     L = json.load(open(f'results/phys/p4b_lock_N{N}.json'))
-    assert hashlib.sha256(json.dumps(load(N, SEL), sort_keys=True).encode()).hexdigest() == L['sha256_201_224']
+    assert hashlib.sha256(json.dumps(load(N, SEL), sort_keys=True).encode()).hexdigest() == L['sha256_selection']
     rows = load(N, CONF); T = table(rows)
     lock_hash = hashlib.sha256(open(f'results/phys/p4b_lock_N{N}.json', 'rb').read()).hexdigest()
     res = dict(N=N, lock=dict(r_star=L['r_star'], d1_rung=L['d1_rung'], E_tol_32bit=L['E_tol_32bit']), lock_sha256=lock_hash,

@@ -152,7 +152,7 @@ def job(arg):
 
 if __name__ == '__main__':
     mode = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 128
-    seeds = range(101, 125) if mode == 'codecheck' else range(201, 249)
+    seeds = range(101, 125) if mode == 'codecheck' else range(201, 252)   # 249-251 replace the seen 201-203
     out = f'results/phys/p4b_{mode}_N{N}.json'
     done = json.load(open(out)) if os.path.exists(out) else []
     have = {d['seed'] for d in done}

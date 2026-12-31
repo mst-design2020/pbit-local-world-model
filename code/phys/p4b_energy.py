@@ -107,7 +107,7 @@ def gather(d, n=N):
 
 
 # ---------------------------------------------------------------- H
-def energy_H(d, c, n=N, I=None, tau_c=None):
+def energy_H(d, c, n=N, I=None, tau_c=None, dig_factor=1.0):
     I = d['I'] if I is None else I; tc = d['tau_c'] if tau_c is None else tau_c
     ncell = 16 * n; tau = RSTAR * tc
     Pbias = I * d['V']                                   # sampler bias; clock-source bias the same (same draw)
@@ -123,7 +123,7 @@ def energy_H(d, c, n=N, I=None, tau_c=None):
     E_ev = c['clock'] * d['Eclk'] + c['latch'] * 4 * d['ebit'] + c['sampler'] * d['Esmp']
     E_snap = ncell * (d['Eread'] + d['ebit']) * NOBS
     E_wb = c['written'] * 16 * (E_cw + d['Elw']) + gather(d, n) * NOBS
-    Edig1, _, _ = shared_digital(d, n); E_dig = Edig1 * NOBS
+    Edig1, _, _ = shared_digital(d, n); E_dig = Edig1 * NOBS * dig_factor
     dyn = E_gate + E_ev + E_snap + E_wb + E_dig
     T_wall = c['gap'] * (tau + tc) + 3 * tc * NOBS + T_halt * NOBS
     E = E_prop + E_settle + E_halt + dyn * (1 + d['frac']) + d['Pstat'] * T_wall
@@ -231,6 +231,7 @@ if __name__ == '__main__':
     e, _, _ = energy_H(d, c, I=d['Imeas']); sec['measured_bias_current_14_20uA'] = summ(e / best)
     if N == 128:
         e, _, _ = energy_H(d, agg_h('h_2N'), n=2 * N); sec['H_at_2N_vs_N_denominator'] = summ(e / best)
+    e, _, _ = energy_H(d, c, dig_factor=d['ASIC_op_float64_vs_fixed16']); sec['H_digital_step_at_float64'] = summ(e / best)
     if D1_OK:
         Dp = energy_D(d, packed=True); bp = np.minimum.reduce(list({**Ee, **Dp}.values()))
         sec['D1_one_packed_uniform_per_attempt'] = summ(EH / bp)
