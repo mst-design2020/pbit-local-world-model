@@ -1,12 +1,8 @@
----
-title: "Modelled energy of stochastic-MTJ p-bit hardware for particle filtering on a small partially observed Ising field"
-author: "Masaya Kato (M.S.T. Design, Saiki, Oita, Japan; ORCID 0009-0001-6803-654X)"
-date: "2026-12-31"
----
-
 # Modelled energy of stochastic-MTJ p-bit hardware for particle filtering on a small partially observed Ising field
 
-Masaya Kato, M.S.T. Design (Saiki, Oita, Japan). ORCID 0009-0001-6803-654X. 31 December 2026.
+Masaya Kato (independent researcher, M.S.T. Design, Saiki, Oita, Japan; ORCID 0009-0001-6803-654X)
+
+Technical report, 31 December 2026
 
 ## Summary
 
@@ -21,7 +17,7 @@ None of this is measured hardware. Every cell figure is conditional on stated de
 
 ## 1. Background
 
-A p-bit is a binary unit whose output fluctuates in time, with a probability of being 1 set by its input: p = σ(2βh). Networks of p-bits perform Gibbs (heat-bath) sampling in hardware (Camsari et al. 2017, 2019); sMTJ p-bits have been used experimentally, for example for integer factorization (Borders et al. 2019). A recent FPGA implementation ran one million p-bits across 18 FPGAs at 10^12 probabilistic updates per second; a separate 50,653-p-bit system reached 2.53 × 10^12 updates per second (Aadit et al. 2026, arXiv:2606.25313). sMTJs are a candidate physical device: a low-barrier magnetic junction whose resistance switches by thermal noise, with correlation times reported from nanoseconds to microseconds (e.g. Singh et al. 2024, arXiv:2304.05949; Adeyeye et al. 2025, arXiv:2412.10317). Stable junctions driven by voltage pulses are a different, actuated kind of stochastic MTJ with tunable dwell times (Sidi El Valli et al. 2025, arXiv:2509.13458); the cell model here assumes thermally fluctuating junctions.
+A p-bit is a binary unit whose output fluctuates in time, with a probability of being 1 set by its input: p = σ(2βh). Networks of p-bits perform Gibbs (heat-bath) sampling in hardware (Camsari et al. 2017, 2019); sMTJ p-bits have been used experimentally, for example for integer factorization (Borders et al. 2019). A recent FPGA implementation ran one million p-bits across 18 FPGAs at 10¹² probabilistic updates per second; a separate 50,653-p-bit system reached 2.53 × 10¹² updates per second (Aadit et al. 2026, arXiv:2606.25313). sMTJs are a candidate physical device: a low-barrier magnetic junction whose resistance switches by thermal noise, with correlation times reported from nanoseconds to microseconds (e.g. Singh et al. 2024, arXiv:2304.05949; Adeyeye et al. 2025, arXiv:2412.10317). Stable junctions driven by voltage pulses are a different, actuated kind of stochastic MTJ with tunable dwell times (Sidi El Valli et al. 2025, arXiv:2509.13458); the cell model here assumes thermally fluctuating junctions.
 
 Most p-bit work samples from a fixed distribution (optimisation, Boltzmann machine learning). Sequential inference differs: observations arrive continually, and the sampler must track a changing posterior. A particle filter is a natural target for p-bit hardware: in this world its propagation step is a continuous-time heat-bath process, and an sMTJ network can approximate such a process under stated device assumptions. In our search we did not find an energy comparison of such a hybrid PF against the same PF on digital hardware at matched accuracy. Nor did we find an estimate that charges the cost of writing resampled particles back into the devices. Hardware particle filters and their resampling architectures are well studied on digital platforms (e.g. Bolić et al. 2005); our comparators follow that line.
 
@@ -31,7 +27,7 @@ The motivation of this line of work is a design in which a language model handle
 
 - **World.** An L = 4 periodic Ising field with J = 1 and h = 0 at the critical inverse temperature β_c = ln(1 + √2)/2, evolving by continuous-time Glauber (heat-bath) dynamics (Glauber 1963) with unit rate per site. Four fixed sensor sites are read at Poisson times (rate 0.5) through a binary symmetric channel with flip probability q = 0.05, over T = 2,000 time units.
 - **Scores.** The sensor score is the mean predictive log-loss of the joint sensor reading. The hidden-site score is the mean posterior-marginal log-loss of the true spin at the non-sensor sites.
-- **Accuracy rule.** Per world seed, Δ/G = (L − L_exact) / (L_prior − L_exact). Here L_exact comes from the exact filter on all 2^16 states, by uniformization, and L_prior from the prior with no observations. A filter passes if the median of Δ/G over 24 world seeds is at most 0.1 on both scores. The four filter replicates per seed are averaged before the ratio.
+- **Accuracy rule.** Per world seed, Δ/G = (L − L_exact) / (L_prior − L_exact). Here L_exact comes from the exact filter on all 2¹⁶ states, by uniformization, and L_prior from the prior with no observations. A filter passes if the median of Δ/G over 24 world seeds is at most 0.1 on both scores. The four filter replicates per seed are averaged before the ratio.
 
 ## 3. H1: which filter has to be beaten
 
@@ -49,7 +45,7 @@ The block filter fails narrowly, on the sensor score only. With more frequent ob
 
 ## 4. An earlier design (P4a, commit-frozen, not registered)
 
-Before H1 we estimated a design without digital weights (unweighted p-bit chains corrected by short likelihood pulses) on a different 32-site task. It needed about 6.6 million uniformization attempts per observation, mostly in pulses whose required rates spanned 13 orders of magnitude. It cost a median of about 4.7 × 10^4 times the cheapest conventional filter. That result led to the hybrid design below: keep the physical sampler for propagation only, and do weighting and resampling digitally. The two studies differ in world, design and comparator, so their ratios are not a controlled comparison. Full result: `plans/phys/RESULT_P4a_1231.md`.
+Before H1 we estimated a design without digital weights (unweighted p-bit chains corrected by short likelihood pulses) on a different 32-site task. It needed about 6.6 million uniformization attempts per observation, mostly in pulses whose required rates spanned 13 orders of magnitude. It cost a median of about 4.7 × 10⁴ times the cheapest conventional filter. That result led to the hybrid design below: keep the physical sampler for propagation only, and do weighting and resampling digitally. The two studies differ in world, design and comparator, so their ratios are not a controlled comparison. Full result: `plans/phys/RESULT_P4a_1231.md`.
 
 ## 5. P4b: the hybrid particle filter
 
@@ -96,10 +92,9 @@ Seeds whose results had been seen before registration were excluded and replaced
 
 ### 5.4 Results
 
-- **Accuracy.** Every τ/τ_c passed, including τ = τ_c. The locked choices were τ/τ_c = 1, D1 at 12 bits and E at tolerance 10^-2.
-  - The latch lag costs a little on the sensor score: confirmation Δ/G 0.070 for the cells against 0.051 for an ideal sampler. It stays inside the rule.
-  - All choices passed confirmation. In the counting step, the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds (a registered stop rule).
-- **Energy.** Over 24,085 observations:
+Every τ/τ_c passed the accuracy rule, including τ = τ_c, so the locked choices were τ/τ_c = 1, D1 at 12 bits and E at tolerance 10⁻². The latch lag costs a little on the sensor score (confirmation Δ/G 0.070 for the cells against 0.051 for an ideal sampler) but stays inside the rule. All choices passed confirmation, and in the counting step the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds, as the registered stop rule requires.
+
+Over the 24,085 observations of the counting seeds, the energies were as follows.
 
 | | Energy, median (5–95%) |
 |---|---|
@@ -108,18 +103,9 @@ Seeds whose results had been seen before registration were excluded and replaced
 | D1 on ASIC / D2 on ASIC | 0.28 / 0.26 mJ |
 | E on ASIC | 5.6 J |
 
-**R_E = 22.1 (4.8–116).**
+This gives **R_E = 22.1 (4.8–116)**. The cheapest option was a digital PF on an ASIC in every draw (D1 in 53%, D2 in 47%). The exact filter was never cheapest, because with 2¹⁶ states it is expensive; in P4a it had been the cheapest.
 
-- The cheapest option was a digital PF on an ASIC in every draw (D1 in 53%, D2 in 47%). The exact filter was never cheapest: with 2^16 states it is expensive, unlike in P4a.
-- Five secondary cases that could only raise R_E did not change the band:
-  - clock asymmetry: 22.1;
-  - measured bias currents of 14–20 µA: 67;
-  - H at twice the particles: 43;
-  - float64 digital step: 23.7;
-  - packed random numbers for D1: 22.6.
-- Reported-only cases:
-  - a 2017 measured device: about 13,500;
-  - a 1 ns device at the same cell powers: 0.97 (0.65–1.39).
+Five secondary cases that could only raise R_E left the band unchanged: a 1:2 clock asymmetry (22.1), measured bias currents of 14–20 µA (67), H with twice the particles (43), a float64 digital step (23.7) and packed random numbers for D1 (22.6). Two cases were reported only: a 2017 measured device (about 13,500) and a 1 ns device at the same cell powers (0.97, 0.65–1.39).
 
 **Where the energy goes.** The median shares of propagation and settle add to about 89%. Both are cell static power × running time, proportional to τ_c. The digital PF needs about 4,100 kernel attempts per observation at a few pJ each. The cells make about 8,200 clock events per observation while each cell draws power continuously.
 
@@ -129,11 +115,11 @@ Full result, including the run notes (two resumes of the selection job on code i
 
 ## 6. Post-hoc map: what device would be needed (not registered)
 
-After the verdict, we used the frozen cost model, counts and draws to fix τ_c on a grid from 0.1 ns to 10 µs, and multiplied the cell static terms by a factor k from 10^-3 to 1 (`code/phys/p4b_map_posthoc.py`, Figure 1). The scaled terms are the sampler and clock bias, the two comparators, the input circuit, and hold and gating leakage. Chip-level static power stays at its drawn value, and write-back current and energy are held fixed (the pin current is kept at its drawn value by compensating its coefficient). A first version that also scaled the pin current gave the same lowest median (0.94). The map is descriptive and does not change the registered result.
+After the verdict, we used the frozen cost model, counts and draws to fix τ_c on a grid from 0.1 ns to 10 µs, and multiplied the cell static terms by a factor k from 10⁻³ to 1 (`code/phys/p4b_map_posthoc.py`, Figure 1). The scaled terms are the sampler and clock bias, the two comparators, the input circuit, and hold and gating leakage. Chip-level static power stays at its drawn value, and write-back current and energy are held fixed (the pin current is kept at its drawn value by compensating its coefficient). A first version that also scaled the pin current gave the same lowest median (0.94). The map is descriptive and does not change the registered result.
 
 ![Figure 1. Median R_E over device correlation time and cell static power (post hoc). Thick line: R_E = 1. Shaded band: the frozen τ_c range. Star: the primary median.](../../figures/phys/p4b_map_posthoc.png)
 
-At the drawn cell powers (k = 1), the median R_E falls below 1 only for τ_c of about 2 ns or less. With k = 10^-3 it falls below 1 for τ_c below about 35 ns. The lowest median on the explored grid is about 0.94, at the smallest tested τ_c and k, and even there only about 64% of draws have R_E < 1. This is a grid result, not a lower bound outside the explored range.
+At the drawn cell powers (k = 1), the median R_E falls below 1 only for τ_c of about 2 ns or less. With k = 10⁻³ it falls below 1 for τ_c below about 35 ns. The lowest median on the explored grid is about 0.94, at the smallest tested τ_c and k, and even there only about 64% of draws have R_E < 1. This is a grid result, not a lower bound outside the explored range.
 
 At that corner, about 71% of the hybrid's remaining energy is the gather network, which moves resampled parent states into the child cells. Our frozen model charges the digital PF the same gather (an all-nodes multiplexer tree); in the primary it is about two thirds of the cheapest digital filter's energy. What the physical sampler can save is the propagation, and on a 7 nm ASIC the propagation is already cheap.
 
