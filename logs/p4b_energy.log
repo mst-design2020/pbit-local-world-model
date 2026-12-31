@@ -1,0 +1,53 @@
+{
+ "R_E_primary": {
+  "median": 22.068341421440568,
+  "p05": 4.777788370442216,
+  "p95": 116.46666664356108
+ },
+ "R_E_verdict": {
+  "median": 22.068341421440568,
+  "p05": 4.777788370442216,
+  "p95": 116.46666664356108
+ },
+ "reading": {
+  "primary_band": "above 10: no energy case for H on this world",
+  "final_band": "above 10: no energy case for H on this world",
+  "lowered_by": []
+ },
+ "best_share": {
+  "E_ASIC": 0.0,
+  "E_CPU": 0.0,
+  "E_FPGA": 0.0,
+  "D1_ASIC": 0.529,
+  "D1_CPU": 0.0,
+  "D1_FPGA": 0.0,
+  "D2_ASIC": 0.471
+ },
+ "secondary_can_only_lower": {
+  "clock_asymmetry_1to2": {
+   "median": 22.06689336913457,
+   "p05": 4.777417283237596,
+   "p95": 116.46498807200022
+  },
+  "measured_bias_current_14_20uA": {
+   "median": 67.3350320144515,
+   "p05": 15.780570856474991,
+   "p95": 306.414089757933
+  },
+  "H_at_2N_vs_N_denominator": {
+   "median": 43.4547791483321,
+   "p05": 10.074980330262573,
+   "p95": 228.73735041928236
+  },
+  "H_digital_step_at_float64": {
+   "median": 23.708476734632555,
+   "p05": 5.720768814339647,
+   "p95": 118.2403402851257
+  },
+  "D1_one_packed_uniform_per_attempt": {
+   "median": 22.5960065176022,
+   "p05": 4.818813089895491,
+   "p95": 121.89940102907673
+  }
+ }
+}
