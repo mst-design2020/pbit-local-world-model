@@ -1,5 +1,5 @@
 {
- "_note": "P4b numeric ranges, DRAFT v0.3 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
+ "_note": "P4b numeric ranges, DRAFT v0.4 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
  "plan": "plans/phys/PLAN_P4b_v4.md v4.6 (67de65428 (design freeze commit 35ec5ee43))",
  "p4a_ranges": "results/phys/p4a_ranges.json (frozen)",
  "mapping_tau": {
@@ -107,19 +107,18 @@
  },
  "cell_write": {
   "E_cell_write": {
-   "low": 1e-14,
-   "high": 2.6e-11,
+   "low": 2.2e-14,
+   "high": 2.7e-11,
    "unit": "J per sampler pin and release (one cell)",
    "label": "derived from cell_write.rule (low/high are implied bounds, not sampled)",
-   "source": "No integrated figure for pinning a superparamagnetic MTJ. A current step tilts an sMTJ's dwell times exponentially and drives it into a chosen state after an exponentially distributed delay (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.2, Fig. 1; PDF p.6, Fig. 3 and Eq. 2: mean delay exponential in the current; their 150 nm devices need about 920 uA steps, so their currents are not used as numbers). Low = a driver/register update only (the P4a E_bias_write low, 10 fJ) plus a few fJ of pin current (about 2 uA x 0.8 V x 2 ns = 3 fJ). High: either a fast spin-torque write (about 0.8 pJ per ns-pulse switching event of a 40 nm pMTJ with a 26-51 kT barrier, Sidi El Valli & Kent 2025, arXiv:2509.13458, PDF p.5; a low-barrier sampler needs less) or a slow pin at bias-current scale (10 uA x 1.8 V x 100 ns = 1.8 pJ), plus up to 1 pJ driver (P4a E_bias_write high): about 3 pJ.",
-   "note": "Drawn independently of write_settling (a strong pin is fast, a weak one slow; pairing a weak pin with the low settling time is not excluded, a simplification)."
+   "source": "Derived from cell_write.rule (see there). Background device citations: Adeyeye et al. 2025, arXiv:2412.10317 PDF p.2 and p.6 (current-step switching delay law); Sidi El Valli & Kent 2025, arXiv:2509.13458 PDF p.3 and p.5 (ns pulses, about 0.8 pJ per switching event)."
   },
   "write_settling": {
    "low": 3e-09,
    "high": 3.1e-08,
    "unit": "s per write-back (pin and latch set; one write time per observation, plan section 5)",
    "label": "derived from cell_write.rule (low/high are implied bounds, not sampled)",
-   "source": "Low: driver settling of 1 ns (P4a settling_per_bias_write low) plus about 1 ns spin-torque switching (1 ns stochastic write pulses on a 40 nm pMTJ, Sidi El Valli & Kent 2025 PDF p.3). High: a pin that tilts the rate into the target state by about 20x relative to the fastest tau_c (0.3 us) gives a mean delay of about 15 ns; ln(1000) = 6.9 delays for a 1e-3 failure probability gives about 100 ns. A pin that tilts the rate by less, or a slower tau_c (up to 3 us), would take longer than this range covers; such a pin is not modelled (the plan assumes the sampler is pinned and released)."
+   "source": "Derived from cell_write.rule (see there). Background device citations: Adeyeye et al. 2025, arXiv:2412.10317 PDF p.2 and p.6 (current-step switching delay law); Sidi El Valli & Kent 2025, arXiv:2509.13458 PDF p.3 and p.5 (ns pulses, about 0.8 pJ per switching event)."
   },
   "rule": {
    "label": "assumed (joint rule, follows the exponential delay-vs-current law of Adeyeye et al., arXiv:2412.10317 PDF p.6 Eq. 2)",
@@ -133,8 +132,8 @@
     "unit": "dimensionless",
     "label": "assumed: current scale of the delay law relative to the bias current"
    },
-   "joint": "tau_c, bias_current, V_supply, E_bias_write and settling_per_bias_write come from the same thermal_sMTJ draw; so the write time scales with that draw's tau_c and pin energy is at least I_pin x V_supply x t_pin.",
-   "implied": "t_pin about 3-31 ns; E_cell_write about 10 fJ + (12 fJ to 26 pJ)."
+   "joint": "tau_c (attempt_time), bias_current and V_supply come from the same P4a thermal_sMTJ joint draw. E_bias_write and settling_per_bias_write are top-level P4a entries with their own independent draws. s is drawn once per range draw, log-uniform over [1, 10]. So the pin part of the write time scales with that draw's tau_c, and the pin energy is at least I_pin x V_supply x ln(1000) x tau_c / g.",
+   "implied": "t_pin 3.07-30.7 ns (settling_per_bias_write 1-10 ns + 6.908e-3 x tau_c); E_cell_write about 22 fJ to 27 pJ (pin term 0.0477 x s x bias_current x V_supply x tau_c, 11.5 fJ to 25.8 pJ, plus E_bias_write 10 fJ to 1 pJ)."
   }
  },
  "routing_factor": {
