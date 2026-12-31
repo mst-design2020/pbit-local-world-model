@@ -1,11 +1,11 @@
 {
- "_note": "P4b numeric ranges, DRAFT v0.2 for plan v4.4 (plans/phys/PLAN_P4b_v4.md, commit e0e66de53). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
- "plan": "plans/phys/PLAN_P4b_v4.md v4.4 (e0e66de53)",
+ "_note": "P4b numeric ranges, DRAFT v0.3 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
+ "plan": "plans/phys/PLAN_P4b_v4.md v4.6 (67de65428 (design freeze commit 35ec5ee43))",
  "p4a_ranges": "results/phys/p4a_ranges.json (frozen)",
  "mapping_tau": {
   "rule": "tau_c = attempt_time (the P4a thermal_sMTJ attempt_time draw, 0.3-3 us, same joint draw as the rest of that group); tau = r* x tau_c, with r* the ratio locked by the plan section 2 accuracy selection (grid tau/tau_c in {1, 3, 10, 30, 100}). r* is not a range and is not sampled.",
   "label": "assumed (conservative for H)",
-  "source": "Plan v4.4 section 2. Conservative: if attempt_time is a mean dwell time of a symmetric telegraph process (each rate 1/dwell, total rate 2/dwell), the autocorrelation time is dwell/2; if it is a full telegraph period (two dwells), it is period/4. The true tau_c is then 2-4x shorter than attempt_time, which would lower H's propagation time and energy; using tau_c = attempt_time therefore cannot favour H.",
+  "source": "Plan v4.6 section 2. Conservative: if attempt_time is a mean dwell time of a symmetric telegraph process (each rate 1/dwell, total rate 2/dwell), the autocorrelation time is dwell/2; if it is a full telegraph period (two dwells), it is period/4. The true tau_c is then 2-4x shorter than attempt_time, which would lower H's propagation time and energy; using tau_c = attempt_time therefore cannot favour H.",
   "clock_device_note": "The clock source's transitions form a Poisson process of rate 1/tau, so its mean dwell is tau = r* tau_c, i.e. r* times the sampler's correlation time (a junction with a higher barrier or other geometry than the sampler; device assumption, plan section 2). Its power is charged with the same bias rule as the sampler (clock_source_MTJ_bias_power).",
   "secondary_cases": "The P4a attempt_time_2017_device and attempt_time_speculative_1ns entries map the same way (tau_c = that attempt_time); reported only (plan section 2)."
  },
@@ -16,7 +16,7 @@
   "high": 1.8e-05,
   "unit": "W per cell (continuous while ungated)",
   "label": "assumed (same rule as the P4a sampler bias path)",
-  "source": "A free-running sMTJ still needs a small, continuously applied sense current to read its fluctuations (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.3); that paper's own projection assumes 10 uA at 1 V (PDF p.10), inside this range. sMTJ p-bits at 50/50 fluctuation used as asynchronous clocks: Singh et al. 2024 (arXiv:2304.05949) PDF p.14 (Supp. Fig. 2b circuit 'operated at only 50/50 fluctuations to provide asynchronous clocks') and PDF p.17 (five sMTJ p-bits used as clocks). Bounds: 1e-6 A x 0.8 V and 1e-5 A x 1.8 V. That the read current leaves the up and down dwell rates equal ('zero bias') is the plan's labelled device assumption.",
+  "source": "A free-running sMTJ still needs a small, continuously applied sense current to read its fluctuations (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.3); that paper's own projection assumes 10 uA at 1 V (PDF p.11), inside this range. sMTJ p-bits at 50/50 fluctuation used as asynchronous clocks: Singh et al. 2024 (arXiv:2304.05949) PDF p.14 (Supp. Fig. 2b circuit 'operated at only 50/50 fluctuations to provide asynchronous clocks') and PDF p.17 (five sMTJ p-bits used as clocks). Bounds: 1e-6 A x 0.8 V and 1e-5 A x 1.8 V. That the read current leaves the up and down dwell rates equal ('zero bias') is the plan's labelled device assumption. Measured 50 nm sMTJs need I50/50 = 14-20 uA for equal dwell times (Singh et al. 2024 Supp. Table 1, PDF p.13), above the P4a 1-10 uA range used here; the low end is an integrated-device assumption, optimistic against today's measured junctions.",
   "gated": "Part of P_gateable (plan section 5)."
  },
  "transition_detector": {
@@ -79,7 +79,7 @@
   "high": 6e-14,
   "unit": "J per clock event of one cell",
   "label": "assumed (anchored to 7 nm flip-flop and read figures)",
-  "source": "Contents (plan section 5): the clock MTJ's transition (its sense-node swing; the thermal switching itself draws nothing beyond the bias, which is in clock_source_MTJ_bias_power), the detector comparator output toggle, an edge-to-pulse gate (XOR plus delay, a few gates) and one latch capture. Anchors: about 0.7 fJ per flip-flop per clocked cycle at ASAP7 (23 fJ per 32-bit LFSR cycle, Singh et al. 2024 PDF p.7, Fig. 4b); about 2 fJ per sMTJ read with a precharge sense amplifier (Vodenicarevic et al. 2017, arXiv:1706.05262, PDF p.5, used in P4a E_read). Low = a few gate toggles plus one capture (about 2 fJ); high = a sense-node swing of up to about 10 fF at up to 1.8 V (about 30 fJ) plus the detector and capture logic (up to about 30 fJ, one whole 32-flip-flop cycle). The 50 fJ per switching event of arXiv:2412.10317 PDF p.10 is bias current x time (10 uA x 1 V x 5 ns), already in the static bias terms, and is not used here."
+  "source": "Contents (plan section 5): the clock MTJ's transition (its sense-node swing; the thermal switching itself draws nothing beyond the bias, which is in clock_source_MTJ_bias_power), the detector comparator output toggle, an edge-to-pulse gate (XOR plus delay, a few gates) and one latch capture. Anchors: about 0.7 fJ per flip-flop per clocked cycle at ASAP7 (23 fJ per 32-bit LFSR cycle, Singh et al. 2024 PDF p.7, Fig. 4b); about 2 fJ per sMTJ read with a precharge sense amplifier (Vodenicarevic et al. 2017, arXiv:1706.05262, PDF p.5, used in P4a E_read). Low = a few gate toggles plus one capture (about 2 fJ); high = a sense-node swing of up to about 10 fF at up to 1.8 V (about 30 fJ) plus the detector and capture logic (up to about 30 fJ, one whole 32-flip-flop cycle). The 50 fJ per switching event of arXiv:2412.10317 PDF p.12 is bias current x time (10 uA x 1 V x 5 ns), already in the static bias terms, and is not used here."
  },
  "E_latch_drive": {
   "derived": true,
@@ -108,20 +108,34 @@
  "cell_write": {
   "E_cell_write": {
    "low": 1e-14,
-   "high": 3e-12,
+   "high": 2.6e-11,
    "unit": "J per sampler pin and release (one cell)",
-   "label": "assumed (anchored)",
+   "label": "derived from cell_write.rule (low/high are implied bounds, not sampled)",
    "source": "No integrated figure for pinning a superparamagnetic MTJ. A current step tilts an sMTJ's dwell times exponentially and drives it into a chosen state after an exponentially distributed delay (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.2, Fig. 1; PDF p.6, Fig. 3 and Eq. 2: mean delay exponential in the current; their 150 nm devices need about 920 uA steps, so their currents are not used as numbers). Low = a driver/register update only (the P4a E_bias_write low, 10 fJ) plus a few fJ of pin current (about 2 uA x 0.8 V x 2 ns = 3 fJ). High: either a fast spin-torque write (about 0.8 pJ per ns-pulse switching event of a 40 nm pMTJ with a 26-51 kT barrier, Sidi El Valli & Kent 2025, arXiv:2509.13458, PDF p.5; a low-barrier sampler needs less) or a slow pin at bias-current scale (10 uA x 1.8 V x 100 ns = 1.8 pJ), plus up to 1 pJ driver (P4a E_bias_write high): about 3 pJ.",
    "note": "Drawn independently of write_settling (a strong pin is fast, a weak one slow; pairing a weak pin with the low settling time is not excluded, a simplification)."
   },
   "write_settling": {
-   "low": 2e-09,
-   "high": 3e-06,
+   "low": 3e-09,
+   "high": 3.1e-08,
    "unit": "s per write-back (pin and latch set; one write time per observation, plan section 5)",
-   "label": "assumed (weak); high end covers a weak pin at bias-current scale, which needs about tau_c (P4a attempt_time high 3 us)",
+   "label": "derived from cell_write.rule (low/high are implied bounds, not sampled)",
    "source": "Low: driver settling of 1 ns (P4a settling_per_bias_write low) plus about 1 ns spin-torque switching (1 ns stochastic write pulses on a 40 nm pMTJ, Sidi El Valli & Kent 2025 PDF p.3). High: a pin that tilts the rate into the target state by about 20x relative to the fastest tau_c (0.3 us) gives a mean delay of about 15 ns; ln(1000) = 6.9 delays for a 1e-3 failure probability gives about 100 ns. A pin that tilts the rate by less, or a slower tau_c (up to 3 us), would take longer than this range covers; such a pin is not modelled (the plan assumes the sampler is pinned and released)."
   },
-  "joint_note": "E_cell_write and write_settling are drawn independently; a draw can pair a low write energy with a short write time, which favours H. Reported as a known limitation; reviewers asked to judge whether a joint rule is needed."
+  "rule": {
+   "label": "assumed (joint rule, follows the exponential delay-vs-current law of Adeyeye et al., arXiv:2412.10317 PDF p.6 Eq. 2)",
+   "t_pin": "settling_per_bias_write (P4a) + ln(1000) x tau_c / g",
+   "E_cell_write": "E_bias_write (P4a) + I_pin x V_supply x ln(1000) x tau_c / g",
+   "I_pin": "s x bias_current x ln(g)",
+   "g": "1000 (fixed design choice: strong pin)",
+   "s": {
+    "low": 1,
+    "high": 10,
+    "unit": "dimensionless",
+    "label": "assumed: current scale of the delay law relative to the bias current"
+   },
+   "joint": "tau_c, bias_current, V_supply, E_bias_write and settling_per_bias_write come from the same thermal_sMTJ draw; so the write time scales with that draw's tau_c and pin energy is at least I_pin x V_supply x t_pin.",
+   "implied": "t_pin about 3-31 ns; E_cell_write about 10 fJ + (12 fJ to 26 pJ)."
+  }
  },
  "routing_factor": {
   "low": 1,
@@ -243,8 +257,18 @@
   "fan_out_wire_static": "0: wires carry no static current; the static power of the receiving input circuit is input_coupling_static."
  },
  "not_used": {
-  "arXiv:2412.10317 PDF p.10, 50 fJ per switching event and 1 pJ per transition": "Projections that are bias current x time (10 uA at 1 V over the autocorrelation or 100 ns window); here bias power is already a static term, so using them as event energies would double count. Used only as an anchor for the bias scale.",
+  "arXiv:2412.10317 PDF p.12 (50 fJ per switching event) and p.11 (1 pJ per transition)": "Projections that are bias current x time (10 uA at 1 V over the autocorrelation or 100 ns window); here bias power is already a static term, so using them as event energies would double count. Used only as an anchor for the bias scale.",
   "Borders et al. 2019 (via Singh et al. 2024 PDF p.7, Sidi El Valli & Kent 2025 PDF p.5), about 2 fJ per random bit of an sMTJ p-bit": "A projected per-sample energy for a nanosecond sMTJ p-bit, not a per-event circuit energy of this cell; not used.",
   "Horowitz ISSCC 2014 absolute energies": "No page-verified copy; only the ratios quoted in Sze et al. 2017 PDF p.21 are used."
- }
+ },
+ "p4a_entries_not_used": [
+  "digital_RNG_E_per_bit_7nm (replaced by digital_uniform_E_per_sample; same low value)",
+  "readout_dead_fraction (no dead fraction: cells are latched)",
+  "P_DAC_static (no pair-unit DAC; input_coupling_static instead)",
+  "E_latch_write_and_readout (replaced by latch.E_latch_write and E_read via snapshot)",
+  "correlation_note / XOR4 whitening",
+  "actuated_sMTJ device group",
+  "photonic_E_per_flip",
+  "E_bias_write and settling_per_bias_write are used only as the driver parts of cell_write.rule"
+ ]
 }
