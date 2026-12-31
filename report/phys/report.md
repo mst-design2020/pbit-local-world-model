@@ -149,6 +149,31 @@ The shared gather charge favours the hybrid. A conventional digital PF could cop
 
 **Implication for the design question in §1.** A physical sampler can only save energy where propagation, not data movement or the digital step, dominates the digital cost. Where it does, the device must be fast: correlation times in the nanosecond range at the assumed cell powers, which are themselves optimistic next to measured junctions (14–20 µA bias). A next study should first find a task where that holds against a strong digital sampler, and preregister it.
 
+## 7a. Follow-up: break-even of the probability-generating part (P5 stage 0, not registered)
+
+After P4b we asked a narrower question: if the weighted sum is computed in the same analog crossbar, when is an sMTJ cheaper than a conventional random-number generator plus comparator for turning that sum into a random bit? The plan, ranges and code were frozen before the single run (commit ba51b83de; `plans/phys/p5/PLAN_P5_breakeven_v1.md`, `results/phys/p5s0_ranges.json`, `code/phys/p5_breakeven.py`). It is a closed-form estimate with literature numbers, not a preregistered experiment.
+
+Per independent sample (interval 2τ, τ the mean dwell time without tilt; Daniels et al. 2020) we compared:
+
+- H′, the P4b cell as frozen (bias current held for the whole interval);
+- H″, an sMTJ tilted by a voltage-controlled mechanism (Jia et al. 2024 report about 40 nW) and read only at the sampling instant by a precharge sense amplifier (2–20 fJ per read; Vodenicarevic et al. 2018), plus a driver and a hold capacitor;
+- C, a comparator against a k-bit random threshold from a capacitive DAC.
+
+Medians over 10,000 draws:
+
+| | Energy per sample |
+|---|---|
+| C, k = 4 / 8 | 25 fJ / 72 fJ (k = 8: 5–95% 32–203 fJ) |
+| H′ at the P4b correlation times | 27 pJ |
+| H″ at τ = 8 ns / 65 ns / 0.3 µs | 15 fJ / 28 fJ / 79 fJ |
+
+- H′ is never cheaper than C at k = 4 or 8 for τ ≥ 8 ns.
+- H″ is cheaper than C in most draws when τ is short: at k = 8 the median ratio crosses 1 near τ ≈ 250 ns (k = 4: ≈ 40 ns). At 65 ns, H″ loses at k = 4 (median ratio 1.13). The points at 8 ns and 65 ns combine the speed of one reported device (Hayakawa et al. 2021; the 130 ns sampling time of Iftakher et al. 2026) with the tilt power of another (Jia et al. 2024). They are not measurements of a single device, so the pre-set rule for continuing ("a reported device below the line") is not strictly met.
+- The result depends strongly on the assumed driver power and on the DAC type. With a C-2C DAC, C at k = 8 drops to about 33 fJ.
+- **Upper bounds (no crossbar periphery).** In an all-digital update the random part (k = 8 plus one compare) is a median of 1.5% of the energy for 16 couplings (95th percentile 5%), 0.09% for 256 and 0.006% for 4096. Against C with a crossbar, the largest saving from H″ (8 ns, k = 4) is 25%, 4% and 0.3% for 16, 256 and 4096 couplings. The saving per sample does not depend on the number of couplings, so its share falls as the weighted sum grows.
+
+In one sentence: using the free thermal fluctuation with a voltage tilt and an instantaneous read can make the probability-generating step several times cheaper than a random-number generator and comparator, if the device is fast (tens of nanoseconds or less) and the driver is small; but that step is a small part of the total energy, and its share shrinks as networks become more densely connected. Results: `plans/phys/p5/RESULT_P5s0_1231.md`, `results/phys/p5s0_breakeven.json`. The plan and the results were reviewed by a separate Claude instance, ChatGPT, Gemini and Grok; their corrections changed wording only, not the computation.
+
 ## 8. Reproducibility
 
 Everything is in github.com/mst-design2020/pbit-local-world-model:
@@ -178,4 +203,9 @@ The plans, code and text were written with Claude (Anthropic), a large language 
 - Gordon, N. J., Salmond, D. J. and Smith, A. F. M. (1993). Novel approach to nonlinear/non-Gaussian Bayesian state estimation. IEE Proc. F 140, 107.
 - Sidi El Valli, A. et al. (2025). Tunable random telegraph noise in stable perpendicular magnetic tunnel junctions for unconventional computing. arXiv:2509.13458.
 - Singh, N. S. et al. (2024). CMOS + stochastic nanomagnets: heterogeneous computers for probabilistic inference and learning. arXiv:2304.05949.
+- Daniels, M. W. et al. (2020). Phys. Rev. Applied 13, 034016. arXiv:1911.11204.
+- Hayakawa, K. et al. (2021). Phys. Rev. Lett. 126, 117202.
+- Iftakher, M. et al. (2026). Intrinsic annealing in a hybrid memristor-magnetic tunnel junction Ising machine. Nat. Commun. arXiv:2506.14676.
+- Jia et al. (2024). arXiv:2412.06256.
+- Vodenicarevic, D. et al. (2018). arXiv:1806.09124.
 - OSF registrations: H1 osf.io/87w5x; P4b osf.io/3ymfd.
