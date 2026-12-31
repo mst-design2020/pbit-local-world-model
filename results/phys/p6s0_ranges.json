@@ -1,5 +1,5 @@
 {
- "_note": "P6 stage 0-prime numeric ranges (plan plans/phys/p6/PLAN_P6s0_v1_1.md). DRAFT, not frozen. Entries reused from p4a_ranges.json, p4b_ranges.json, p5s0_ranges.json are referenced by name in code/phys/p6_sparse.py and are not repeated here.",
+ "_note": "P6 stage 0-prime numeric ranges, FROZEN v1.0 before the main run (plan plans/phys/p6/PLAN_P6s0_v1_1.md). Entries reused from p4a_ranges.json, p4b_ranges.json, p5s0_ranges.json are referenced by name in code/phys/p6_sparse.py.",
  "E_add_per_bit": {
   "low": 1.3e-16,
   "high": 3.1e-15,
@@ -77,7 +77,7 @@
  },
  "clock_leakage_rule": {
   "label": "design rule",
-  "source": "Clock, leakage and controller overheads are charged on the same basis to D, H-double-prime and C (P4a rule); in this per-update comparison they are excluded from all three, and the ratio is of per-update dynamic and static-during-update energy only. If the same fractional overhead were applied to all three, the ratios would not change, so excluding it is equivalent."
+  "source": "Clock and controller overheads are excluded from all three in the per-update comparison. Leakage is NOT equivalent to a common factor: it scales with time per update (D about 1 ns at 1 GHz, C-analog about t_read, H-double-prime-analog t_read + 2 tau), so excluding it favours H-double-prime (a loosening choice, disclosed). A sensitivity charges P_leak_per_pbit x time per update to every side."
  },
  "aadit_check": {
   "low": 2.9e-14,
@@ -110,5 +110,12 @@
  "gate_b_only_rule": {
   "label": "design rule",
   "source": "if (b) holds but (a) fails, the verdict is pbit_gain_but_loses_to_D: the p-bit beats the analog sum with an ordinary RNG, but not the all-digital p-bit, so the power line is closed (same consequence as close_power_line), stated separately."
+ },
+ "P_leak_per_pbit": {
+  "low": 1e-09,
+  "high": 1e-07,
+  "unit": "W, static leakage of one p-bit cell and its local logic/analog (sensitivity only)",
+  "label": "assumed",
+  "source": "assumed: 1-100 nW per cell at an advanced node; charged x (time per update): D 1 ns, C-analog t_read, H-double-prime-analog t_read + 2 tau."
  }
 }

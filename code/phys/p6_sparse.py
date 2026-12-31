@@ -40,7 +40,7 @@ for k, e in (('ebit', RA['interconnect_E_per_bit']), ('emem16', RA['ASIC_mem_acc
              ('Ecmp', R5['E_comparator']), ('Cu', R5['DAC_unit_cap']), ('alpha', R5['DAC_switch_factor']), ('Vref', R5['V_ref']),
              ('G', R5['crossbar_G']), ('Vr', R5['crossbar_V_read']), ('tr', R5['crossbar_t_read']),
              ('eadd', R6['E_add_per_bit']), ('ereg', R6['E_regread_per_bit']), ('eregw', R6['E_regwrite_per_bit']),
-             ('Elut', R6['E_LUT_threshold']), ('Piv', R6['P_iv_static']), ('Eres', R6['E_resistive_write']), ('Cpar', R6['C_parasitic_per_node'])):
+             ('Elut', R6['E_LUT_threshold']), ('Piv', R6['P_iv_static']), ('Eres', R6['E_resistive_write']), ('Cpar', R6['C_parasitic_per_node']), ('Pleak', R6['P_leak_per_pbit'])):
     p[k] = lu(e)
 NPWL = float(R6['threshold_pwl_adds']['low']); S = float(R6['learning_samples_per_update']['low'])
 M0 = float(R6['learning_write_interval_M']['low']); MS = R6['learning_write_interval_M']['sensitivity']
@@ -158,11 +158,15 @@ for d in DS:
                 meds = [np.median(cl / hl)] + [np.median((ED(d, k, th, mem) + learn_add(d, k, False, M, mem)) / hl)
                                                for th in ('i', 'ii') for mem in ('reg', 'sram')]
                 if min(meds) >= 2: be = float(M); break
-            lr['breakeven_M_all_ratios_ge2'] = be
+            lr['breakeven_M_all_ratios_ge2'] = be   # None = no M up to 1e4 gives all gate ratios >= 2
             # upper bound against C-a (same field method): share of the probability part in C-a with E_corr
             efield = sum_ana(d, p['tr']) + wire(d); eprob = Erng(k) + Edac(k) + p['Ecmp']
-            lr['upper_bound_vs_Ca_with_corr'] = q(eprob / (efield + eprob + learn_add(d, k, True, M0) ))
+            lr['share_prob_in_Ca_with_corr_and_writes_M10'] = q(eprob / (efield + eprob + learn_add(d, k, True, M0) ))
             r['learning'] = lr
+            # leakage sensitivity: P_leak x time per update (D 1 ns, C-a t_read, H''a t_read + 2 tau)
+            hk = h + p['Pleak'] * (p['tr'] + 2 * tau); ck = c + p['Pleak'] * p['tr']
+            r['leak_sensitivity'] = dict(Ca_over_Ha=q(ck / hk), **{f'D_{th}_{mem}_over_Ha': q((ED(d, k, th, mem) + p['Pleak'] * 1e-9) / hk)
+                                                               for th in ('i', 'ii') for mem in ('reg', 'sram')})
             rows.append(r)
 out['rows'] = rows
 
@@ -193,6 +197,6 @@ out['area_proxy'] = dict(note='transistors for the random part only (Singh 2024 
                          samples_per_s_digital_1GHz=1e9, samples_per_s_smtj={str(t): 1 / (2 * t) for t in TAUS},
                          resistors_per_pbit={str(d): d for d in DS},
                          equal_throughput_smtj_transistors={str(t): tc['smtj_pbit_equiv'] * 1e9 * 2 * t for t in TAUS},
-                         equal_throughput_note='sMTJ p-bits needed to match one digital p-bit at 1 GHz = 1e9 x 2 tau; transistor proxy for the random part only')
+                         equal_throughput_note='sMTJ p-bits needed to match one digital p-bit at 1 GHz = 1e9 x 2 tau; transistor proxy for the random part only. The d resistors and the I-to-V stage of each H-double-prime-analog p-bit are multiplied by the same factor and are NOT counted here.')
 json.dump(out, open('results/phys/p6s0_result.json', 'w'), indent=1)
 print(json.dumps(dict(gate=gate, verdict=out['verdict']), indent=1))
