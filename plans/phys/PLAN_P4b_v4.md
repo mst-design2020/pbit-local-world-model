@@ -1,6 +1,6 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4.5, 2026-12-31 (JST). v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.6, 2026-12-31 (JST). v4.6 writes the energy model in N and the E traffic by word width (ChatGPT, v4.5); v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -112,19 +112,20 @@ observations and seeds 101-124.
 Per observation k and seed:
 - gap_k;
 - D1/D2: attempts per particle (Poisson(16 x gap_k), as the H1 code draws them), summed; uniforms and their bit
-  widths (site index, threshold, per-gap Poisson, one resampling uniform per observation); likelihood 128 x 4 channel
-  factors; normalisation; systematic resampling; the gather of parent states (128 destination slots, each reading one
-  parent's 16 bits; duplicates allowed); hidden-marginal estimate (128 x 12 accumulations);
-- H: sampler telegraph transitions, counted as the actual transitions of the simulated telegraph process (which
+  widths (site index, threshold, per-gap Poisson, one resampling uniform per observation); likelihood N x 4 channel
+  factors; normalisation; systematic resampling; the gather of parent states (N destination slots, each reading one
+  parent's 16 bits; duplicates allowed); hidden-marginal estimate (N x 12 accumulations);
+- H (16N cells in N networks; 2,048 and 128 at N = 128): sampler telegraph transitions, counted as the actual transitions of the simulated telegraph process (which
   includes the lag after neighbour changes), in propagation and settle; the fixed-bias stationary rate 2 p (1 - p) /
-  tau_c is used only as a check of the simulator; clock events per cell (2,048 x gap_k x (tau + tau_c) / tau expected, counted in the cell simulation); latch
-  changes (each drives 4 neighbours' input circuits); powered propagation time 2,048 x gap_k x (tau + tau_c); settle
-  3 tau_c per gap; snapshot of 2,048 bits; write-back (section 5); the same digital weights, resampling uniform,
+  tau_c is used only as a check of the simulator; clock events per cell (16N x gap_k x (tau + tau_c) / tau expected, counted in the cell simulation); latch
+  changes (each drives 4 neighbours' input circuits); powered propagation time 16N x gap_k x (tau + tau_c); settle
+  3 tau_c per gap; snapshot of 16N bits; write-back (section 5); the same digital weights, resampling uniform,
   resampling and marginal estimate as D1;
 - E: uniformization terms K_k per gap (H1 code at the chosen tolerance), each a sparse product on 65,536 states with 17
   nonzeros per row (rates recomputed on the fly from the state's 4-neighbour sums; a stored rate table, about 9 MB,
-  is charged instead only if cheaper), the accumulation out = out + w v, the traffic of the state vectors (each 65,536 x
-  4 bytes = 256 KB), likelihood, normalisation and the hidden marginals over 65,536 states. Traffic per term follows
+  is charged instead only if cheaper), the accumulation out = out + w v, the traffic of the state vectors (each 65,536 words of w
+  bytes, w = 4 for 32-bit fixed point (256 KB) and w = 8 for the float64 fallback (512 KB); every read and write
+  below is a w-byte access, charged with the matching SRAM factor), likelihood, normalisation and the hidden marginals over 65,536 states. Traffic per term follows
   the section 5 schedule: the product reads v 17 times per state (one per nonzero class, no caching) and writes the new
   vector once per state from the lane-local accumulators (once per block); the series accumulation, fused into the
   same pass, reads and writes the running result once per state.
@@ -135,10 +136,10 @@ at N = 128) with N write ports; the digital filters have N engines; the gather c
 marginals N x 12; T_halt's digital step uses N lanes. Under the N = 256 fallback of section 2 every N-dependent item
 uses N = 256 (4,096 cells, 256 engines), on both sides.
 H, per observation:
-  E_H = 2,048 x P_on x gap_k x (tau + tau_c)                  (propagation, full power)
-      + 2,048 x P_on x 3 tau_c                                (settle, clocks gated, sampler bias on)
-      + 2,048 x (P_gateable x leak_frac + P_ungated) x T_halt   (halt)
-      + 2,048 x E_gate                                        (gate and ungate, per cell per observation)
+  E_H = 16N x   P_on x gap_k x (tau + tau_c)                  (propagation, full power)
+      + 16N x   P_on x 3 tau_c                                (settle, clocks gated, sampler bias on)
+      + 16N x   (P_gateable x leak_frac + P_ungated) x T_halt   (halt)
+      + 16N x   E_gate                                        (gate and ungate, per cell per observation)
       + n_clock x E_clock_event + n_latch_change x E_latch_drive
       + n_sampler_transition x E_sampler_transition            (event-driven dynamic energy)
       + E_snapshot + E_writeback + E_digital
@@ -149,23 +150,23 @@ H, per observation:
   neighbours' input circuits. E_sampler_transition: one telegraph transition of the sampler (its comparator output
   toggling into the latch input). New p4b entries (or an explicit zero with a reason).
 - T_halt = snapshot + digital step + write-back write time (pin and latch set). It excludes the 3 tau_c settle, which is
-  its own term, so no interval is counted twice. The digital step runs on the D1 ASIC architecture below (128 lanes,
+  its own term, so no interval is counted twice. The digital step runs on the D1 ASIC architecture below (N lanes,
   1 GHz), so the snapshot and digital times are computed deterministically from the counts and the fixed clock; the
   write time comes from the sampled settling range within each draw. No circular dependence.
 - T_wall = gap_k (tau + tau_c) + 3 tau_c + T_halt; P_static_chip (the P4a chip_overhead static_W) runs over all of it.
-- E_snapshot: a simultaneous latch of all 2,048 bits, their readout (E_read per bit) and moving them to the digital
-  unit (interconnect_E_per_bit x 2,048).
+- E_snapshot: a simultaneous latch of all 16N bits, their readout (E_read per bit) and moving them to the digital
+  unit (interconnect_E_per_bit x 16N).
 - E_writeback (primary, conservative): all 16 cells of every slot whose new state is not its own old state are written,
   each write covering both the sampler (pin and release, E_cell_write) and the latch (E_latch_write); writes run in
-  parallel across the 128 networks (one write port each; one write time per observation, inside T_halt); plus the gather network:
-  a 128-source to 128-destination crossbar with fan-out moving 16-bit states, and the broadcast of the parent indices
+  parallel across the N networks (one write port each; one write time per observation, inside T_halt); plus the gather network:
+  an N-source to N-destination crossbar with fan-out moving 16-bit states, and the broadcast of the parent indices
   (interconnect_E_per_bit x bits x routing factor). Secondary: Hamming-count writes.
 - E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies.
 - chip_overhead.fraction_of_dynamic (the P4a sMTJ-chip value) is applied to all of H's on-chip dynamic energy:
   E_gate, E_clock_event, E_latch_drive, E_sampler_transition, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
   to all of D1's and E's dynamic energy.
 Digital comparators:
-- ASIC (7 nm, 1 GHz). D1 and D2: 128 engines, one per particle, one attempt per cycle. E: 128 multiply-accumulate
+- ASIC (7 nm, 1 GHz). D1 and D2: N engines, one per particle, one attempt per cycle. E: 128 multiply-accumulate
   lanes working on a block of 128 consecutive states (same high 9 bits); v is split into 128 banks by the low 7 bits of
   the state index. For each block the 17 nonzero classes (diagonal and the 16 single-bit flips) take one cycle each:
   for the diagonal and flips of bits 7-15 each lane reads its own bank (another aligned block); for flips of bits 0-6
@@ -177,7 +178,7 @@ Digital comparators:
   H's E_fixed; static_W is not scaled with engine count (this favours the digital side, conservative for H).
   chip_overhead.fraction_of_dynamic is applied to D1's and E's dynamic energy and to D2's non-update work.
 - CPU: op counts x P4a system energy per op (whole system, no extra overhead).
-- FPGA: whole-device power (P4a conventional_FPGA_filter.P_device_W) x wall time; architecture fixed: D1 with 128
+- FPGA: whole-device power (P4a conventional_FPGA_filter.P_device_W) x wall time; architecture fixed: D1 with N
   engines; E with 32 lanes on blocks of 32 states, v banked by the low 5 bits, the same conflict-free class schedule
   (flips of bits 0-4 by XOR permutation), wall time = sum over terms of 2,048 blocks x 17 cycles; at the P4a FPGA clock
   range; state vectors in on-chip block/ultra RAM (768 KB for 32-bit, 1.5 MB for float64; a device with that RAM is

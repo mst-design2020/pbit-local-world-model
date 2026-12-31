@@ -84,3 +84,9 @@ secondary dropped under the fallback); code check is distributional against the 
   consistently; E traffic matches the 17-class schedule (17 v reads per state, one write, fused accumulation);
   sampler transitions counted from the simulated process (stationary formula only as a check); code check is a
   paired bootstrap of the median difference that must lie within +-0.02.
+
+## v4.5 reviews (314f316a2) -> v4.6
+- Separate Claude: proceed as is (calibrated the +-0.02 code check: about 0 false failures, detects shifts of about
+  0.013-0.015; suggested a simulator unit test, added).
+- ChatGPT, revise first (2 bookkeeping): write the E_H equation, T_halt lanes and D counts in N; make E's traffic
+  depend on word width (w = 4 or 8 bytes). Both taken in v4.6.
