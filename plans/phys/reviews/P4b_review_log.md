@@ -90,3 +90,8 @@ secondary dropped under the fallback); code check is distributional against the 
   0.013-0.015; suggested a simulator unit test, added).
 - ChatGPT, revise first (2 bookkeeping): write the E_H equation, T_halt lanes and D counts in N; make E's traffic
   depend on word width (w = 4 or 8 bytes). Both taken in v4.6.
+
+## v4.6 (67de65428): design frozen
+ChatGPT: proceed as is ("approval of the plan's internal accounting, not validation of the unmeasured device
+assumptions"). Separate Claude: proceed as is (v4.5; v4.6 is bookkeeping only). Gemini: proceed as is (v4.4; later
+changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review, then show the plan to the owner.
