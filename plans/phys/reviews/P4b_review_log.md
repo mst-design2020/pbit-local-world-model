@@ -63,3 +63,12 @@ All taken in v4.2: E_sampler_transition term and count; T_halt excludes the sett
 225-248, r* (and D1 precision, E tolerance) locked before seeds 101-124, whose accuracy is descriptive only; E tolerance
 grid includes 1e-13 in 32-bit, else float64 reference; E lanes take one nonzero per cycle from banked v (65,536 x 17 /
 lanes cycles per term); Singh unit recorded.
+
+## v4.2 reviews (27a766e5e) -> v4.3
+- Gemini: proceed as is.
+- Separate Claude, revise first (3): ideal-control failure on new seeds is not a code fault (code check on 101-124
+  against stored H1 PF; fallback N = 256 fixed now); float32/float64 energy entries and 1.5 MB buffers; T_halt write
+  time is sampled. Confirmed the E bank model is conflict-free with block banking (permutation network for low bits).
+- ChatGPT, revise first (4): overhead fraction on E_sampler_transition; confirmation set must not select (lock on
+  201-224, failure on 225-248 = not eligible); float64 E architecture; bank mapping shown conflict-free.
+All taken in v4.3.

@@ -1,6 +1,6 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4.2, 2026-12-31 (JST). v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.3, 2026-12-31 (JST). v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -48,15 +48,19 @@ clocks stay gated for a settle of 3 tau_c (sampler relaxes under its new bias); 
 Accuracy check (before any count). The H1 PF code at N = 128 with only the propagation step replaced by a simulation of
 this cell network (Poisson clocks, telegraph samplers with lag, latches, write-back of sampler and latch, gated settle),
 using the H1 world and filter streams (4 filter replicates per world seed, averaged before the ratio, as in H1).
-- Ideal control first: same code and streams with tau_c -> 0 (fresh heat-bath draws at the Poisson clock times). It
-  must pass the H1 rule on the selection and confirmation seed sets; if it fails, stop and fix the code or streams (this is not a result about H).
+- Code check first: the ideal control (same code, tau_c -> 0, fresh heat-bath draws at the Poisson clock times) on
+  seeds 101-124 must pass the H1 rule as the stored H1 PF at N = 128 did; this informs neither r* nor the comparators.
+  If it fails, stop and fix the code.
+- Ideal control on the selection and confirmation sets: if it fails there although the code check passed, this is
+  reported as "N = 128 not robust on new seeds", not as a code fault. Fallback fixed now: N = 256 for H and for D1/D2
+  (E is unaffected), the whole selection repeated once at N = 256; if the ideal control also fails at N = 256, stop and
+  report.
 - Grid fixed now: tau / tau_c in {1, 3, 10, 30, 100}.
 - Selection seeds 201-224: new worlds generated with the H1 primary parameters and length; their prior and exact-filter
   references are computed with the frozen H1 code before any cell or D1 run. They choose r*: the
   smallest grid ratio that passes and above which every larger grid ratio also passes.
-- Confirmation seeds 225-248 (also new, generated and referenced the same way): r* must also pass there; if not, r*
-  moves to the smallest grid ratio that passes on both sets and above which every larger grid ratio also passes on both
-  (the rule can only make H more expensive). If no ratio passes on both, H is not eligible and the plan stops.
+- Confirmation seeds 225-248 (also new, generated and referenced the same way): r* is locked on 201-224 and only tested
+  here. If it fails, H is not eligible and the plan stops with that result (no move to another ratio).
 - r* is locked before any accuracy or count is run on the counting seeds 101-124. Accuracy on 101-124 is then reported
   descriptively only; it does not change r*.
 "Ideal parts" is kept only for device spread and coupling accuracy.
@@ -76,8 +80,9 @@ Eligible conventional set:
   gap (inversion of Poisson(16 gap_k) against a per-observation CDF: one uniform plus about 16 gap_k compares), then
   per attempt a 4-bit site index, a 5-entry table of 12-bit acceptance thresholds (dE takes 5 values), a 12-bit
   uniform and a compare. Precision ladder: 12 bits; if that fails, 16 bits; if that fails, floating point (float32).
-  Each rung is run through the same two-seed-set check as r* (selection 201-224, confirmation 225-248); the first rung
-  passing both is used, locked before the counting seeds are touched. If none passes, D1 is not eligible. Costed on CPU, FPGA and ASIC;
+  The rung is chosen on 201-224 (the first rung passing) and locked; it is then tested on 225-248. If it fails there,
+  D1 (and D2, same kernel) is not eligible (no move to another rung). All of this happens before the counting seeds are
+  touched. If none passes, D1 is not eligible. Costed on CPU, FPGA and ASIC;
 - (D2) the same kernel as D1 (random-site clock; sweep-ordered Gibbs is a different kernel without an H1 accuracy
   result and is excluded), with digital_ASIC_E_per_pbit_update_7nm replacing "threshold lookup + threshold uniform +
   compare"; D2 still draws the 4-bit site index and the per-gap Poisson uniform, and pays state memory, weights,
@@ -87,9 +92,10 @@ Eligible conventional set:
 - (E) the exact filter by uniformization on the 2^16 states. The H1 code is float64; E is costed in 32-bit fixed
   point, a labelled assumption that favours E (conservative for H). Tolerance: the H1 1e-13 is stricter than needed, so
   a loose variant is eligible: grid 1e-2 to 1e-10 by decades and 1e-13, in 32-bit fixed point, scored against the
-  float64 H1 exact run on the selection and confirmation sets; the largest tolerance passing both is used. If none
-  passes in 32-bit fixed point, E is costed in float64 at 1e-13 (the reference itself, which passes by construction),
-  so E is always eligible but never at an accuracy it did not reach. Costed on CPU, FPGA and ASIC.
+  float64 H1 exact run; the largest tolerance passing on 201-224 is locked and then tested on 225-248. If no 32-bit
+  version passes on 201-224, or the locked one fails on 225-248, E is costed as float64 at 1e-13 (the reference itself,
+  which passes by construction and needs no selection), with its own float64 architecture (section 5). So E is always
+  eligible but never at an accuracy it did not reach. Costed on CPU, FPGA and ASIC.
 Mean-field and block filters failed H1 and are not eligible. The denominator is chosen within each range draw: the
 minimum over the eligible {D1: CPU, FPGA, ASIC; D2: ASIC; E: CPU, FPGA, ASIC} of the total energy over all
 observations and seeds 101-124.
@@ -129,8 +135,8 @@ H, per observation:
   toggling into the latch input). New p4b entries (or an explicit zero with a reason).
 - T_halt = snapshot + digital step + write-back write time (pin and latch set). It excludes the 3 tau_c settle, which is
   its own term, so no interval is counted twice. The digital step runs on the D1 ASIC architecture below (128 lanes,
-  1 GHz), so T_halt is computed deterministically from the counts and the fixed clock before any range draw; the draws
-  then multiply fixed times by sampled powers (no circular dependence).
+  1 GHz), so the snapshot and digital times are computed deterministically from the counts and the fixed clock; the
+  write time comes from the sampled settling range within each draw. No circular dependence.
 - T_wall = gap_k (tau + tau_c) + 3 tau_c + T_halt; P_static_chip (the P4a chip_overhead static_W) runs over all of it.
 - E_snapshot: a simultaneous latch of all 2,048 bits, their readout (E_read per bit) and moving them to the digital
   unit (interconnect_E_per_bit x 2,048).
@@ -141,21 +147,26 @@ H, per observation:
   (interconnect_E_per_bit x bits x routing factor). Secondary: Hamming-count writes.
 - E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies.
 - chip_overhead.fraction_of_dynamic (the P4a sMTJ-chip value) is applied to all of H's on-chip dynamic energy:
-  E_gate, E_clock_event, E_latch_drive, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
+  E_gate, E_clock_event, E_latch_drive, E_sampler_transition, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
   to all of D1's and E's dynamic energy.
 Digital comparators:
 - ASIC (7 nm, 1 GHz). D1 and D2: 128 engines, one per particle, one attempt per cycle. E: 128 multiply-accumulate
-  lanes, each processing one nonzero (one rate evaluation, one read of v, one accumulate) per cycle from its own SRAM
-  bank (v split into 128 banks, 128 reads per cycle; out held in lane-local accumulators and written once per row);
-  wall time = sum over terms of 65,536 x 17 / 128 cycles plus the likelihood and marginal passes; state vectors in
-  three 256 KB on-chip buffers. Static power: P4a chip_overhead static_W over the wall time used, the same rule as
+  lanes working on a block of 128 consecutive states (same high 9 bits); v is split into 128 banks by the low 7 bits of
+  the state index. For each block the 17 nonzero classes (diagonal and the 16 single-bit flips) take one cycle each:
+  for the diagonal and flips of bits 7-15 each lane reads its own bank (another aligned block); for flips of bits 0-6
+  lane l reads bank l XOR 2^j, a permutation, so every class is conflict-free. The 7 XOR permutations need a 128-lane
+  permutation network, charged per word moved as interconnect_E_per_bit x bits x routing factor. out is held in
+  lane-local accumulators and written once per block. Wall time = sum over terms of 512 blocks x 17 cycles plus the
+  likelihood and marginal passes. 32-bit version: three 256 KB buffers. Float64 version (if used): three 512 KB
+  buffers (1.5 MB), 64-bit accesses and float64 operations at the labelled scale factors, same schedule. Static power: P4a chip_overhead static_W over the wall time used, the same rule as
   H's E_fixed; static_W is not scaled with engine count (this favours the digital side, conservative for H).
   chip_overhead.fraction_of_dynamic is applied to D1's and E's dynamic energy and to D2's non-update work.
 - CPU: op counts x P4a system energy per op (whole system, no extra overhead).
 - FPGA: whole-device power (P4a conventional_FPGA_filter.P_device_W) x wall time; architecture fixed: D1 with 128
-  engines; E with 32 lanes, one nonzero per lane per cycle from its own RAM bank (v split into 32 dual-port banks),
-  wall time = sum over terms of 65,536 x 17 / 32 cycles; at the P4a FPGA clock range; state vectors in on-chip
-  block/ultra RAM (768 KB; a device with that RAM is assumed). No extra overhead.
+  engines; E with 32 lanes on blocks of 32 states, v banked by the low 5 bits, the same conflict-free class schedule
+  (flips of bits 0-4 by XOR permutation), wall time = sum over terms of 2,048 blocks x 17 cycles; at the P4a FPGA clock
+  range; state vectors in on-chip block/ultra RAM (768 KB for 32-bit, 1.5 MB for float64; a device with that RAM is
+  assumed). No extra overhead.
 - Random numbers (both sides), primary: every uniform is charged once (one LFSR word), at digital_uniform_E_per_sample
   (new p4b entry: low = the LFSR-only 23 fJ of Singh et al. 2024 Fig. 4b, high = 3x that, labelled assumed for
   wiring), with the threshold lookup and compare charged as separate ops. The LUT-inclusive Singh figures are not used
@@ -169,7 +180,9 @@ Ranges: from results/phys/p4a_ranges.json (frozen, reviewed) where an entry exis
 results/phys/p4b_ranges.json with page citations and labels (measured / projected / assumed): the mapping
 tau_c = attempt_time, tau = r* tau_c; clock-source MTJ bias power; detector, latch, gating (leak_frac, E_gate) and
 event energies (E_clock_event, E_latch_drive, E_sampler_transition); input/coupling circuit static; E_cell_write, E_latch_write and settling;
-routing factor; digital_uniform_E_per_sample; SRAM energy per 32-bit access for the E buffers if not in P4a.
+routing factor; digital_uniform_E_per_sample; labelled scale factors from 16-bit fixed point to float32 and float64
+for operations and SRAM accesses on ASIC, FPGA and CPU (needed only if D1's float32 rung or E's float64 fallback is
+used; under float64 E's buffers are 3 x 512 KB = 1.5 MB and the FPGA RAM assumption becomes 1.5 MB); SRAM energy per 32-bit access for the E buffers if not in P4a.
 Reviewed and frozen before any count.
 Combining: log-uniform draws, 10,000 draws, device-group numbers drawn jointly (P4a section 6).
 
@@ -209,7 +222,8 @@ marginal. Device spread, coupling errors and correlated noise are not modelled; 
 
 ## 10. Stop rules
 - Counts fail to reproduce the stored H1 outputs: stop and fix the counter.
-- The ideal control of the accuracy check fails: stop and fix the code.
+- The code check (ideal control on 101-124) fails: stop and fix the code. The ideal control fails on the new seeds at
+  N = 128 and at N = 256: stop and report that N is not robust.
 - No tau/tau_c on the grid passes on both the selection and confirmation sets: H is not eligible; stop and report.
 - A needed range has no source: label it assumed with a reason, or drop the item with an explicit zero and a reason;
   never fit a range to a desired result.
