@@ -49,3 +49,7 @@ world W3 (Glauber-dynamics Ising field observed noisily at a few sites), W1 back
 v1: all three revise (separate Claude: pass near-certain -> cheap baselines). v2: ChatGPT proceed; Gemini, separate
 Claude revise (near-exact neighbourhood filter, specs). v2.2: Gemini proceed; separate Claude: radius-0 = mean field.
 v2.3: separate Claude proceed, Gemini proceed, ChatGPT one clarification (block update with several sensors) -> v2.4.
+
+## H1 result review (2026-12-31)
+- OSF text: ChatGPT and Gemini "fix first" (selection-rule disclosure, narrower title; cheap-filter pass rule, v2.4 notes, commit) -> fixed -> both "enter as is". Registered osf.io/87w5x.
+- Result write-up RESULT_H1_1231.md: separate Claude "fix first" (6 wording fixes, all numbers and the decision verified by recomputation) -> fixed; Gemini "accept as is"; ChatGPT "fix one reporting detail" (name the reverse-pass mechanism) -> fixed -> "accept as is".
