@@ -118,3 +118,10 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - Separate Claude: code review round 1 (E renormalisation must-fix), round 2 (6 must-fix; M1, M2 withdrawn after checking the frozen ranges text), round 3 OK; OSF text round 1 "fix first" (8 fixes), round 2 "enter as is".
 - ChatGPT round 1 "fix first": replace seen seeds 201-203; float64 PF digital work costed at 16-bit; state that data generation began before registration. Round 2 (code 89292bcc2, text 90933e317): "enter as is".
 - Gemini round 1 "fix first": label the independent device draws as a departure; empty denominator case; verify the commit claim; capped tolerances. Round 2: "enter as is".
+
+## Result review (2026-12-31)
+
+Write-up plans/phys/RESULT_P4b_1231.md, first draft bcf74eb22.
+- Separate Claude (checked every number against the outputs and code): accept after fixes. Must-fix: the D2-literal line is an energy (0.31 mJ), not an R_E. Should-fix: 89% is a sum of median shares; P_on is more than bias; break-even medians come from different draws; 1 ns gives only parity; about twice as many clock events; T_halt numbers; name the second resume commit. All applied (af4430913).
+- ChatGPT: accept after fixes, no must-fix. Should-fix: label the ASIC as a modelled comparator; add confirmation numbers to reading 1; 1 ns operating point not demonstrated; define the P_on / residual split; soften reading 4 (descriptive, not an effect of hybridization); repeat the chronology. All applied. Next step: do not start P2 on H1; do not tune the 1 ns case into a primary; validate dominant device assumptions (tau_c, bias current, peripheral circuits); if continuing, pick a task where sampling is the bottleneck, against a strong conventional sampler, preregistered.
+- Gemini: accept after fixes. Could not fetch the write-up (number check done by the separate Claude); keep the 1 ns line as reported-only; note whether seed order enters the lock hash (it does not; rows are sorted by seed; added). Next step: stop forcing hybrid sMTJ PFs on small Ising lattices; move to regimes where digital methods are intractable, or drop the line.
