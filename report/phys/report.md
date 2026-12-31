@@ -92,7 +92,7 @@ Seeds whose results had been seen before registration were excluded and replaced
 
 ### 5.4 Results
 
-Every τ/τ_c passed the accuracy rule, including τ = τ_c, so the locked choices were τ/τ_c = 1, D1 at 12 bits and E at tolerance 10⁻². The latch lag costs a little on the sensor score (confirmation Δ/G 0.070 for the cells against 0.051 for an ideal sampler) but stays inside the rule. All choices passed confirmation, and in the counting step the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds, as the registered stop rule requires.
+Every τ/τ_c passed the accuracy rule, including τ = τ_c, so the smallest ratio, τ/τ_c = 1, was locked; D1 was locked at 12 bits and E at tolerance 10⁻². The sampler's lag behind neighbour changes costs a little on the sensor score (confirmation Δ/G 0.070 for the cells against 0.051 for an ideal sampler) but stays inside the rule. All choices passed confirmation, and in the counting step the re-run H1 PF reproduced the stored H1 loss sums exactly on all 24 seeds, as the registered stop rule requires.
 
 Over the 24,085 observations of the counting seeds, the energies were as follows.
 
@@ -105,13 +105,13 @@ Over the 24,085 observations of the counting seeds, the energies were as follows
 
 This gives **R_E = 22.1 (4.8–116)**. The cheapest option was a digital PF on an ASIC in every draw (D1 in 53%, D2 in 47%). The exact filter was never cheapest, because with 2¹⁶ states it is expensive; in P4a it had been the cheapest.
 
-Five secondary cases that could only raise R_E left the band unchanged: a 1:2 clock asymmetry (22.1), measured bias currents of 14–20 µA (67), H with twice the particles (43), a float64 digital step (23.7) and packed random numbers for D1 (22.6). Two cases were reported only: a 2017 measured device (about 13,500) and a 1 ns device at the same cell powers (0.97, 0.65–1.39).
+Five secondary cases that could only raise R_E left the band unchanged: a 1:2 clock asymmetry (22.1), measured bias currents of 14–20 µA (67), the hybrid with twice the particles against the N = 128 denominator (43), a float64 digital step (23.7) and one packed random word per D1 attempt (22.6). Two cases were reported only: a junction measured in 2017 with a correlation time of about 0.6 ms (about 13,500) and a 1 ns device at the same cell powers (0.97, 0.65–1.39).
 
-**Where the energy goes.** The median shares of propagation and settle add to about 89%. Both are cell static power × running time, proportional to τ_c. The digital PF needs about 4,100 kernel attempts per observation at a few pJ each. The cells make about 8,200 clock events per observation while each cell draws power continuously.
+**Where the energy goes.** The median shares of propagation and settle add to about 89%. Both are cell static power × running time, proportional to τ_c. The digital PF needs about 4,100 kernel attempts per observation at a few pJ each. The cell networks have about 8,200 clock events per observation, and every cell draws static power throughout.
 
-Even at zero cell power, the remaining terms exceed the cheapest digital filter in 94.6% of draws.
+Even with the cell static power set to zero, the hybrid's remaining terms would exceed the cheapest digital filter in 94.6% of draws.
 
-Full result, including the run notes (two resumes of the selection job on code identical to the registered commit): `plans/phys/RESULT_P4b_1231.md`.
+Full result, including the run notes (two restarts of the selection job, both on code identical to the registered commit): `plans/phys/RESULT_P4b_1231.md`.
 
 ## 6. Post-hoc map: what device would be needed (not registered)
 
