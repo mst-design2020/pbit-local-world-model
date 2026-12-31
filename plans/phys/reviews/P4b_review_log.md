@@ -113,3 +113,8 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - ChatGPT, revise (1): all mux nodes, 16N(N-1), as the all-nodes bound. Taken.
 - ChatGPT, revise (1): mux-node energy anchor. E_stage_per_bit high raised to 15 fJ (three gate-equivalents), labelled assumed.
 - ChatGPT: after the upper-bound text fix (7.8 nJ at 15 fJ), freeze as is. Gemini and separate Claude: freeze as is. Ranges FROZEN v1.0.
+
+## OSF registration text (12-31, before any selection/count/energy result)
+- Separate Claude: code review round 1 (E renormalisation must-fix), round 2 (6 must-fix; M1, M2 withdrawn after checking the frozen ranges text), round 3 OK; OSF text round 1 "fix first" (8 fixes), round 2 "enter as is".
+- ChatGPT round 1 "fix first": replace seen seeds 201-203; float64 PF digital work costed at 16-bit; state that data generation began before registration. Round 2 (code 89292bcc2, text 90933e317): "enter as is".
+- Gemini round 1 "fix first": label the independent device draws as a departure; empty denominator case; verify the commit claim; capped tolerances. Round 2: "enter as is".
