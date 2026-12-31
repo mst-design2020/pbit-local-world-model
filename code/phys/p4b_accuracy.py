@@ -88,7 +88,7 @@ def _fx(x):
 
 def propagate_fx(U, p, t, tol):
     if t <= 0:
-        return p
+        return p, 0
     a = U.Lam * t
     kmax = int(a + 10 * np.sqrt(a) + 30)
     logw = -a; w = _fx(np.exp(logw))
@@ -98,7 +98,7 @@ def propagate_fx(U, p, t, tol):
         v = _fx(U.PT @ v)
         logw += np.log(a) - np.log(k); w = _fx(np.exp(logw))
         out = _fx(out + w * v); acc += w
-    return out, k
+    return _fx(out / out.sum()), k            # renormalise as H1 does (one divide per state)
 
 
 def run_exact_fx(W, S, U, pi, tol):
@@ -136,14 +136,16 @@ def job(arg):
         return res
     pi = h1.stationary(S0, W['nb'], W['beta']); U = h1.Uniformizer(*h1.generator(S0, W['nb'], W['beta']))
     E = h1.run_exact(W, S0, U, pi)
+    Ufx = h1.Uniformizer(*h1.generator(S0, W['nb'], W['beta'])); Ufx.PT.data = _fx(Ufx.PT.data)   # rates in fixed point
     res.update(exact_s=float(E['exact_s'].sum()), exact_h=float(E['exact_h'].sum()),
                prior_s=float(E['prior_s'].sum()), prior_h=float(E['prior_h'].sum()))
     res['cells'] = {str(r): reps(cells(float(r), 1)) for r in RATIOS}
+    res['cells_asym'] = {str(r): reps(cells(float(r), 1, asym=True)) for r in RATIOS}   # secondary (1:2 dwell), reported only
     res['d1'] = {str(b): reps(lambda fs, b=b: run_pf_d1(W, N, fs, b, S0)) for b in RUNGS}
     if N == 128:
         res['E'] = {}
         for tol in TOLS:
-            s, h, K = run_exact_fx(W, S0, U, pi, tol)
+            s, h, K = run_exact_fx(W, S0, Ufx, pi, tol)
             res['E'][repr(tol)] = dict(s=float(s.sum()), h=float(h.sum()), terms_mean=float(K.mean()))
     return res
 

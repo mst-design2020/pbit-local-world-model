@@ -24,10 +24,20 @@ def _sig(x):
 
 
 @njit(cache=True)
-def _settle(X, Lt, nb, beta, T, cnt):
-    """Sampler-only dynamics for chip time T (clocks gated, latches fixed). cnt[2] += sampler transitions."""
+def _settle(X, Lt, C, nb, beta, T, r, asym, cnt):
+    """Sampler-only dynamics for chip time T (detectors masked, latches fixed). cnt[2] += sampler transitions.
+    With the renewal (asymmetric) clock the clock MTJ keeps switching during the settle without latch capture."""
     n = X.shape[0]
     rates = np.empty(n)
+    if asym:
+        a = 2.0 * r / 3.0
+        for i in range(n):
+            tc = 0.0
+            while True:
+                tc += -np.log(1.0 - np.random.random()) * (a if C[i] > 0 else 2.0 * a)
+                if tc > T:
+                    break
+                C[i] = -C[i]
     for i in range(n):
         p = _sig(2.0 * beta * (Lt[nb[i, 0]] + Lt[nb[i, 1]] + Lt[nb[i, 2]] + Lt[nb[i, 3]]))
         rates[i] = p if X[i] < 0 else 1.0 - p
@@ -122,7 +132,7 @@ def _gap_all(XS, LS, CS, nb, beta, r, gap, mode, asym, seedbase, cnt):
         if mode == 0:
             _propagate_ideal(LS[a], nb, beta, gap, cnt)
         else:
-            _settle(XS[a], LS[a], nb, beta, SETTLE, cnt)
+            _settle(XS[a], LS[a], CS[a], nb, beta, SETTLE, r, asym, cnt)
             _propagate_cells(XS[a], LS[a], CS[a], nb, beta, r, gap * (r + 1.0), asym, cnt)
 
 
