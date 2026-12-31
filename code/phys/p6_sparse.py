@@ -8,12 +8,13 @@ Per update of one p-bit with d neighbours, k-bit probability resolution, states 
   D(iii) = d (E_wread + E_add(w)) + E_LUT + E_rng + E_add(w) + d E_wire              (sensitivity)
      E_wread = register (k bits, primary) or SRAM (p4a 16-bit access x k/16, primary as well)
      E_rng   = uniform word x k/32 (primary, favours D) or one whole word (sensitivity)
+  analog sum = d V^2 G t + P_iv t + (d+1) C_par V^2 (parasitic lines and node)
   H''a   = d V^2 G t_r + P_iv t_r + E_hold + (P_tilt + P_drv) 2 tau + E_read + d E_wire
      sensitivities: sum applied during 2 tau (no hold): d V^2 G 2tau + P_iv 2tau + (P_tilt+P_drv) 2tau + E_read + d E_wire;
                     + k-bit trim DAC for offset / h / beta
   C-a    = d V^2 G t_r + P_iv t_r + d E_wire + E_rng + E_DAC(k) + E_comparator
   H''d   = d (E_wread + E_add(w)) + E_DAC(k) + E_hold + (P_tilt + P_drv) 2 tau + E_read + d E_wire   (secondary)
-Learning (per sample): + E_corr = (d/2) E_add(w) on every side; writes (d/2) weights per p-bit per update, every M updates,
+Learning (per sample): + E_corr = (d/2) E_add(w) on every side (variants: every 4th sample, d adds, + E_grad); writes (d/2) weights per p-bit per update, every M updates,
   spread over S samples: digital (d/2) k E_regwrite / (S M); analog crossbar sides (d/2) E_reswrite / (S M).
 Gate (plan v1.1): for d = 4 AND d = 8, k = 8, tau = 8 ns: (a) median E_D/E_H''a >= 2 for D(i),D(ii) x {register, SRAM};
   (b) median E_Ca/E_H''a >= 2.  Pass only if (a) and (b).  Learning (M = 10) must also satisfy (a) and (b).
@@ -39,7 +40,7 @@ for k, e in (('ebit', RA['interconnect_E_per_bit']), ('emem16', RA['ASIC_mem_acc
              ('Ecmp', R5['E_comparator']), ('Cu', R5['DAC_unit_cap']), ('alpha', R5['DAC_switch_factor']), ('Vref', R5['V_ref']),
              ('G', R5['crossbar_G']), ('Vr', R5['crossbar_V_read']), ('tr', R5['crossbar_t_read']),
              ('eadd', R6['E_add_per_bit']), ('ereg', R6['E_regread_per_bit']), ('eregw', R6['E_regwrite_per_bit']),
-             ('Elut', R6['E_LUT_threshold']), ('Piv', R6['P_iv_static']), ('Eres', R6['E_resistive_write'])):
+             ('Elut', R6['E_LUT_threshold']), ('Piv', R6['P_iv_static']), ('Eres', R6['E_resistive_write']), ('Cpar', R6['C_parasitic_per_node'])):
     p[k] = lu(e)
 NPWL = float(R6['threshold_pwl_adds']['low']); S = float(R6['learning_samples_per_update']['low'])
 M0 = float(R6['learning_write_interval_M']['low']); MS = R6['learning_write_interval_M']['sensitivity']
@@ -63,7 +64,7 @@ def ED(d, k, th, mem, word=False):
     raise ValueError(th)
 
 
-def sum_ana(d, t): return d * p['Vr'] ** 2 * p['G'] * t + p['Piv'] * t
+def sum_ana(d, t): return d * p['Vr'] ** 2 * p['G'] * t + p['Piv'] * t + (d + 1) * p['Cpar'] * p['Vr'] ** 2
 def EHa(d, k, tau, variant='main'):
     if variant == 'main': return sum_ana(d, p['tr']) + p['Ehold'] + (p['Ptilt'] + p['Pdrv']) * 2 * tau + p['Eread'] + wire(d)
     if variant == 'nohold': return sum_ana(d, 2 * tau) + (p['Ptilt'] + p['Pdrv']) * 2 * tau + p['Eread'] + wire(d)
@@ -73,10 +74,13 @@ def ECa(d, k, word=False): return sum_ana(d, p['tr']) + wire(d) + Erng(k, word) 
 def EHd(d, k, tau, mem='reg'): return field_dig(d, k, mem) + Edac(k) + p['Ehold'] + (p['Ptilt'] + p['Pdrv']) * 2 * tau + p['Eread'] + wire(d)
 
 
-def learn_add(d, k, analog, M):
-    corr = d / 2 * Eadd(d, k)
-    wr = d / 2 * (p['Eres'] if analog else k * p['eregw']) / (S * M)
-    return corr + wr
+LV = R6['learning_variants']
+def learn_add(d, k, analog, M, mem='reg', corr='half', grad=False):
+    c = {'half': d / 2, 'every4': d / 2 / LV['corr_every_n_samples'], 'full': d}[corr] * Eadd(d, k)
+    wcell = p['Eres'] if analog else (k * p['eregw'] if mem == 'reg' else p['emem16'] * k / 16)
+    wr = d / 2 * wcell / (S * M)
+    g = d / 2 * LV['E_grad_adds_per_weight'] * Eadd(d, k) / S if grad else 0.0
+    return c + wr + g
 
 
 def q(x):
@@ -92,9 +96,11 @@ if TEST:
     assert np.isclose(ED(4, 8, 'ii', 'reg'), 4 * (8 + 10) + 8 / 32 + 4 + 10)
     assert np.isclose(ED(4, 8, 'i', 'reg'), 4 * (8 + 10) + 8 / 32 + 4 + 3 * 10)
     assert np.isclose(ED(4, 8, 'ii', 'sram'), 4 * (0.5 + 10) + 0.25 + 4 + 10)
-    assert np.isclose(EHa(4, 8, 1e-8), 4 * 1e-8 + 1e-8 + 1 + 2 * 2e-8 + 1 + 4)
-    assert np.isclose(ECa(4, 8), 4 * 1e-8 + 1e-8 + 4 + 0.25 + 256 + 1)
+    assert np.isclose(EHa(4, 8, 1e-8), 4 * 1e-8 + 1e-8 + 5 + 1 + 2 * 2e-8 + 1 + 4)
+    assert np.isclose(ECa(4, 8), 4 * 1e-8 + 1e-8 + 5 + 4 + 0.25 + 256 + 1)
     assert np.isclose(learn_add(4, 8, True, 10), 2 * 10 + 2 / 20)
+    assert np.isclose(learn_add(4, 8, False, 10, 'sram'), 2 * 10 + 2 * 0.5 / 20)
+    assert np.isclose(learn_add(4, 8, True, 10, corr='full', grad=True), 4 * 10 + 2 / 20 + 2 * 10 / 2)
     print('tests passed'); sys.exit(0)
 
 out = dict(plan='plans/phys/p6/PLAN_P6s0_v1_1.md', n_draws=ND, seed=20270102,
@@ -133,13 +139,29 @@ for d in DS:
                 e = dict(Ca_over_Ha=q(cl / hl))
                 for th in ('i', 'ii'):
                     for mem in ('reg', 'sram'):
-                        e[f'D_{th}_{mem}_over_Ha'] = q((ED(d, k, th, mem) + learn_add(d, k, False, M)) / hl)
+                        e[f'D_{th}_{mem}_over_Ha'] = q((ED(d, k, th, mem) + learn_add(d, k, False, M, mem)) / hl)
                 lr[f'M{int(M)}'] = e
                 # write energy x10 (program-verify) sensitivity at this M
                 hl10 = hl + 9 * d / 2 * p['Eres'] / (S * M); cl10 = cl + 9 * d / 2 * p['Eres'] / (S * M)
                 lr[f'M{int(M)}_reswrite_x10'] = dict(Ca_over_Ha=q(cl10 / hl10),
-                    **{f'D_{th}_{mem}_over_Ha': q((ED(d, k, th, mem) + learn_add(d, k, False, M)) / hl10)
+                    **{f'D_{th}_{mem}_over_Ha': q((ED(d, k, th, mem) + learn_add(d, k, False, M, mem)) / hl10)
                        for th in ('i', 'ii') for mem in ('reg', 'sram')})
+            for var, kw in (('corr_every4', dict(corr='every4')), ('corr_full_d', dict(corr='full')), ('with_grad', dict(grad=True))):
+                hl = h + learn_add(d, k, True, M0, **kw); cl = c + learn_add(d, k, True, M0, **kw)
+                lr[f'M{int(M0)}_{var}'] = dict(Ca_over_Ha=q(cl / hl), **{f'D_{th}_{mem}_over_Ha':
+                    q((ED(d, k, th, mem) + learn_add(d, k, False, M0, mem, **kw)) / hl) for th in ('i', 'ii') for mem in ('reg', 'sram')})
+            # break-even M: smallest M on a log grid where every gate ratio median (a: D(i/ii) x reg/sram, b: C-a) is >= 2
+            Mgrid = np.unique(np.round(np.logspace(0, 4, 41)))
+            be = None
+            for M in Mgrid:
+                hl = h + learn_add(d, k, True, M); cl = c + learn_add(d, k, True, M)
+                meds = [np.median(cl / hl)] + [np.median((ED(d, k, th, mem) + learn_add(d, k, False, M, mem)) / hl)
+                                               for th in ('i', 'ii') for mem in ('reg', 'sram')]
+                if min(meds) >= 2: be = float(M); break
+            lr['breakeven_M_all_ratios_ge2'] = be
+            # upper bound against C-a (same field method): share of the probability part in C-a with E_corr
+            efield = sum_ana(d, p['tr']) + wire(d); eprob = Erng(k) + Edac(k) + p['Ecmp']
+            lr['upper_bound_vs_Ca_with_corr'] = q(eprob / (efield + eprob + learn_add(d, k, True, M0) ))
             r['learning'] = lr
             rows.append(r)
 out['rows'] = rows
@@ -159,13 +181,18 @@ for mode in ('inference', 'learning_M10'):
         ok_a &= all(v >= 2 for v in a.values()); ok_b &= b >= 2
     gate[mode] = dict(details=det, a=bool(ok_a), b=bool(ok_b), passed=bool(ok_a and ok_b))
 out['gate'] = gate
-out['verdict'] = ('pass' if gate['inference']['passed'] and gate['learning_M10']['passed'] else
-                  'pass_inference_only' if gate['inference']['passed'] else
-                  'gain_from_analog_sum_only' if gate['inference']['a'] else 'close_power_line')
+gi = gate['inference']
+out['verdict'] = ('pass' if gi['passed'] and gate['learning_M10']['passed'] else
+                  'pass_inference_only' if gi['passed'] else
+                  'gain_from_analog_sum_only' if gi['a'] else
+                  'pbit_gain_but_loses_to_D' if gi['b'] else 'close_power_line')
 # area proxy (description only)
 tc = R6['transistor_counts']
 out['area_proxy'] = dict(note='transistors for the random part only (Singh 2024 Fig. 4a); sMTJ p-bit about 4 equivalents',
                          lfsr_shared_k8=tc['lfsr32'] * 8 / 32, lfsr_with_lut=tc['lfsr32_with_lut'], smtj=tc['smtj_pbit_equiv'],
-                         samples_per_s_digital_1GHz=1e9, samples_per_s_smtj={str(t): 1 / (2 * t) for t in TAUS})
+                         samples_per_s_digital_1GHz=1e9, samples_per_s_smtj={str(t): 1 / (2 * t) for t in TAUS},
+                         resistors_per_pbit={str(d): d for d in DS},
+                         equal_throughput_smtj_transistors={str(t): tc['smtj_pbit_equiv'] * 1e9 * 2 * t for t in TAUS},
+                         equal_throughput_note='sMTJ p-bits needed to match one digital p-bit at 1 GHz = 1e9 x 2 tau; transistor proxy for the random part only')
 json.dump(out, open('results/phys/p6s0_result.json', 'w'), indent=1)
 print(json.dumps(dict(gate=gate, verdict=out['verdict']), indent=1))
