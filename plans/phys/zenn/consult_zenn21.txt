@@ -1,0 +1,11 @@
+Please review this Japanese Zenn article (technical readers) before publication. It summarizes the technical report report/phys/report.md (H1, P4a, P4b and the post-hoc map) in the same repository; the article must not claim more than the report.
+
+Please check:
+1. Content: every number and claim against the report (https://github.com/mst-design2020/pbit-local-world-model/blob/main/report/phys/report.md). Anything overstated, missing a qualifier, or wrong.
+2. Wording: Japanese that a researcher in the field would use. Point out coined or unnatural terms, literal translations, and phrasing that sounds machine-generated. Give the exact phrase and a replacement.
+3. Anything a reader would need that is missing.
+
+End with a verdict: publish as is / fix first, with the list of fixes.
+
+Article (Markdown):
+https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/COMMIT/plans/phys/zenn/zenn-21-draft.md
