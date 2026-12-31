@@ -1,0 +1,1 @@
+Modelled energy of a hybrid particle filter with latched stochastic magnetic tunnel junction cells against digital particle filters and the exact filter on a partially observed Ising field

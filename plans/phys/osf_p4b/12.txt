@@ -1,0 +1,1 @@
+No statistical model. Medians over seeds with bootstrap 95% intervals (10,000 resamples, seed 20261231); R_E median and 5-95% over range draws.

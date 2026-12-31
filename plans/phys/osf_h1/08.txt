@@ -1,0 +1,1 @@
+One evaluation run of all jobs listed in h1_eval.py; no stopping before completion; no reruns except to complete jobs interrupted by the computer (resumable, identical seeds).

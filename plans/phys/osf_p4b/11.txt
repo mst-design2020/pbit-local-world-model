@@ -1,0 +1,1 @@
+Delta/G = (L - L_exact) / (L_prior - L_exact) per world seed, with losses per observation and the 4 replicates averaged before the ratio (H1 rule). R_E = total energy of H / the per-draw minimum over the eligible {D1: CPU, FPGA, ASIC; D2: ASIC; E: CPU, FPGA, ASIC}.

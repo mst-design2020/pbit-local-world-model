@@ -1,0 +1,11 @@
+Review request: a short technical report that combines H1 (osf.io/87w5x), P4a and P4b (osf.io/3ymfd), plus a post-hoc map made after the P4b verdict. Please read it at this fixed-commit URL:
+https://raw.githubusercontent.com/mst-design2020/pbit-local-world-model/5c7aea1cf6c8b59c062389a947a108b1dc967b2c/report/phys/report.md
+The figure is figures/phys/p4b_map_posthoc.png at the same commit; the map code is code/phys/p4b_map_posthoc.py and its output results/phys/p4b_map_posthoc.json.
+
+Please check:
+1. Is any claim overstated or understated against the results (RESULT_H1_1231.md, RESULT_P4a_1231.md, RESULT_P4b_1231.md in plans/phys/)? Especially the summary bullets, section 6 (post-hoc map; "at best parity on this world") and section 7.
+2. Is the post-hoc map clearly separated from the registered result, and is its method sound (it fixes tau_c and scales every cell static power by k, everything else at the drawn values)?
+3. Terminology: only standard research terms? Any wording that reads as machine-written or unnatural to a researcher?
+4. Missing prior work or references that a reader would expect (p-bits, sMTJ, particle filters in hardware).
+
+Reply with must-fix / should-fix / fine and a one-line verdict: accept as is, or accept after fixes.

@@ -1,0 +1,252 @@
+{
+ "R_E_primary": {
+  "median": 47024.410157615195,
+  "p05": 4108.520707301153,
+  "p95": 577791.8679743503
+ },
+ "E_sMTJ": {
+  "median": 0.004973269273883635,
+  "p05": 0.001166677619192786,
+  "p95": 0.021797253512525122
+ },
+ "E_best_conv": {
+  "median": 1.0956229214285568e-07,
+  "p05": 1.5289971318879146e-08,
+  "p95": 7.802734885743838e-07
+ },
+ "best_conv_name_share": {
+  "exact_eig_ASIC": 0.9228,
+  "exact_eig_CPU": 0.0737,
+  "exact_eig_FPGA": 0.0035,
+  "exact_unif_ASIC": 0.0,
+  "exact_unif_CPU": 0.0,
+  "exact_unif_FPGA": 0.0,
+  "A2b_ASIC": 0.0,
+  "A2b_CPU": 0.0,
+  "A2b_FPGA": 0.0
+ },
+ "conv": {
+  "exact_eig_ASIC": {
+   "median": 1.0956229214285568e-07,
+   "p05": 1.5289971318879146e-08,
+   "p95": 8.637144223367474e-07
+  },
+  "exact_eig_CPU": {
+   "median": 1.4672939980209714e-06,
+   "p05": 2.4716327302457847e-07,
+   "p95": 8.789554656579878e-06
+  },
+  "exact_eig_FPGA": {
+   "median": 7.446703939972305e-06,
+   "p05": 1.020625227263366e-06,
+   "p95": 5.5342658638993815e-05
+  },
+  "exact_unif_ASIC": {
+   "median": 1.9699446607589613e-07,
+   "p05": 2.862007132648497e-08,
+   "p95": 1.5121686954252984e-06
+  },
+  "exact_unif_CPU": {
+   "median": 2.6062051588139597e-06,
+   "p05": 4.5634376848605443e-07,
+   "p95": 1.5349828505966864e-05
+  },
+  "exact_unif_FPGA": {
+   "median": 1.3342715252797377e-05,
+   "p05": 1.844393014256685e-06,
+   "p95": 9.502062891183232e-05
+  },
+  "A2b_ASIC": {
+   "median": 1.992997726380227e-07,
+   "p05": 3.647701818898809e-08,
+   "p95": 1.448246354374154e-06
+  },
+  "A2b_CPU": {
+   "median": 2.5341172086027044e-06,
+   "p05": 4.92948079384028e-07,
+   "p95": 1.4631421804655924e-05
+  },
+  "A2b_FPGA": {
+   "median": 1.2659456906558243e-05,
+   "p05": 1.7518007735571536e-06,
+   "p95": 9.038631319420271e-05
+  }
+ },
+ "sMTJ_parts_median": {
+  "static": 0.004724225964819701,
+  "read": 2.9678423514224195e-08,
+  "write": 3.73451673884221e-10,
+  "fan": 2.058937864433888e-10,
+  "cnt": 2.6370674069458373e-10,
+  "shared": 1.7000655860861298e-10,
+  "overhead": 0.00011301421078972705
+ },
+ "gate": {
+  "ratio_device_independent_pooled_median": 11.882499996719352,
+  "frac_obs_failing_pooled": 1.0,
+  "ratio_with_settling_median_over_draws": {
+   "median": 11.88288944226407,
+   "p05": 11.882579147984917,
+   "p95": 11.884219068467468
+  },
+  "bound": 0.1,
+  "note": "the ratio depends on the device only through settling"
+ },
+ "mean_chip_time_per_obs_s_used_for_energy": {
+  "median": 0.11228735397115941,
+  "p05": 0.03976003848560696,
+  "p95": 0.3141117576755445
+ },
+ "joint_device_draws_R_E": {
+  "same_direction": {
+   "median": 42290.564208488315,
+   "p05": 2342.513008539887,
+   "p95": 1050721.2833679386
+  },
+  "opposite_direction": {
+   "median": 41530.78564218492,
+   "p05": 6241.0948200679795,
+   "p95": 322698.8779121636
+  }
+ },
+ "breakeven_static_scale": {
+  "median": -0.023123419062346273,
+  "p05": -0.24954195278024774,
+  "p95": -0.0021988570136643204
+ },
+ "breakeven_static_scale_frac_negative": 1.0,
+ "breakeven_P_chain_W": {
+  "median": -1.012182532142572e-05,
+  "p05": -8.584806337870338e-05,
+  "p95": -1.250026092405912e-06
+ },
+ "breakeven_e_per_attempt_J_ceiling_all_other_costs_zero": {
+  "median": 1.651927469719133e-14,
+  "p05": 2.3053482305701435e-15,
+  "p95": 1.1764587838204082e-13
+ },
+ "attempts_total_per_obs": 6632391.200655066,
+ "secondary_R_E": {
+  "no_power_gating": {
+   "median": 495347.52985443926,
+   "p05": 40098.04771677056,
+   "p95": 6066641.437760551
+  },
+  "single_flip_pessimistic": {
+   "median": 75505.60487418855,
+   "p05": 6441.152992075072,
+   "p95": 937012.1227355863
+  },
+  "xor4_whitening": {
+   "median": 184114.21054640823,
+   "p05": 14550.461314515553,
+   "p95": 2308126.7174686925
+  },
+  "attempt_1ns_speculative": {
+   "median": 50.18662083318485,
+   "p05": 6.1226939395538045,
+   "p95": 467.8368200556272
+  },
+  "device_2017_604us": {
+   "median": 29764049.322701056,
+   "p05": 3617919.868219904,
+   "p95": 280482773.3201818
+  },
+  "low_current_0p1_1uA": {
+   "median": 19729.06851489992,
+   "p05": 1814.382476608422,
+   "p95": 272633.7858866814
+  },
+  "asic_overhead_architecture_specific": {
+   "median": 388759.6902985015,
+   "p05": 33469.14651683033,
+   "p95": 3900886.454884247
+  },
+  "actuated_sMTJ": {
+   "median": 287.79687008740063,
+   "p05": 45.9204595512694,
+   "p95": 2133.7878131457687
+  },
+  "FPGA_pbit_whole_platform_departure": {
+   "median": 4358476.376459608,
+   "p05": 611733.993236052,
+   "p95": 30919709.5529659
+  },
+  "FPGA_pbit": {
+   "median": 7881.4401584813095,
+   "p05": 1099.2926138643256,
+   "p95": 55854.840141955974
+  }
+ },
+ "R_E_median_per_landscape": {
+  "min": 593.4373078358718,
+  "median": 33474.62793080934,
+  "max": 218401.36106048198
+ },
+ "shortest_obs_interval_s_median_obs": {
+  "median": 0.00024109379185228736,
+  "p05": 8.537190406357345e-05,
+  "p95": 0.0006744207478414856
+ },
+ "calibration": {
+  "qmin": 9.357620106322469e-14,
+  "qmax": 1.0,
+  "cases": {
+   "integrated_Vs0.8": {
+    "V_IN_at_qmin": -0.7285557645697415,
+    "V_IN_at_qmax": 1.8080672529008575,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.9999758933809768
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.619463648467768e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.423210047519664e-05,
+    "qmin_within_rails": false
+   },
+   "integrated_Vs1.8": {
+    "V_IN_at_qmin": -1.6392504702819184,
+    "V_IN_at_qmax": 4.06815131902693,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.9999758933809768
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.619463648467768e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.423210047519664e-05,
+    "qmin_within_rails": false
+   },
+   "discrete_Singh": {
+    "V_IN_at_qmin": -2.8231535877077487,
+    "V_IN_at_qmax": 7.006260604990823,
+    "q_reachable_at_rails": [
+     2.410661902324529e-05,
+     0.8474836831387063
+    ],
+    "q_after_one_step_from_lower_rail_8bit": 2.529785563898379e-05,
+    "q_after_one_step_from_lower_rail_12bit": 2.4179399896684384e-05,
+    "qmin_within_rails": false
+   }
+  },
+  "note": "q = Q_ij/Lambda; V_IN = V0 + atanh(2q-1)/beta; reported only, not a gate"
+ },
+ "departures": [
+  "ASIC filter time = ops at 1 op/cycle, 100 MHz (not in the frozen ranges; lengthens its static energy)",
+  "A2b CPU random numbers at 1 pJ/bit (not in the frozen ranges)",
+  "FPGA p-bit whole-platform case (150-180 W uniform, scaled linearly with p-bit count) added beside the frozen per-update rule",
+  "primary device draws independent (plan section 6 asks for joint draws; the frozen ranges give no correlation); joint draws reported as a sensitivity",
+  "descriptive calibration check (V_IN, rails, DAC) added by ranges v6.6; the primary energy assumes the needed probabilities are realised exactly",
+  "dead-time fraction drawn uniform on [0, 0.2] (log-uniform impossible with a zero lower bound)",
+  "forward-sample initialisations charged as interconnect, not E_bias_write; N latch writes carry no settling time (both negligible)",
+  "duty-cycle and hardware-reuse cases not computed (no frozen range); reuse would lengthen the critical path and so raise the peripheral static energy",
+  "counting code had Lambda = smallest exit rate in the first run (bug found in review); corrected and rerun once"
+ ],
+ "reading": "R_E median > 10: no hardware case in this world; change the world, not P2",
+ "feasible": false,
+ "counts": {
+  "A_mf": 1805.3245440666867,
+  "A_mp": 6601700.683405933,
+  "A_fw": 28885.192705066987,
+  "free_per_chain": 28.208196001041976,
+  "pulse_max_per_chain": 106488.63021734347,
+  "gap_attempts": 28.208196001041976
+ }
+}

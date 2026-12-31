@@ -1,0 +1,1 @@
+A filter passes if both the sensor and the hidden-site median Delta/G are at most 0.1 (point estimate); the interval and the fraction of seeds at or below 0.1 are reported. Decision on the primary combination as in the readings: (b) checked first, then (a) with the smallest passing N of at most 256, otherwise (c).

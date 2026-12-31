@@ -1,0 +1,1 @@
+24 seeds per set, as in H1. No power analysis: the gates are preregistered point-estimate rules (medians), and bootstrap intervals are reported.

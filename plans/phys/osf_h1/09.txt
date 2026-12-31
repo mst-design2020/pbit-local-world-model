@@ -1,0 +1,1 @@
+Particle number N (grid above). Secondary, not for the decision: the 17 other (m_obs, q, r_obs) combinations at L = 4, all 18 at L = 3, and beta = 0.3 on the primary combination.

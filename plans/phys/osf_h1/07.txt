@@ -1,0 +1,1 @@
+Fixed by compute and by the earlier studies in this line (24 seeds); the exact L = 4 filter costs about 1-2 minutes per run. No power analysis: the decision is a pre-specified point-estimate gate with a bootstrap interval reported.

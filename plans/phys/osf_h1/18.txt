@@ -1,0 +1,1 @@
+Not tested: hardware time or energy, device mismatch, correlated device noise, finite device rates, larger lattices. Code and data: github.com/mst-design2020/pbit-local-world-model, branch claude/project-thread-w2pgdo.

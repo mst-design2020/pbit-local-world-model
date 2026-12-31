@@ -1,0 +1,1 @@
+Accuracy gate for a bootstrap particle filter with asynchronous Glauber proposals on a partially observed, time-changing Ising field, against exact, mean-field and block (Boyen-Koller) filters

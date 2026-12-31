@@ -1,0 +1,1 @@
+Delta/G = (L_filter - L_exact) / (L_prior - L_exact) per world seed, losses as means per observation; for the PF, losses averaged over the 4 replicates before the ratio. Median over the 24 seeds.

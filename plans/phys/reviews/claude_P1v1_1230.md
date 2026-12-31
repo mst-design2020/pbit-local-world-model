@@ -1,0 +1,6 @@
+# Separate Claude, round 2 on P1 v1 — verdict: proceed after fixes
+1 Still built in: single-site heat bath on 1D chain = discretised overdamped generator. CEIL on fine grid mixes coarse-grid loss -> add exact filter on chip's own M cells as working ceiling.
+2 Leave-one-r-out tests tau_mix ∝ 1/r identity (Poisson clocks rescale time); hold out (A,B,beta_c) combinations. Full 4-knob model overfits -> power analysis. Fix margin m before pilot (e.g. eps/2). A,B,beta_c change stationary distribution (0-hot/2-hot mass, beta_c≠1/T_w) -> restrict by stationary KL or include as covariate. Multiple timescales -> report leading eigenvalues of chip generator.
+3 Observation-bias decay time undefined = hidden parameter/ratio. Per-config W = optimisation; report fixed W/tau_w too. Readout of non-one-hot states undefined. Add mean-field chip (exact master equation) to separate dynamics error from single-trajectory sampling noise.
+4 Common budget across arms (M*r flips). S3 vs prior x last-obs likelihood and EXPF. Define INDEP. Graded rate mismatch, not only U. Cite Kutschireiter et al. Sci Rep 2017 (unverified).
+5 §7: energy promised but not computed -> drop or source per-flip energy. Define r per p-bit vs chip. Extrapolation only for same M and landscape class. Check FPGA citation (Aadit 2022 Nat Electron vs arXiv:2606.25313).

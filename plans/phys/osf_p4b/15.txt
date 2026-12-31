@@ -1,0 +1,1 @@
+Seeds 201-203 are excluded from every registered analysis (results seen before registration; replaced by 249-251, see Known data). All other seeds are included; no other exclusions.
