@@ -104,3 +104,6 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
   sense-node swings. All taken in v0.5 (gather factor 7-128 with a mux-tree/broadcast architecture, permutation
   factor 1-13 for E only; measured-current secondary; event lows raised to 1 fJ and 3 fJ). Plan text clarified
   (no design change).
+- Gemini on v0.4, revise first: 1x/2x comparator (now 2x in plan and file); E_latch_drive scope stated (neighbour
+  routing only); routing, uniform and scale-factor entries are present (Gemini saw a truncated copy); g = 1000 noted
+  as an unmeasured design choice. Taken in v0.6.

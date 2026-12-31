@@ -1,5 +1,5 @@
 {
- "_note": "P4b numeric ranges, DRAFT v0.5 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
+ "_note": "P4b numeric ranges, DRAFT v0.6 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
  "plan": "plans/phys/PLAN_P4b_v4.md v4.6 (67de65428 (design freeze commit 35ec5ee43))",
  "p4a_ranges": "results/phys/p4a_ranges.json (frozen)",
  "mapping_tau": {
@@ -95,7 +95,8 @@
   "high": 4e-13,
   "unit": "J per latch change",
   "label": "assumed (rule on the P4a interconnect entry)",
-  "source": "P4a interconnect_E_per_bit (5e-15 to 1e-13 J per bit on chip, assumed). Bounds 4 x 5 fJ and 4 x 100 fJ. The change of the neighbour's bias contribution (its static current) is in input_coupling_static."
+  "source": "P4a interconnect_E_per_bit (5e-15 to 1e-13 J per bit on chip, assumed). Bounds 4 x 5 fJ and 4 x 100 fJ. The change of the neighbour's bias contribution (its static current) is in input_coupling_static.",
+  "scope": "On-chip neighbour routing only: one latch change driving the 4 neighbours' input circuits during propagation. It does not overlap E_snapshot (readout to the digital unit) or E_writeback (gather routing and cell writes)."
  },
  "E_sampler_transition": {
   "low": 1e-15,
@@ -132,7 +133,7 @@
    "t_pin": "settling_per_bias_write (P4a) + ln(1000) x tau_c / g",
    "E_cell_write": "E_bias_write (P4a) + I_pin x V_supply x ln(1000) x tau_c / g",
    "I_pin": "s x bias_current x ln(g)",
-   "g": "1000 (fixed design choice: strong pin)",
+   "g": "1000 (fixed design choice: strong pin; an unmeasured design choice, not a fitted device constant)",
    "s": {
     "low": 1,
     "high": 10,
