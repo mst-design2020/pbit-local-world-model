@@ -2,7 +2,7 @@
 
 Masaya Kato (independent researcher, M.S.T. Design, Saiki, Oita, Japan; ORCID 0009-0001-6803-654X)
 
-Technical report, 31 December 2026
+Technical report, 31 December 2026 (sections 7b–7c added 1 January 2027)
 
 ## Summary
 
