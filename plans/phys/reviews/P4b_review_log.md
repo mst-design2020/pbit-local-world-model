@@ -51,3 +51,15 @@ fraction_of_dynamic on all of H's on-chip dynamic terms; Arrhenius alternative r
 ideal control on both seed sets, monotone rule after confirmation, seeds 201-224 defined; N = 256 secondary is H at
 256 against the N = 128 denominator. Its other checks of v4 (E_H formula complete, no double count; two-seed rule
 sound) passed.
+
+## v4.1 reviews (20816f30f) -> v4.2
+- Separate Claude: proceed as is; settled Singh et al. 2024: "per random bit" = one p-bit sample (one 32-bit word per
+  1 GHz cycle; PDF p.7, suppl. XV.B p.24).
+- ChatGPT, revise first (5): sampler telegraph transition energy; T_halt overlapped the settle; r* must not be moved
+  using the counting seeds; E with no passing tolerance must not be eligible at that accuracy; E memory bandwidth.
+- Gemini, revise first (4): lock r* before the counting seeds; T_halt computed from counts before the draws; settle
+  counted once; record the Singh unit check.
+All taken in v4.2: E_sampler_transition term and count; T_halt excludes the settle; separate confirmation seeds
+225-248, r* (and D1 precision, E tolerance) locked before seeds 101-124, whose accuracy is descriptive only; E tolerance
+grid includes 1e-13 in 32-bit, else float64 reference; E lanes take one nonzero per cycle from banked v (65,536 x 17 /
+lanes cycles per term); Singh unit recorded.
