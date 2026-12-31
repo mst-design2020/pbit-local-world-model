@@ -1,6 +1,6 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4.3, 2026-12-31 (JST). v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.4, 2026-12-31 (JST). v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -49,8 +49,10 @@ Accuracy check (before any count). The H1 PF code at N = 128 with only the propa
 this cell network (Poisson clocks, telegraph samplers with lag, latches, write-back of sampler and latch, gated settle),
 using the H1 world and filter streams (4 filter replicates per world seed, averaged before the ratio, as in H1).
 - Code check first: the ideal control (same code, tau_c -> 0, fresh heat-bath draws at the Poisson clock times) on
-  seeds 101-124 must pass the H1 rule as the stored H1 PF at N = 128 did; this informs neither r* nor the comparators.
-  If it fails, stop and fix the code.
+  seeds 101-124 must reproduce the stored H1 PF at N = 128 in distribution: for each score, |median Delta/G of the
+  control - stored median| at most sqrt(2) x the half-width of the stored bootstrap 95% interval (stored: sensor 0.050
+  [0.045, 0.057], hidden 0.072 [0.066, 0.080]; RESULT_H1_1231.md; the streams differ, so exact reproduction is not
+  expected). This uses no r* and no comparator. If it fails, stop and fix the code.
 - Ideal control on the selection and confirmation sets: if it fails there although the code check passed, this is
   reported as "N = 128 not robust on new seeds", not as a code fault. Fallback fixed now: N = 256 for H and for D1/D2
   (E is unaffected), the whole selection repeated once at N = 256; if the ideal control also fails at N = 256, stop and
@@ -61,7 +63,8 @@ using the H1 world and filter streams (4 filter replicates per world seed, avera
   smallest grid ratio that passes and above which every larger grid ratio also passes.
 - Confirmation seeds 225-248 (also new, generated and referenced the same way): r* is locked on 201-224 and only tested
   here. If it fails, H is not eligible and the plan stops with that result (no move to another ratio).
-- r* is locked before any accuracy or count is run on the counting seeds 101-124. Accuracy on 101-124 is then reported
+- r* is locked before any accuracy or count is run on the counting seeds 101-124 (the code check above is exempt: it
+  uses no r* and no comparator). Accuracy on 101-124 is then reported
   descriptively only; it does not change r*.
 "Ideal parts" is kept only for device spread and coupling accuracy.
 
@@ -81,7 +84,9 @@ Eligible conventional set:
   per attempt a 4-bit site index, a 5-entry table of 12-bit acceptance thresholds (dE takes 5 values), a 12-bit
   uniform and a compare. Precision ladder: 12 bits; if that fails, 16 bits; if that fails, floating point (float32).
   The rung is chosen on 201-224 (the first rung passing) and locked; it is then tested on 225-248. If it fails there,
-  D1 (and D2, same kernel) is not eligible (no move to another rung). All of this happens before the counting seeds are
+  D1 (and D2, same kernel) is not eligible (no move to another rung). Because such an exclusion could favour H by
+  chance, R_E is then also computed with D1 and D2 at the locked rung; the verdict uses the larger of the two R_E
+  values and both are reported (a reading below 1 may not rest on this exclusion). All of this happens before the counting seeds are
   touched. If none passes, D1 is not eligible. Costed on CPU, FPGA and ASIC;
 - (D2) the same kernel as D1 (random-site clock; sweep-ordered Gibbs is a different kernel without an H1 accuracy
   result and is excluded), with digital_ASIC_E_per_pbit_update_7nm replacing "threshold lookup + threshold uniform +
@@ -197,7 +202,7 @@ separate plan.
 Primary: R_E = (total energy of H over all observations and seeds 101-124) / (total energy of the cheapest eligible
 filter over the same observations), computed within each range draw; median and 5-95% over draws.
 Secondary (each can only lower the verdict): clock dwell asymmetry 1:2; H at N = 256 against the N = 128
-denominator. Reported but not used for the verdict: the
+denominator (dropped if the N = 256 fallback of section 2 is in use). Reported but not used for the verdict: the
 2017-device and 1 ns cases, Hamming-count write-back, FPGA p-bit side (test bed), cost shares, break-even P_on at
 R_E = 1, the time numbers of section 6.
 Descriptive only: per-site scaling of each cost with L^2 at fixed N (the exact filter grows exponentially in L^2, with
@@ -224,7 +229,7 @@ marginal. Device spread, coupling errors and correlated noise are not modelled; 
 - Counts fail to reproduce the stored H1 outputs: stop and fix the counter.
 - The code check (ideal control on 101-124) fails: stop and fix the code. The ideal control fails on the new seeds at
   N = 128 and at N = 256: stop and report that N is not robust.
-- No tau/tau_c on the grid passes on both the selection and confirmation sets: H is not eligible; stop and report.
+- No tau/tau_c passes on 201-224, or the locked r* fails on 225-248: H is not eligible; stop and report.
 - A needed range has no source: label it assumed with a reason, or drop the item with an explicit zero and a reason;
   never fit a range to a desired result.
 - After the ranges are frozen, no range changes; later changes are labelled departures.

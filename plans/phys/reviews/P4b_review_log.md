@@ -72,3 +72,8 @@ lanes cycles per term); Singh unit recorded.
 - ChatGPT, revise first (4): overhead fraction on E_sampler_transition; confirmation set must not select (lock on
   201-224, failure on 225-248 = not eligible); float64 E architecture; bank mapping shown conflict-free.
 All taken in v4.3.
+
+## v4.3 review, separate Claude (b0701f8ba) -> v4.4
+Revise first (3), all taken: D1/D2 exclusion by the confirmation set cannot favour H (R_E also with D1/D2 at the
+locked rung, verdict uses the larger); wording (section 10 stop rule, code-check exemption from the lock, N = 256
+secondary dropped under the fallback); code check is distributional against the stored H1 N = 128 intervals.
