@@ -1,0 +1,94 @@
+# P4b result: modelled energy of a hybrid particle filter with sMTJ cells on the H1 world
+
+Registration: https://osf.io/3ymfd (registered 2026-12-31 14:13 JST). Plan v4.6, ranges v1.0, code frozen at 89292bcc2. Every step was run once, in the registered order: select (raw outputs) -> lock -> confirm -> count -> energy.
+
+## Answer to the registered question
+
+**R_E median 22.1 (5-95% over range draws: 4.8 to 116).** Reading fixed in advance: above 10 = no energy case for H on this world. No can-only-lower secondary changed the band (the band was already the least favourable one).
+
+This is a model-based estimate, with no measured hardware. It holds under the plan section 2 device assumptions and the frozen ranges.
+
+## Selection and confirmation (accuracy gate: median Delta/G at most 0.1 on both scores)
+
+Selection seeds 204-224 and 249-251 (24 seeds). Lock: `results/phys/p4b_lock_N128.json`, sha256 of the selection rows 0773f14f...
+
+| Filter | Sensor median | Hidden median | Pass |
+|---|---|---|---|
+| Ideal control (Poisson clocks, fresh heat-bath draws) | 0.053 | 0.073 | yes |
+| H, tau/tau_c = 1 | 0.066 | 0.074 | yes |
+| H, tau/tau_c = 3 / 10 / 30 / 100 | 0.061 / 0.054 / 0.052 / 0.053 | 0.077 / 0.073 / 0.077 / 0.075 | yes (all) |
+| D1, 12-bit / 16-bit / float32 | 0.054 / 0.054 / 0.055 | 0.073 / 0.074 / 0.073 | yes (all) |
+| E, 32-bit fixed point, tol 1e-2 | 5e-6 | 7e-6 | yes |
+
+Locked: r* = 1 (every grid ratio passes, so the smallest is chosen), D1 rung 12-bit, E tolerance 1e-2 (32-bit). Confirmation on 225-248 (`p4b_confirm_N128.json`): ideal control passes, H eligible, D1 eligible, E variant 32bit_0.01, no N = 256 fallback. The 1:2 clock-asymmetry secondary at r* passes on both sets (reported only).
+
+## Counts on seeds 101-124 (24,085 observations)
+
+The count step re-ran the H1 PF at N = 128 and matched the stored H1 sums on 24 of 24 seeds (stop rule passed).
+
+| | Total over all observations | Per observation (mean) |
+|---|---|---|
+| H clock events | 1.96e8 | about 8,200 |
+| H latch changes | 1.30e7 | about 540 |
+| H sampler transitions | 4.09e7 | about 1,700 |
+| D1 attempts | 9.82e7 | about 4,100 |
+| E uniformization terms | 1.04e6 | about 43 (per state vector of 2^16) |
+
+## Energy (median, 5-95% over 10,000 draws)
+
+| Side | Energy over seeds 101-124 |
+|---|---|
+| H (sMTJ cells + digital weights/resampling) | 5.1 mJ (1.4 to 20) |
+| Cheapest eligible comparator (per-draw minimum) | 0.24 mJ (0.09 to 0.60) |
+| D1 ASIC / D2 ASIC | 0.28 mJ / 0.26 mJ |
+| D1 FPGA / D1 CPU | 99 mJ / 162 mJ |
+| E ASIC / CPU / FPGA | 5.6 J / 1.4 kJ / 3.2 kJ |
+
+The cheapest comparator was D1 on an ASIC in 52.9% of draws and D2 on an ASIC in 47.1%. E was never the cheapest: on this world the exact filter has 2^16 states, so the PF is the cheap digital method (unlike P4a).
+
+Where H's energy goes (median shares): propagation 51%, settle 38%, fixed costs 3%, gather 3%, write-back 1%, digital step 0.2%. About 89% is cell power drawn while the cells run between and after observations; it scales with bias power x chip time.
+
+Break-even (all other H terms kept, solve for the powered-cell power P_on that gives R_E = 1): in 94.6% of draws no P_on reaches R_E = 1, because H's other terms (fixed costs, gather, write-back, events, digital step; about 11% of H) already exceed the cheapest comparator's whole energy. In the other 5.4% of draws the break-even P_on has median 1.3e-7 W per cell, against a drawn P_on of median 1.5e-5 W (5-95%: 4.9e-6 to 3.3e-5 W).
+
+## Secondaries that can only lower the verdict (medians)
+
+| Secondary | R_E median (5-95%) |
+|---|---|
+| Clock dwell asymmetry 1:2 | 22.1 (4.8 to 116) |
+| Measured bias current 14-20 uA | 67 (16 to 306) |
+| H at N = 256 against the N = 128 denominator | 43 (10 to 229) |
+| H's digital step at float64 op energies | 23.7 (5.7 to 118) |
+| D1 with one packed uniform per attempt | 22.6 (4.8 to 122) |
+
+## Reported only (not used for the verdict)
+
+| Case | R_E median (5-95%) |
+|---|---|
+| 2017 measured device (tau_c only changed) | 13,500 (3,500 to 48,000) |
+| tau_c = 1 ns (speculative device) | 0.97 (0.65 to 1.39) |
+| Hamming-count write-back | 21.8 |
+| FPGA p-bit test bed as H | 53 |
+| Comparators with ASIC-filter chip overhead | 31 |
+| Joint device draws, same / opposite direction | 18.6 / 19.8 |
+| D2 under the plan's literal reading | 0.0003 (this reading prices one D2 update as the whole PF step and is not a fair cost; see departure (b)) |
+
+Time per observation (plan section 6; offline processing of the recorded stream): H about 6.6 us (mean), D1 ASIC about 82 ns (median), E ASIC about 0.3 ms. Largest observation rate processed: H about 1.5e5 per s, D1 ASIC about 1.1e7 per s, E ASIC about 2.6e3 per s.
+
+## Reading
+
+1. Accuracy is not the problem. The cell network reaches the H1 accuracy rule at every ratio tried, including tau = tau_c. The latch lag costs a little on the sensor score (0.066 vs 0.053) but stays inside the gate.
+2. Energy is. The digital PF on a 7 nm ASIC does about 4,100 random-site attempts per observation at a few pJ each. The cell network does a similar number of events, but its cells draw bias and comparator power continuously over a chip time of microseconds (tau_c = 0.3 to 3 us in the frozen ranges). That static power x time is about 89% of H's energy.
+3. The result moves most with the device time scale. At tau_c = 1 ns (reported only, speculative) R_E is about 1. With the 2017 measured device it is about 13,500. So on this world the case for H depends on sMTJs much faster than the frozen thermal range. Lower cell power alone is not enough in most draws: even at zero cell power, H's other terms exceed the cheapest comparator in 94.6% of draws.
+4. Compared with P4a (median R_E about 4.7e4 on a different, non-hybrid design and world), the hybrid design moved the gap from four orders of magnitude to about one. This comparison is descriptive; the two studies differ in world, design and comparator.
+
+Per the registered reading (above 10), there is no energy case for H on this world, and P2 does not start on this world.
+
+## Deviations and run notes
+
+- The selection run stopped once at seed 208 (the machine was stopped at 05:13 UTC while no turn was active) and was resumed at 06:53 UTC from commit 5624850c7 with the same seeds; it stopped again at the 2 h task limit after seed 236 and was resumed. `git diff 89292bcc2 5624850c7 -- code/` is empty, so every seed after 208 ran on the frozen code cited in the registration. The registration text said seeds 201-248 would come from commit 489afbc96 and 249-251 from 89292bcc2; seeds 209-248 came from 89292bcc2-identical code instead. The registration's own diff check states the two commits give the same accuracy runs (h1.py identical, p4b_accuracy.py differs only in its seed list, p4b_cells.py only in counter output). Raw outputs were committed before the lock (49300721c, sha256 566bce08...).
+- Seeds 201-203 were computed by the same run (the code's range is 201-251) and excluded by the lock as registered.
+- No other departure from the registered steps.
+
+## Files
+
+`results/phys/p4b_select_N128.json`, `p4b_lock_N128.json`, `p4b_confirm_N128.json`, `p4b_counts_N128.json`, `p4b_energy_N128.json`; logs in `logs/p4b_*.log`.
