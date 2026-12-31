@@ -167,7 +167,7 @@ Medians over 10,000 draws:
 | H′ at the P4b correlation times | 27 pJ |
 | H″ at τ = 8 ns / 65 ns / 0.3 µs | 15 fJ / 28 fJ / 79 fJ |
 
-- H′ is never cheaper than C at k = 4 or 8 for τ ≥ 8 ns.
+- H′ is almost never cheaper than C for τ ≥ 8 ns (about 1% of draws at k = 8 and 8 ns; none at k = 4).
 - H″ is cheaper than C in most draws when τ is short: at k = 8 the median ratio crosses 1 near τ ≈ 250 ns (k = 4: ≈ 40 ns). At 65 ns, H″ loses at k = 4 (median ratio 1.13). The points at 8 ns and 65 ns combine the speed of one reported device (Hayakawa et al. 2021; the 130 ns sampling time of Iftakher et al. 2026) with the tilt power of another (Jia et al. 2024). They are not measurements of a single device, so the pre-set rule for continuing ("a reported device below the line") is not strictly met.
 - Assumptions. H″ is tilted directly by the analog crossbar output, so it needs no DAC; C needs its DAC only to make the random threshold. If the weighted sum were digital, H″ would also need a DAC, but the comparison against the all-digital update is an upper bound, so that conclusion is unchanged. We assume the tilt can reach the needed resolution and linearity, and neither H″ nor C includes the transimpedance amplifier or other crossbar periphery.
 - The result depends strongly on the assumed driver power and on the DAC type. With a C-2C DAC, C at k = 8 drops to about 33 fJ.
