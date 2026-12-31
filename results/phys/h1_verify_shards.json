@@ -1,0 +1,38 @@
+[
+ {
+  "file": "results/phys/h1_eval_runs.json",
+  "key": [
+   4,
+   0.44068679350977147,
+   4,
+   0.05,
+   0.5,
+   101
+  ],
+  "max_rel_diff": 2.1131807266109447e-15
+ },
+ {
+  "file": "results/phys/h1_eval_runs.json",
+  "key": [
+   3,
+   0.44068679350977147,
+   4,
+   0.2,
+   2.0,
+   121
+  ],
+  "max_rel_diff": 0.0
+ },
+ {
+  "file": "results/phys/h1_eval_runs_shard1.json",
+  "key": [
+   4,
+   0.44068679350977147,
+   2,
+   0.05,
+   0.5,
+   102
+  ],
+  "max_rel_diff": 0.0
+ }
+]

@@ -58,6 +58,8 @@ if __name__ == '__main__':
     K = int(os.environ.get('H1_SHARD', 0)); NSH = int(os.environ.get('H1_NSHARD', 1))
     jobs = [j for i, j in enumerate(jobs) if (K == 0 if i < len(SEEDS) else (i - len(SEEDS)) % NSH == K)]
     out = OUT if K == 0 else OUT.replace('.json', f'_shard{K}.json')
+    if os.environ.get('H1_REVERSE'):   # a second machine works the same shard from its end; the merge checks overlaps agree
+        jobs = jobs[::-1]; out = OUT.replace('.json', f'_shard{K}r.json')
     done = json.load(open(out)) if os.path.exists(out) else []
     key = lambda d: (d['L'], round(d['beta'], 6), d['m_obs'], d['q'], d['r_obs'], d['seed'])
     have = {key(d) for d in done}
