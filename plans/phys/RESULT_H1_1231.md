@@ -68,7 +68,9 @@ expectation propagation), which could pass here; the registered comparators were
    H1_SHARD / H1_NSHARD, added after registration, commit 608e5c777). Every job has fixed seeds, so the split
    does not change results.
 2. The first part of the run used multithreaded BLAS; the rest used OMP_NUM_THREADS=1 (speed). Two shards were also
-   run from their ends on a second machine (H1_REVERSE); 138 jobs were computed twice and agree (merge check,
+   run from their ends on a second machine (environment variable H1_REVERSE=1 in code/phys/h1_eval.py, added at
+   commit 7e6f15432; command: OMP_NUM_THREADS=1 H1_REVERSE=1 H1_SHARD=k H1_NSHARD=4 python3 code/phys/h1_eval.py,
+   output results/phys/h1_eval_runs_shard{k}r.json); 138 jobs were computed twice and agree (merge check,
    code/phys/h1_merge.py). One job per shard file, two from the main file, were recomputed (code/phys/h1_verify_shards.py,
    results/phys/h1_verify_shards.json): largest relative difference 1.0e-14.
 3. The registered text said the run takes "about 1-2 minutes per run" for the exact filter; the full run took about
