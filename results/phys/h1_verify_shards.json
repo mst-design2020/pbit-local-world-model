@@ -34,5 +34,53 @@
    102
   ],
   "max_rel_diff": 0.0
+ },
+ {
+  "file": "results/phys/h1_eval_runs_shard2.json",
+  "key": [
+   4,
+   0.44068679350977147,
+   2,
+   0.05,
+   0.5,
+   103
+  ],
+  "max_rel_diff": 1.0286407317627205e-14
+ },
+ {
+  "file": "results/phys/h1_eval_runs_shard2r.json",
+  "key": [
+   3,
+   0.44068679350977147,
+   4,
+   0.2,
+   2.0,
+   123
+  ],
+  "max_rel_diff": 0.0
+ },
+ {
+  "file": "results/phys/h1_eval_runs_shard3.json",
+  "key": [
+   4,
+   0.44068679350977147,
+   2,
+   0.05,
+   0.5,
+   104
+  ],
+  "max_rel_diff": 7.905563584641697e-15
+ },
+ {
+  "file": "results/phys/h1_eval_runs_shard3r.json",
+  "key": [
+   3,
+   0.44068679350977147,
+   4,
+   0.2,
+   2.0,
+   124
+  ],
+  "max_rel_diff": 0.0
  }
 ]
