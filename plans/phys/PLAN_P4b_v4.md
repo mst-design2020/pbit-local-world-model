@@ -1,6 +1,7 @@
 # PLAN P4b v4 — Energy of the hybrid particle filter on the H1 world
 
-Status: v4.6, 2026-12-31 (JST). v4.6 writes the energy model in N and the E traffic by word width (ChatGPT, v4.5); v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
+Status: v4.6 (design frozen 35ec5ee43) with ranges-review clarifications (no change of design): 2 x comparator static,
+multicast gather architecture, measured-current secondary. 2026-12-31 (JST). v4.6 writes the energy model in N and the E traffic by word width (ChatGPT, v4.5); v4.5 takes ChatGPT's 4 changes to v4.4; v4.4 takes the separate Claude's 3 changes to v4.3; v4.3 takes the separate Claude's 3 and ChatGPT's 4 changes to v4.2 (Gemini: proceed as is on v4.2); v4.2 takes ChatGPT's 5 and Gemini's 4 changes to v4.1; v4.1 took the separate Claude's 5 changes to v4. v4 revised after the v3 reviews of the separate Claude (9 changes), ChatGPT (5 blocking
 issues) and Gemini (4 blocking issues); log in plans/phys/reviews/P4b_review_log.md. Not frozen. No counting has been
 run. Prior work: plans/phys/先行研究_P4b_ハイブリッド粒子フィルタ_1231.md. Predecessors: P4a (RESULT_P4a_1231.md,
 "change the world, not P2"), H1 (osf.io/87w5x, RESULT_H1_1231.md, reading (a)).
@@ -144,8 +145,8 @@ H, per observation:
       + n_sampler_transition x E_sampler_transition            (event-driven dynamic energy)
       + E_snapshot + E_writeback + E_digital
       + P_static_chip x T_wall                                (E_fixed)
-- P_on = P_gateable + P_ungated; P_gateable = sampler bias + clock-source bias + comparator static + input/coupling
-  static; P_ungated = latch hold and gating circuit leakage.
+- P_on = P_gateable + P_ungated; P_gateable = sampler bias + clock-source bias + 2 x comparator static (sampler comparator and clock
+  transition detector) + input/coupling static; P_ungated = latch hold and gating circuit leakage.
 - E_clock_event: clock-MTJ transition, detector pulse, latch capture. E_latch_drive: one latch change driving the 4
   neighbours' input circuits. E_sampler_transition: one telegraph transition of the sampler (its comparator output
   toggling into the latch input). New p4b entries (or an explicit zero with a reason).
@@ -160,7 +161,8 @@ H, per observation:
   each write covering both the sampler (pin and release, E_cell_write) and the latch (E_latch_write); writes run in
   parallel across the N networks (one write port each; one write time per observation, inside T_halt); plus the gather network:
   an N-source to N-destination crossbar with fan-out moving 16-bit states, and the broadcast of the parent indices
-  (interconnect_E_per_bit x bits x routing factor). Secondary: Hamming-count writes.
+  (interconnect_E_per_bit x bits x routing_factor.gather; the gather is a multicast: one N-to-1 multiplexer tree per
+  destination fed by a broadcast of every source state). Secondary: Hamming-count writes.
 - E_digital: likelihood, normalisation, resampling uniform, resampling and marginals at the D1 ASIC per-op energies.
 - chip_overhead.fraction_of_dynamic (the P4a sMTJ-chip value) is applied to all of H's on-chip dynamic energy:
   E_gate, E_clock_event, E_latch_drive, E_sampler_transition, E_snapshot, E_writeback (with the gather) and E_digital, just as it is applied
@@ -171,7 +173,7 @@ Digital comparators:
   the state index. For each block the 17 nonzero classes (diagonal and the 16 single-bit flips) take one cycle each:
   for the diagonal and flips of bits 7-15 each lane reads its own bank (another aligned block); for flips of bits 0-6
   lane l reads bank l XOR 2^j, a permutation, so every class is conflict-free. The 7 XOR permutations need a 128-lane
-  permutation network, charged per word moved as interconnect_E_per_bit x bits x routing factor. out is held in
+  permutation network, charged per word moved as interconnect_E_per_bit x bits x routing_factor.permutation. out is held in
   lane-local accumulators and written once per block. Wall time = sum over terms of 512 blocks x 17 cycles plus the
   likelihood and marginal passes. 32-bit version: three 256 KB buffers. Float64 version (if used): three 512 KB
   buffers (1.5 MB), 64-bit accesses and float64 operations at the labelled scale factors, same schedule. Static power: P4a chip_overhead static_W over the wall time used, the same rule as
@@ -212,7 +214,8 @@ separate plan.
 ## 7. Outcomes
 Primary: R_E = (total energy of H over all observations and seeds 101-124) / (total energy of the cheapest eligible
 filter over the same observations), computed within each range draw; median and 5-95% over draws.
-Secondary (each can only lower the verdict): clock dwell asymmetry 1:2; H at N = 256 against the N = 128
+Secondary (each can only lower the verdict): clock dwell asymmetry 1:2; measured bias current (14-20 uA for clock and
+sampler, Singh et al. 2024 Supp. Table 1); H at N = 256 against the N = 128
 denominator (dropped if the N = 256 fallback of section 2 is in use). Reported but not used for the verdict: the
 2017-device and 1 ns cases, Hamming-count write-back, FPGA p-bit side (test bed), cost shares, break-even P_on at
 R_E = 1, the time numbers of section 6.

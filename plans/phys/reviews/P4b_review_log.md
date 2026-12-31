@@ -95,3 +95,12 @@ secondary dropped under the fallback); code check is distributional against the 
 ChatGPT: proceed as is ("approval of the plan's internal accounting, not validation of the unmeasured device
 assumptions"). Separate Claude: proceed as is (v4.5; v4.6 is bookkeeping only). Gemini: proceed as is (v4.4; later
 changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review, then show the plan to the owner.
+
+## Ranges review
+- Separate Claude: v0.2 revise (joint write rule tied to the thermal sMTJ draw, pages, I50/50 note, unused P4a
+  entries, plan ref); v0.3 revise (bounds 2.2e-14 to 2.7e-11 J, old text, joint sentence); v0.4 freeze as is.
+- ChatGPT on v0.4, revise first (4): 2 x comparator static explicit in the plan; measured 14-20 uA current case;
+  routing factor must cover a multicast gather (13 is a permutation bound); low event energies must include the
+  sense-node swings. All taken in v0.5 (gather factor 7-128 with a mux-tree/broadcast architecture, permutation
+  factor 1-13 for E only; measured-current secondary; event lows raised to 1 fJ and 3 fJ). Plan text clarified
+  (no design change).

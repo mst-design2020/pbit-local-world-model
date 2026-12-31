@@ -1,5 +1,5 @@
 {
- "_note": "P4b numeric ranges, DRAFT v0.4 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
+ "_note": "P4b numeric ranges, DRAFT v0.5 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
  "plan": "plans/phys/PLAN_P4b_v4.md v4.6 (67de65428 (design freeze commit 35ec5ee43))",
  "p4a_ranges": "results/phys/p4a_ranges.json (frozen)",
  "mapping_tau": {
@@ -17,7 +17,14 @@
   "unit": "W per cell (continuous while ungated)",
   "label": "assumed (same rule as the P4a sampler bias path)",
   "source": "A free-running sMTJ still needs a small, continuously applied sense current to read its fluctuations (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.3); that paper's own projection assumes 10 uA at 1 V (PDF p.11), inside this range. sMTJ p-bits at 50/50 fluctuation used as asynchronous clocks: Singh et al. 2024 (arXiv:2304.05949) PDF p.14 (Supp. Fig. 2b circuit 'operated at only 50/50 fluctuations to provide asynchronous clocks') and PDF p.17 (five sMTJ p-bits used as clocks). Bounds: 1e-6 A x 0.8 V and 1e-5 A x 1.8 V. That the read current leaves the up and down dwell rates equal ('zero bias') is the plan's labelled device assumption. Measured 50 nm sMTJs need I50/50 = 14-20 uA for equal dwell times (Singh et al. 2024 Supp. Table 1, PDF p.13), above the P4a 1-10 uA range used here; the low end is an integrated-device assumption, optimistic against today's measured junctions.",
-  "gated": "Part of P_gateable (plan section 5)."
+  "gated": "Part of P_gateable (plan section 5).",
+  "sensitivity_measured_current": {
+   "low": 1.4e-05,
+   "high": 2e-05,
+   "unit": "A (bias current for both the clock MTJ and the sampler)",
+   "label": "measured (Singh et al. 2024 Supp. Table 1, PDF p.13, I50/50 of 50 nm sMTJs)",
+   "use": "Secondary case: both bias currents drawn from 14-20 uA instead of the P4a 1-10 uA; it can only raise H's energy, so it can only lower the verdict, and it is reported next to the primary."
+  }
  },
  "transition_detector": {
   "P_static": {
@@ -28,7 +35,7 @@
    "unit": "W per cell",
    "label": "assumed (P4a P_comparator_static range)",
    "source": "A detector of single sMTJ transitions needs a thresholding stage with hysteresis to reject barrier-crossing errors, followed by a latch (Adeyeye et al. 2025, arXiv:2412.10317, PDF p.4, Fig. 2: transconductance, programmable hysteresis and latching stages). No integrated power figure is given there; P4a's assumed comparator range is reused.",
-   "gated": "Part of P_gateable. Note for review: plan section 5 lists 'comparator static' once in P_gateable; this file reads it as two comparators per cell (sampler and clock detector)."
+   "gated": "Part of P_gateable, which the plan (v4.6 clarification) writes as 2 x P_comparator_static per cell: the sampler comparator and this detector."
   },
   "pulse_energy": "The edge-to-pulse logic (XOR with a short delay) is charged per clock event inside E_clock_event, not separately.",
   "note": "P_gateable counts two comparators per cell: the sampler comparator (P4a P_comparator_static) and this clock transition detector."
@@ -75,11 +82,11 @@
   }
  },
  "E_clock_event": {
-  "low": 2e-15,
+  "low": 3e-15,
   "high": 6e-14,
   "unit": "J per clock event of one cell",
   "label": "assumed (anchored to 7 nm flip-flop and read figures)",
-  "source": "Contents (plan section 5): the clock MTJ's transition (its sense-node swing; the thermal switching itself draws nothing beyond the bias, which is in clock_source_MTJ_bias_power), the detector comparator output toggle, an edge-to-pulse gate (XOR plus delay, a few gates) and one latch capture. Anchors: about 0.7 fJ per flip-flop per clocked cycle at ASAP7 (23 fJ per 32-bit LFSR cycle, Singh et al. 2024 PDF p.7, Fig. 4b); about 2 fJ per sMTJ read with a precharge sense amplifier (Vodenicarevic et al. 2017, arXiv:1706.05262, PDF p.5, used in P4a E_read). Low = a few gate toggles plus one capture (about 2 fJ); high = a sense-node swing of up to about 10 fF at up to 1.8 V (about 30 fJ) plus the detector and capture logic (up to about 30 fJ, one whole 32-flip-flop cycle). The 50 fJ per switching event of arXiv:2412.10317 PDF p.12 is bias current x time (10 uA x 1 V x 5 ns), already in the static bias terms, and is not used here."
+  "source": "Contents (plan section 5): the clock MTJ's transition (its sense-node swing; the thermal switching itself draws nothing beyond the bias, which is in clock_source_MTJ_bias_power), the detector comparator output toggle, an edge-to-pulse gate (XOR plus delay, a few gates) and one latch capture. Anchors: about 0.7 fJ per flip-flop per clocked cycle at ASAP7 (23 fJ per 32-bit LFSR cycle, Singh et al. 2024 PDF p.7, Fig. 4b); about 2 fJ per sMTJ read with a precharge sense amplifier (Vodenicarevic et al. 2017, arXiv:1706.05262, PDF p.5, used in P4a E_read). Low = the clock-MTJ sense-node swing (about 1 fF at 0.7 V, 0.5 fJ) plus the detector toggle, a few edge-to-pulse gates and one capture (about 2 fJ), about 3 fJ; high = a sense-node swing of up to about 10 fF at up to 1.8 V (about 30 fJ) plus the detector and capture logic (up to about 30 fJ, one whole 32-flip-flop cycle). The 50 fJ per switching event of arXiv:2412.10317 PDF p.12 is bias current x time (10 uA x 1 V x 5 ns), already in the static bias terms, and is not used here."
  },
  "E_latch_drive": {
   "derived": true,
@@ -91,11 +98,11 @@
   "source": "P4a interconnect_E_per_bit (5e-15 to 1e-13 J per bit on chip, assumed). Bounds 4 x 5 fJ and 4 x 100 fJ. The change of the neighbour's bias contribution (its static current) is in input_coupling_static."
  },
  "E_sampler_transition": {
-  "low": 3e-16,
+  "low": 1e-15,
   "high": 3e-14,
   "unit": "J per telegraph transition of one sampler",
   "label": "assumed",
-  "source": "Contents (plan section 5): the sampler's sense-node swing and its comparator output toggling into the latch input (the latch is not clocked; capture is in E_clock_event). Low = one minimal 7 nm gate node, about 0.6 fF at 0.7 V (0.3 fJ); high = a sense-node swing of up to about 10 fF at up to 1.8 V plus the comparator output and latch-input wire, about 30 fJ (about 10x the 2-2.5 fJ PCSA read of Vodenicarevic et al. 2017 PDF p.5, P4a E_read). The thermal switching itself draws nothing beyond the continuous bias (already in P4a bias_current x V_supply)."
+  "source": "Contents (plan section 5): the sampler's sense-node swing and its comparator output toggling into the latch input (the latch is not clocked; capture is in E_clock_event). Low = the sampler sense-node swing (about 1 fF at 0.7 V, 0.5 fJ) plus the comparator output toggle (about 0.5 fJ), about 1 fJ; high = a sense-node swing of up to about 10 fF at up to 1.8 V plus the comparator output and latch-input wire, about 30 fJ (about 10x the 2-2.5 fJ PCSA read of Vodenicarevic et al. 2017 PDF p.5, P4a E_read). The thermal switching itself draws nothing beyond the continuous bias (already in P4a bias_current x V_supply)."
  },
  "input_coupling_static": {
   "low": 1e-07,
@@ -137,11 +144,21 @@
   }
  },
  "routing_factor": {
-  "low": 1,
-  "high": 13,
-  "unit": "dimensionless multiplier on interconnect_E_per_bit per bit moved",
-  "label": "assumed",
-  "source": "Applied to the 128-source to 128-destination gather crossbar with fan-out (16-bit states), the parent-index broadcast (128 x 7 bits) and the ASIC E 128-lane XOR permutation network (plan section 5). Low = 1: the P4a interconnect_E_per_bit range (up to 100 fJ per bit) already covers one on-chip crossing. High = 13: a rearrangeable (Benes) network on 128 ports has 2 log2(128) - 1 = 13 switch stages, each counted as one short-wire bit (standard network count, no paper value for this layout). Values above 13 combined with the P4a high wire energy would exceed the 0.25-0.5 pJ/bit of die-to-die links (Aadit et al. 2026 PDF p.30), implausible on one die."
+  "gather": {
+   "low": 7,
+   "high": 128,
+   "unit": "dimensionless multiplier on interconnect_E_per_bit per bit moved",
+   "label": "assumed",
+   "source": "Gather with duplicate parents (multicast) on N = 128 slots. Architecture fixed: each destination slot has a 128-to-1 multiplexer tree; every source state is driven onto a broadcast bus that reaches all destination muxes. Low = 7: one bit passes log2(128) = 7 mux levels, each counted as one short-wire crossing. High = 128: each source bit is broadcast past all 128 destinations, each counted as one short-wire crossing (conservative for H). Scales with N (log2 N to N). No paper value for this layout."
+  },
+  "permutation": {
+   "low": 1,
+   "high": 13,
+   "unit": "dimensionless multiplier on interconnect_E_per_bit per bit moved",
+   "label": "assumed",
+   "source": "Used only for E's 128-lane XOR permutation network (a true permutation). Low = 1: one on-chip crossing (P4a interconnect_E_per_bit already covers one). High = 13: a rearrangeable (Benes) network on 128 ports has 2 log2(128) - 1 = 13 switch stages."
+  },
+  "index_broadcast": "The parent-index broadcast (N x log2 N bits) uses routing_factor.gather."
  },
  "digital_uniform_E_per_sample": {
   "low": 2.3e-14,
