@@ -37,10 +37,12 @@ B. 案出し：
    - 32マスの世界では、物理の直しに急なパルスが要り、正確なフィルタの4.7万倍（P4a）。
    - 4×4 イジング場（少数の場所を雑音つきで観測）では、粒子フィルタ N=128 が合格し、安い近似は届かない（H1、事前登録 osf.io/87w5x）。
    - そこで「予想は sMTJ、重み付けと選び直しはデジタル」の組み合わせは、一番安いデジタルの粒子フィルタの22倍（P4b、事前登録 osf.io/3ymfd）。原因の約9割は、セルに電流を流し続けること。
-   - 電圧で傾けて瞬間だけ読めば、確率で0か1を決める部分は、普通の乱数＋比較器の数分の1になりうる（素子が数十 ns 以下の速さなら）。ただしその部分は全体の数%以下。結合が増えるほど割合は小さくなる（P5段0、事前登録なしの見積もり）。
+   - 電圧で傾けて瞬間だけ読めば、確率で0か1を決める部分は、普通の乱数＋比較器より安くなりうる（P5段0、事前登録なしの見積もり）。8ビットの細かさ・素子の速さ 8 ns で約5倍（C-2C 型の DAC を相手にすると約2倍）。4ビットでは2倍弱で、65 ns では負け。素子が数十 ns 以下の速さで、駆動回路が小さいことが条件。
+   - ただしその部分の割合は小さい。全部デジタルの更新と比べると、結合16で1.5%（95%点 5%）、256で0.09%。アナログのクロスバーと比べると、減らせる上限は 8 ns で、結合16のとき4ビットで25%・8ビットで67%、4096では0.3〜2%。結合が増えるほど割合は小さくなる。
+   - 前提：傾けはクロスバーのアナログ出力で直接行う（DAC は要らない置き方）。傾けで必要な細かさと直線性が出ること、電流を電圧に変える回路などの周辺は、どちらの方式にも入れていない。
 
 ## 一文で
-調べた世界と設計では、重みの計算まで含めた全体で電力の得は見つからなかった。得は確率のビットを作る部分に限られ、その部分は全体の小さな割合だった。追いかけの作り方としては、前向きサンプルで読む形が、正確なフィルタに僅差で届いた。
+調べた世界と設計では、重みの計算まで含めた全体で電力の得は見つからなかった。得は確率のビットを作る部分に限られ、その部分は、全部デジタルと比べれば数%以下、アナログのクロスバーと比べても結合が増えるほど小さな割合だった。追いかけの作り方としては、前向きサンプルで読む形が、正確なフィルタに僅差で届いた。
 
 ## 限界
 - 電力はすべて論文の数字による見積もりで、実物は測っていない。
@@ -56,3 +58,34 @@ B. 案出し：
 
 ## 置き場
 英語の報告 report/phys/report.md（H1・P4a・P4b・地図は main で公開済み、§7a 段0 は作業ブランチ）。各段の結果 plans/phys/RESULT_*.md、plans/phys/p5/、相談 plans/phys/p2/。
+
+
+---
+英語の報告 §7a（P5段0）全文：
+
+## 7a. Follow-up: break-even of the probability-generating part (P5 stage 0, not registered)
+
+After P4b we asked a narrower question: if the weighted sum is computed in the same analog crossbar, when is an sMTJ cheaper than a conventional random-number generator plus comparator for turning that sum into a random bit? The plan, ranges and code were frozen before the single run (commit ba51b83de; `plans/phys/p5/PLAN_P5_breakeven_v1.md`, `results/phys/p5s0_ranges.json`, `code/phys/p5_breakeven.py`). It is a closed-form estimate with literature numbers, not a preregistered experiment.
+
+Per independent sample (interval 2τ, τ the mean dwell time without tilt; Daniels et al. 2020) we compared:
+
+- H′, the P4b cell as frozen (bias current held for the whole interval);
+- H″, an sMTJ tilted by a voltage-controlled mechanism (Jia et al. 2024 report about 40 nW) and read only at the sampling instant by a precharge sense amplifier (2–20 fJ per read; Vodenicarevic et al. 2018), plus a driver and a hold capacitor;
+- C, a comparator against a k-bit random threshold from a capacitive DAC.
+
+Medians over 10,000 draws:
+
+| | Energy per sample |
+|---|---|
+| C, k = 4 / 8 | 25 fJ / 72 fJ (k = 8: 5–95% 32–203 fJ) |
+| H′ at the P4b correlation times | 27 pJ |
+| H″ at τ = 8 ns / 65 ns / 0.3 µs | 15 fJ / 28 fJ / 79 fJ |
+
+- H′ is never cheaper than C at k = 4 or 8 for τ ≥ 8 ns.
+- H″ is cheaper than C in most draws when τ is short: at k = 8 the median ratio crosses 1 near τ ≈ 250 ns (k = 4: ≈ 40 ns). At 65 ns, H″ loses at k = 4 (median ratio 1.13). The points at 8 ns and 65 ns combine the speed of one reported device (Hayakawa et al. 2021; the 130 ns sampling time of Iftakher et al. 2026) with the tilt power of another (Jia et al. 2024). They are not measurements of a single device, so the pre-set rule for continuing ("a reported device below the line") is not strictly met.
+- Assumptions. H″ is tilted directly by the analog crossbar output, so it needs no DAC; C needs its DAC only to make the random threshold. If the weighted sum were digital, H″ would also need a DAC, but the comparison against the all-digital update is an upper bound, so that conclusion is unchanged. We assume the tilt can reach the needed resolution and linearity, and neither H″ nor C includes the transimpedance amplifier or other crossbar periphery.
+- The result depends strongly on the assumed driver power and on the DAC type. With a C-2C DAC, C at k = 8 drops to about 33 fJ.
+- **Upper bounds (no crossbar periphery).** In an all-digital update the random part (k = 8 plus one compare) is a median of 1.5% of the energy for 16 couplings (95th percentile 5%), 0.09% for 256 and 0.006% for 4096. Against C with a crossbar, the upper bound on the saving from H″ at 8 ns is 25%, 4% and 0.3% for 16, 256 and 4096 couplings at the primary k = 4 (67%, 24% and 2% at k = 8). The saving per sample does not depend on the number of couplings, so its share falls as the weighted sum grows.
+
+In one sentence: using the free thermal fluctuation with a voltage tilt and an instantaneous read can make the probability-generating step cheaper than a random-number generator and comparator, if the device is fast (tens of nanoseconds or less) and the driver is small: about five times at k = 8 and 8 ns (about two times against a C-2C DAC), less than two times at k = 4, and a loss at k = 4 and 65 ns; but that step is a small part of the total energy, and its share shrinks as networks become more densely connected. Results: `plans/phys/p5/RESULT_P5s0_1231.md`, `results/phys/p5s0_breakeven.json`. The plan and the results were reviewed by a separate Claude instance, ChatGPT, Gemini and Grok; their corrections changed wording only, not the computation.
+

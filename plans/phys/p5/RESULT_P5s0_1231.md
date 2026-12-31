@@ -1,6 +1,6 @@
 # P5 段0 結果：p-bit に固有の得の損益分岐（12-31、凍結 ba51b83de の後に1回だけ計算）
 
-結果ファイル results/phys/p5s0_breakeven.json（code/phys/p5_breakeven.py、10,000回の引き、種 20270101）。4者の結果点検はこれから。
+結果ファイル results/phys/p5s0_breakeven.json（code/phys/p5_breakeven.py、10,000回の引き、種 20270101）。4者の結果点検は済み（末尾の記録）。
 
 ## 1サンプルあたりの電気（中央値）
 - C（乱数＋DAC＋比較器）：k=4 で 25 fJ、k=8 で 72 fJ（5〜95%: 32〜203 fJ、約6倍の幅）、k=12 で 680 fJ
