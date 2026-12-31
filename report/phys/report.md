@@ -13,7 +13,7 @@ We asked whether probabilistic bits (p-bits) built from thermal stochastic magne
 - **Why.** About 89% of the hybrid's energy is cell static power multiplied by the time the cells run. With correlation times around 1 µs, this comes to about 20 pJ per cell update (about 100 pJ per sampler transition), against about 3 pJ per digital kernel attempt on the ASIC, overheads included.
 - **Post-hoc map (not registered).** Even with a 0.1 ns device and one thousandth of the cell power, the median ratio only falls to 0.94. At that point the remaining cost is dominated by moving resampled particle states into the cell networks. Our model charges the digital PF the same data-movement cost, which favours the hybrid, so near parity is the best case on the explored grid under this cost model, not a physical limit.
 
-- **Follow-ups (commit-frozen, not registered; §7a–7c).** A voltage-tilted sMTJ read only at the sampling instant can make the probability-generating step two to five times cheaper than a random-number generator and comparator, if the device is fast, but that step is a small part of an update. For sparse p-bit updates with 4 or 8 couplings, the whole-update gain over an all-digital p-bit with weights in registers is 1.3–1.5 times, and over the same analog sum with an ordinary random-number generator 1.25–1.44 times, short of the pre-set factor of two; in learning the gain shrinks further. Across the problems and designs examined, we did not find an energy gain of at least a factor of two from the physical device.
+- **Follow-ups (commit-frozen, not registered; §7a–7c).** A voltage-tilted sMTJ read only at the sampling instant can make the probability-generating step cheaper than a random-number generator and comparator if the device is fast: about five times at k = 8 and τ = 8 ns (about two times against a C-2C DAC) and less than two times at k = 4. The 8 ns point combines the speed of one reported device with the tilt power of another. That step is a small part of an update. For sparse p-bit updates with 4 or 8 couplings, the whole-update gain over the primary all-digital p-bits (weights in registers, piecewise-linear or noise-and-sign threshold) is 1.35–1.5 times, and over the same analog sum with an ordinary random-number generator 1.25–1.44 times, short of the pre-set factor of two. In learning the sMTJ design uses more energy than the register-weight digital p-bit (ratio 0.83–0.89). Against the primary comparators, we did not find an energy gain of at least a factor of two from the physical device in the problems and designs examined.
 
 None of this is measured hardware. All cell-energy estimates are conditional on stated device assumptions.
 
@@ -187,7 +187,7 @@ We compared, per update of one p-bit with d couplings and k-bit probability reso
 - H″a, an sMTJ p-bit: the d weights summed as currents in a small resistive array, converted to a voltage and held, the device tilted by that voltage for 2τ and read once by a sense amplifier; the same wiring; parasitic capacitance of the lines and summing node;
 - C-a, the same analog sum, conversion and wiring as H″a, but a shared random word, a capacitive DAC and a comparator instead of the sMTJ. The ratio C-a/H″a is the part of any gain that comes from the p-bit itself rather than from summing in analog.
 
-Plan, number table and code were frozen before one run (commit 143a4bf9e; `plans/phys/p6/PLAN_P6s0_v1_1.md`, `results/phys/p6s0_ranges.json`, `code/phys/p6_sparse.py`). New numbers are the energy of an add and a register access (the 45 nm values of Horowitz 2014 as quoted by Han et al. 2016, Table I, as the upper end), the lookup-table energy (Singh et al. 2024), the static power of the current-to-voltage stage, resistive write energy (0.1–7 pJ) and a few design rules, all with sources or labelled as assumptions. Before the run, a reviewer computed indicative values with an earlier version of the formulas; the decision rule was then made stricter (a second condition against C-a, both d = 4 and d = 8, learning as well), and a few cost changes that favour the p-bit were disclosed. The result is therefore not an independent prediction.
+Plan, number table and code were frozen before one run (commit 143a4bf9e; `plans/phys/p6/PLAN_P6s0_v1_1.md`, `results/phys/p6s0_ranges.json`, `code/phys/p6_sparse.py`). New numbers are the energy of an add (the 45 nm value of Horowitz 2014 as quoted by Han et al. 2016, Table I, as the upper end) and of a register access (set to the same per-bit range, since Sze et al. 2017, Fig. 22, put a register-file access at about the cost of one ALU operation), the lookup-table energy (Singh et al. 2024), the static power of the current-to-voltage stage, resistive write energy (0.1–7 pJ) and a few design rules, all with sources or labelled as assumptions. Before the run, a reviewer computed indicative values with an earlier version of the formulas; the decision rule was then made stricter (a second condition against C-a, both d = 4 and d = 8, learning as well), and a few cost changes that favour the p-bit were disclosed. The result is therefore not an independent prediction.
 
 Pre-set rule: for d = 4 and d = 8 at k = 8 and τ = 8 ns, the median of E_D/E_H″a must be at least 2 for every D variant with register or SRAM weights, and the median of E_C-a/E_H″a must be at least 2; learning (correlation counting d/2 adds per sample, writes every M = 10 updates) must meet the same rule.
 
@@ -200,10 +200,10 @@ Medians of energy-per-update ratios (k = 8, τ = 8 ns; 10,000 draws):
 | 4 | 1.35–1.45 | 4.05–4.24 | 1.44 |
 | 8 | 1.43–1.50 | 4.47–4.60 | 1.25 |
 
-- Neither condition is met, so by the pre-set rule this line of search is stopped.
+- Neither condition is met, so by the pre-set rule this line of search is stopped. In the sensitivity case with a lookup-table threshold in D (register weights), D/H″a is 2.07 at d = 4 and 1.85 at d = 8; this variant was not part of the decision rule.
 - The fourfold gain over SRAM-weight digital comes mostly from where the weights are kept. With weights in registers next to the adder, the gap is 1.3–1.5 times. At d = 4, C-a and register D cost about the same, so the remaining 1.45 times is almost entirely the p-bit itself; at d = 8 about half of it comes from the analog sum.
-- The p-bit's own gain (C-a/H″a) is largest at d = 2 (1.74 at k = 8) and approaches 1 as d grows (1.13 at d = 16). At k = 4 it is 1.02–1.13 at 8 ns and 0.97–0.99 at 65 ns. The two- to fivefold saving in the probability-generating step found in §7a becomes 1.0–1.7 times for the whole update once the local field and wiring are included.
-- Without the hold capacitor (the summed current kept flowing for 2τ), H″a is 0.24–1.31 times C-a and wins in only 3 of 16 settings.
+- The p-bit's own gain (C-a/H″a) is largest at d = 2 (1.74 at k = 8) and approaches 1 as d grows (1.13 at d = 16). At k = 4 it is 1.02–1.13 at 8 ns and 0.97–0.99 at 65 ns. The saving in the probability-generating step found in §7a becomes 0.97–1.74 times for the whole update once the local field and wiring are included.
+- Without the hold capacitor (the summed current kept flowing for 2τ), C-a/H″a is 0.24–1.31, above 1 in only 3 of 16 settings.
 - In learning (M = 10), H″a uses more energy than register D (ratio 0.83–0.89) and saves 10–20% against C-a. No write interval up to 10^4 brings every ratio to 2, because even in inference C-a/H″a never exceeds 1.74.
 - The share of draws above a factor of 2 (26% against register D, 21% against C-a at d = 4) describes the assumed log-uniform ranges, not a probability for real hardware.
 - Limits: no circuit was built; the accuracy of the analog sum and of the tilt is assumed; correlation between successive samples, speed and area are not evaluated. To match one 1 GHz digital p-bit, 16–130 sMTJ p-bits are needed (τ = 8–65 ns), and their resistors and conversion stages are not included in the area proxy. Excluding leakage favours H″a; adding it changed the ratios very little.
@@ -212,12 +212,12 @@ Results: `plans/phys/p6/RESULT_P6s0_0101.md`, `results/phys/p6s0_result.json`.
 
 ## 7c. What the stages together show
 
-Across the designs and problems we examined, we did not find an energy gain of at least a factor of two from the physical stochastic MTJ. The reasons differ by stage:
+Across the designs and problems we examined, and against the primary comparators, we did not find an energy gain of at least a factor of two from the physical stochastic MTJ. The reasons differ by stage:
 
-1. In the hybrid particle filter (P4b), the sMTJ cell draws bias current for the whole time it runs; this is about nine-tenths of its energy.
-2. A voltage tilt and an instantaneous read remove that cost and can make the probability-generating step two to five times cheaper (§7a), but this step is a small part of an update.
+1. In the hybrid particle filter (P4b), the sMTJ cells draw bias current for the whole time they run; cell static power multiplied by run time is about 89% of the hybrid's energy.
+2. A voltage tilt and an instantaneous read remove that cost and can make the probability-generating step cheaper (about five times at k = 8 and 8 ns, about two times against a C-2C DAC, less than two times at k = 4; §7a), but this step is a small part of an update.
 3. With few couplings that step becomes a larger part, but against an all-digital p-bit with weights in registers the whole-update gain is 1.3–1.5 times, and against the same analog sum with an ordinary random-number generator 1.25–1.44 times (§7b).
-4. In learning, write and correlation costs paid by every design shrink the gain further.
+4. In learning, write and correlation costs are paid by every design; the sMTJ design then uses more energy than the register-weight digital p-bit (ratio 0.83–0.89).
 
 These statements hold for the problems, designs and literature ranges used here. They do not show that stochastic MTJs can never save energy, for example with faster devices, much cheaper sensing, or tasks we did not model.
 
@@ -234,7 +234,7 @@ The P4b frozen code is commit 89292bcc2. A Colab notebook (`colab/phys_colab.ipy
 
 ## 9. How this work was done
 
-The plans, code and text were written with Claude (Anthropic), a large language model, and reviewed at each stage by a separate Claude instance, ChatGPT and Gemini. Commits carry a co-author line. The author chose the questions, approved each plan before any computation, and submitted the H1 and P4b registrations on OSF.
+The plans, code and text were written with Claude (Anthropic), a large language model, and reviewed at each stage by a separate Claude instance, ChatGPT and Gemini, and from 30 December also by Grok when its free limit allowed (it gave no answer on some rounds, including the stage 0′ plan revision and result). Commits carry a co-author line. The author chose the questions, approved each plan before any computation, and submitted the H1 and P4b registrations on OSF.
 
 ## References
 
@@ -247,6 +247,7 @@ The plans, code and text were written with Claude (Anthropic), a large language 
 - Camsari, K. Y., Sutton, B. M. and Datta, S. (2019). p-bits for probabilistic spin logic. Appl. Phys. Rev. 6, 011305.
 - Doucet, A., de Freitas, N. and Gordon, N. (eds.) (2001). Sequential Monte Carlo Methods in Practice. Springer.
 - Glauber, R. J. (1963). Time-dependent statistics of the Ising model. J. Math. Phys. 4, 294.
+- Horowitz, M. (2014). Computing's energy problem (and what we can do about it). ISSCC. (Numbers used via Han et al. 2016, Table I.)
 - Han, S. et al. (2016). EIE: efficient inference engine on compressed deep neural network. ISCA. arXiv:1602.01528.
 - Gordon, N. J., Salmond, D. J. and Smith, A. F. M. (1993). Novel approach to nonlinear/non-Gaussian Bayesian state estimation. IEE Proc. F 140, 107.
 - Sidi El Valli, A. et al. (2025). Tunable random telegraph noise in stable perpendicular magnetic tunnel junctions for unconventional computing. arXiv:2509.13458.

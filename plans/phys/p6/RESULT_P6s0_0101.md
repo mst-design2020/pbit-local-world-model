@@ -3,7 +3,7 @@
 計画 plans/phys/p6/PLAN_P6s0_v1_1.md、数字の表 results/phys/p6s0_ranges.json（FROZEN v1.0）とコード code/phys/p6_sparse.py を 143a4bf9e で凍結してから、1回だけ計算した。結果 results/phys/p6s0_result.json。事前登録はしていない。計画の点検の途中で v0 の式による試算値を見ている（計画の「開示」節）。
 
 ## 判定：電力の筋は閉じる（verdict = close_power_line）
-- D の突き合わせ（比の前）：D(i)・重みレジスタ・k=8 の中央値は d=4 で 0.21 pJ、d=8 で 0.39 pJ。Aadit ほか 2026 の 0.29〜1.07 pJ と同じ桁で、範囲内。
+- D の突き合わせ（比の前）：D(i)・重みレジスタ・k=8 の中央値は d=4 で 0.21 pJ、d=8 で 0.39 pJ。Aadit ほか 2026 の 0.29〜1.07 pJ と同じ桁（決めておいた10倍の幅 0.029〜10.7 pJ の中）。
 - 主の設定（k=8・τ=8 ns）の中央値：
   | d | D(i) レジスタ / H″ア | D(ii) レジスタ / H″ア | D(i) SRAM / H″ア | D(ii) SRAM / H″ア | C-ア / H″ア |
   |---|---|---|---|---|---|
