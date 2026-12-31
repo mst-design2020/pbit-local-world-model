@@ -1136,6 +1136,8 @@ Colab (no Google Drive needed): [open in Colab](https://colab.research.google.co
 
 An earlier, non-hybrid design (P4a: frozen in a commit but not preregistered, and on a different task) cost about 4.7×10⁴ times the cheapest conventional filter. All cell-energy estimates depend on the stated device assumptions; no device or circuit was built. Plans, review logs and result notes are in `plans/phys/`, code in `code/phys/`, outputs in `results/phys/`.
 
+Colab (no Google Drive needed): [open in Colab](https://colab.research.google.com/github/mst-design2020/pbit-local-world-model/blob/main/colab/phys_colab.ipynb), `colab/phys_colab.ipynb` (built by `colab/build_nb_phys.py`). In about 5 to 10 minutes it reruns the registered P4b counting step on all 24 counting seeds (which also re-runs the H1 particle filter at N = 128 against the stored H1 outputs), recomputes the energy estimate and the post-hoc map from the rerun counts, and checks that every output matches the saved files exactly. The H1 evaluation and the P4b selection steps (several CPU hours) are not covered.
+
 ## Computational details
 
 These formulas describe what the code computes. `code/check_formulas.py` checks the code against them (end of this section).

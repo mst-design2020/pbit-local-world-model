@@ -158,7 +158,7 @@ Everything is in github.com/mst-design2020/pbit-local-world-model:
 - outputs: `results/phys/`;
 - logs: `logs/`.
 
-The P4b frozen code is commit 89292bcc2. Raw outputs were committed before each lock. Each analysis step prints the hash of its inputs.
+The P4b frozen code is commit 89292bcc2. A Colab notebook (`colab/phys_colab.ipynb`) reruns the P4b counting step on all 24 counting seeds, the energy estimate and the post-hoc map in about ten minutes and checks the outputs against the saved files. Raw outputs were committed before each lock. Each analysis step prints the hash of its inputs.
 
 ## 9. How this work was done
 

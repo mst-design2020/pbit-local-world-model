@@ -1131,6 +1131,8 @@ Colab（Google ドライブ不要）：[Colab で開く](https://colab.research.
 
 重み付けをしない以前の設計（P4a。事前登録はせずコミットで固定、課題も別）は、最も安い従来のフィルタの約4.7×10⁴倍でした。セルの消費エネルギーの見積もりはすべて、明記した素子の仮定に基づきます。素子や回路は作っていません。計画・査読記録・結果の記録は `plans/phys/`、コードは `code/phys/`、出力は `results/phys/` にあります。
 
+Colab（Google ドライブ不要）：[Colab で開く](https://colab.research.google.com/github/mst-design2020/pbit-local-world-model/blob/main/colab/phys_colab.ipynb)、`colab/phys_colab.ipynb`（`colab/build_nb_phys.py` で作成）。5〜10分ほどで、P4b の事象を数える段階を数えた24シードすべてで登録どおりに再実行し（H1 の粒子フィルタ N = 128 も再実行して保存した H1 の出力と比べます）、その数から消費エネルギーの見積もりと判定後の地図を計算し直し、すべての出力が保存したファイルと完全に一致するかを確かめます。H1 の評価と P4b の選択の段階（数時間かかる計算）は含みません。
+
 ## 計算の詳細
 
 コードが計算している式です。`code/check_formulas.py` で、コードが式どおりかを確かめられます（この節の最後）。
