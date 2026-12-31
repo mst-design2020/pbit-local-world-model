@@ -1,0 +1,227 @@
+"""PLAN P4b v4.6 sections 5-7: energy over all observations of the counting seeds 101-124, by Monte Carlo over the
+frozen ranges (results/phys/p4a_ranges.json, results/phys/p4b_ranges.json v1.0).  10,000 log-uniform draws, seed
+20261231.  Needs results/phys/p4b_counts_N{N}.json and p4b_confirm_N{N}.json.  -> results/phys/p4b_energy_N{N}.json
+
+Counts are taken per observation and per filter replicate, then averaged over the 4 replicates and summed over the
+observations and the 24 seeds (the plan's "total energy over all observations and seeds 101-124").
+Op-count conventions (labelled; the same rule on both sides where the work is shared):
+- shared digital step per observation (H and D1/D2): likelihood 4N multiplies (5-value channel table), weight sum N,
+  normalisation N, cumulative sum N, systematic search N log2 N compares, hidden marginals 12N accumulations + 12;
+  one resampling uniform; memory: weights written and read (2N), states read for likelihood and marginals (2N);
+  16-bit fixed point (ASIC_op_energy_7nm, ASIC_mem_access_7nm).
+- digital step time on the D1 ASIC architecture (N lanes, 1 GHz): 4 + 12 + 4 log2 N + 2 cycles (likelihood, marginal
+  accumulation, reductions/prefix/search as log2 N trees), deterministic.  Snapshot: 1 cycle.
+- D1 per attempt: 2 uniforms (4-bit site, 12/16-bit threshold), 7 ops (3 adds for the neighbour sum, dE index,
+  threshold lookup, compare, conditional flip); state in the engine register (no SRAM).  Per gap per particle: one
+  uniform for the Poisson inversion plus (attempts + 1) CDF compares.  Gather of parent states as H (same network).
+- E per term: 17 x 65,536 MACs (2 ops each) in 32-bit fixed point (or float64), rates on the fly (16 flips x 4 ops
+  per state) or a stored table (16 SRAM reads per state), whichever is cheaper in the draw; SRAM accesses per state
+  per term: 17 reads of v, 1 write of the new v, 1 read + 1 write of the running result; permutation network for the
+  7 low-bit classes: 7 x 65,536 words x word bits.  Per observation: likelihood (5 ops) and normalisation (2 ops) and
+  renormalisation after propagation (2 ops) and marginals (12 accumulations) per state, 4 SRAM accesses per state.
+- CPU: every op and every uniform counted as one op (whole-system energy per op).  FPGA: device power x wall time.
+"""
+import sys, json, numpy as np
+
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 128
+RA = json.load(open('results/phys/p4a_ranges.json')); RB = json.load(open('results/phys/p4b_ranges.json'))
+CN = json.load(open(f'results/phys/p4b_counts_N{N}.json')); CF = json.load(open(f'results/phys/p4b_confirm_N{N}.json'))
+TH = RA['device_groups']['thermal_sMTJ (primary)']
+ND = 10000; rng = np.random.default_rng(20261231)
+NS = 65536; F_CLK = 1e9
+RSTAR = CN['r_star']; RUNG = CF['lock']['d1_rung']; EVAR = CF['E_variant']
+D1_OK = CF['D1_eligible']
+
+
+def lu(e, n=ND):
+    lo, hi = float(e['low']), float(e['high'])
+    return np.full(n, lo) if lo == hi else np.exp(rng.uniform(np.log(lo), np.log(hi), n))
+
+
+def draws():
+    d = {}
+    d['tau_c'] = lu(TH['attempt_time']); d['I'] = lu(TH['bias_current']); d['V'] = lu(TH['V_supply'])
+    d['Pcomp'] = lu(TH['P_comparator_static']); d['Eread'] = lu(TH['E_read'])
+    d['settle_w'] = lu(RA['settling_per_bias_write']); d['Ebw'] = lu(RA['E_bias_write'])
+    d['ebit'] = lu(RA['interconnect_E_per_bit']); d['eop'] = lu(RA['ASIC_op_energy_7nm']); d['emem'] = lu(RA['ASIC_mem_access_7nm'])
+    d['e_upd'] = lu(RA['digital_ASIC_E_per_pbit_update_7nm'])
+    co = RA['chip_overhead']; d['frac'] = lu(co['sMTJ_chip']['fraction_of_dynamic']); d['Pstat'] = lu(co['sMTJ_chip']['static_W'])
+    d['frac_asic'] = lu(co['ASIC_filter']['fraction_of_dynamic']); d['Pstat_asic'] = lu(co['ASIC_filter']['static_W'])
+    d['ecpu'] = lu(RA['CPU']['E_per_op_system'])
+    F = RA['conventional_FPGA_filter']; d['Pfpga'] = lu(F['P_device_W']); d['fclk'] = lu(F['clock_Hz'])
+    d['e_fpga_pbit'] = lu(RA['FPGA_pbit']['E_per_update'])
+    d['Pin'] = lu(RB['input_coupling_static']); d['Phold'] = lu(RB['latch']['P_hold_leakage']); d['Elw'] = lu(RB['latch']['E_latch_write'])
+    d['leak'] = lu(RB['gating']['leak_frac']); d['Egate'] = lu(RB['gating']['E_gate']); d['Pgc'] = lu(RB['gating']['P_gating_circuit_leakage'])
+    d['Eclk'] = lu(RB['E_clock_event']); d['Esmp'] = lu(RB['E_sampler_transition'])
+    d['s_pin'] = lu(RB['cell_write']['rule']['s'])
+    rf = RB['routing_factor']; d['rf_g'] = lu(rf['gather']); d['rf_p'] = lu(rf['permutation']); d['Estage'] = lu(rf['gather_logic']['E_stage_per_bit'])
+    d['eunif'] = lu(RB['digital_uniform_E_per_sample'])
+    P = RB['precision_scale_factors']
+    for plat in ('ASIC', 'FPGA', 'CPU'):
+        for k in ('op_fixed32_vs_fixed16', 'op_float32_vs_fixed16', 'op_float64_vs_fixed16'):
+            d[f'{plat}_{k}'] = lu(P[plat][k])
+    d['Imeas'] = lu(RB['clock_source_MTJ_bias_power']['sensitivity_measured_current'])
+    return d
+
+
+# ---------------------------------------------------------------- counts (replicate-averaged totals)
+def agg_h(key):
+    """Totals over all seeds/observations of the H counters (replicate mean): gap, clock, latch, sampler, written, hamming."""
+    tot = np.zeros(6); nobs = 0
+    for r in CN['rows']:
+        a = np.mean(np.array(r[key], float), axis=0)         # (nobs, 6), mean over replicates
+        tot += a.sum(0); nobs += a.shape[0]
+    return dict(gap=tot[0], clock=tot[1], latch=tot[2], sampler=tot[3], written=tot[4], hamming=tot[5], nobs=nobs)
+
+
+GAPS = np.concatenate([r['gaps'] for r in CN['rows']]); NOBS = len(GAPS); GAP_SUM = GAPS.sum()
+ATT = sum(np.mean(r['d1_attempts'], 0).sum() for r in CN['rows'])            # attempts over all particles
+ATT_MAX = sum(np.mean(r['d1_attempts_max'], 0).sum() for r in CN['rows'])    # slowest engine per obs (wall time)
+ETERMS = sum(np.sum(r['E_terms']) for r in CN['rows'])
+LOG2N = np.log2(N)
+
+
+def shared_digital(d, n=N):
+    ops = 4 * n + n + n + n + n * np.log2(n) + 12 * n + 12
+    mem = 4 * n
+    return ops * d['eop'] + mem * d['emem'] + d['eunif'], ops + 1, mem
+
+
+def t_digital(n=N):
+    return (4 + 12 + 4 * np.log2(n) + 2) / F_CLK
+
+
+def gather(d, n=N):
+    wire = d['ebit'] * (16 * n + n * np.log2(n)) * d['rf_g']
+    logic = (16 * n * n + 16 * n * (n - 1)) * d['Estage']
+    return wire + logic
+
+
+# ---------------------------------------------------------------- H
+def energy_H(d, c, n=N, I=None, tau_c=None):
+    I = d['I'] if I is None else I; tc = d['tau_c'] if tau_c is None else tau_c
+    ncell = 16 * n; tau = RSTAR * tc
+    Pbias = I * d['V']                                   # sampler bias; clock-source bias the same (same draw)
+    Pg = 2 * Pbias + 2 * d['Pcomp'] + d['Pin']; Pu = d['Phold'] + d['Pgc']; Pon = Pg + Pu
+    g = 1000.0; Ipin = d['s_pin'] * I * np.log(g)
+    t_pin = d['settle_w'] + np.log(1000) * tc / g
+    E_cw = d['Ebw'] + Ipin * d['V'] * np.log(1000) * tc / g
+    T_halt = 1 / F_CLK + t_digital(n) + t_pin
+    E_prop = ncell * Pon * c['gap'] * (tau + tc)
+    E_settle = ncell * Pon * 3 * tc * NOBS
+    E_halt = ncell * (Pg * d['leak'] + Pu) * T_halt * NOBS
+    E_gate = ncell * d['Egate'] * NOBS
+    E_ev = c['clock'] * d['Eclk'] + c['latch'] * 4 * d['ebit'] + c['sampler'] * d['Esmp']
+    E_snap = ncell * (d['Eread'] + d['ebit']) * NOBS
+    E_wb = c['written'] * 16 * (E_cw + d['Elw']) + gather(d, n) * NOBS
+    Edig1, _, _ = shared_digital(d, n); E_dig = Edig1 * NOBS
+    dyn = E_gate + E_ev + E_snap + E_wb + E_dig
+    T_wall = c['gap'] * (tau + tc) + 3 * tc * NOBS + T_halt * NOBS
+    E = E_prop + E_settle + E_halt + dyn * (1 + d['frac']) + d['Pstat'] * T_wall
+    parts = dict(propagation=E_prop, settle=E_settle, halt=E_halt, gate=E_gate * (1 + d['frac']), events=E_ev * (1 + d['frac']),
+                 snapshot=E_snap * (1 + d['frac']), writeback=E_wb * (1 + d['frac']),
+                 gather=gather(d, n) * NOBS * (1 + d['frac']), digital=E_dig * (1 + d['frac']), fixed=d['Pstat'] * T_wall)
+    return E, parts, dict(T_halt=T_halt, T_prop_mean=c['gap'] / NOBS * (tau + tc), Pon=Pon, E_cw=E_cw, t_pin=t_pin)
+
+
+# ---------------------------------------------------------------- D1, D2
+def d1_counts():
+    unif = 2 * ATT + N * NOBS                             # per attempt 2, per gap per particle 1 (Poisson)
+    ops_kernel = 7 * ATT + (ATT + N * NOBS)               # attempt ops + Poisson CDF compares
+    return unif, ops_kernel
+
+
+def kernel_factor(d, plat):
+    if RUNG in ('12', '16'):
+        return np.ones(ND)
+    return d[f'{plat}_op_float32_vs_fixed16']
+
+
+def energy_D(d):
+    unif, opsk = d1_counts()
+    Esh, ops_sh, mem_sh = shared_digital(d); Esh_tot = Esh * NOBS
+    Eg = gather(d) * NOBS
+    kf = kernel_factor(d, 'ASIC')
+    dyn_asic = opsk * d['eop'] * kf + unif * d['eunif'] + Esh_tot + Eg
+    T_asic = (ATT_MAX + NOBS) / F_CLK + t_digital() * NOBS
+    out = {'D1_ASIC': dyn_asic * (1 + d['frac']) + d['Pstat'] * T_asic}
+    tot_ops = (opsk * kernel_factor(d, 'CPU') + unif + (ops_sh + mem_sh) * NOBS + 16 * N * NOBS)
+    out['D1_CPU'] = tot_ops * d['ecpu']
+    T_fpga = ((ATT_MAX + NOBS) * kernel_factor(d, 'FPGA') + (4 + 12 + 4 * LOG2N + 2) * NOBS) / d['fclk']
+    out['D1_FPGA'] = d['Pfpga'] * T_fpga
+    # D2: per-update entry replaces threshold lookup + threshold uniform + compare (ASIC only)
+    ops_d2 = opsk - 2 * ATT; unif_d2 = unif - ATT
+    other = ops_d2 * d['eop'] + unif_d2 * d['eunif'] + Esh_tot + Eg
+    out['D2_ASIC'] = ATT * d['e_upd'] + other * (1 + d['frac']) + d['Pstat'] * T_asic
+    return out
+
+
+# ---------------------------------------------------------------- E
+def energy_E(d):
+    f64 = EVAR.startswith('float64')
+    opf = {p: d[f'{p}_op_float64_vs_fixed16'] if f64 else d[f'{p}_op_fixed32_vs_fixed16'] for p in ('ASIC', 'FPGA', 'CPU')}
+    sram = d['emem'] * (4 if f64 else 2); wbits = 64 if f64 else 32
+    mac_ops = 2 * 17 * NS * ETERMS
+    rate_onfly = 16 * 4 * NS * ETERMS * d['eop'] * opf['ASIC']; rate_table = 16 * NS * ETERMS * sram
+    acc_term = (17 + 1 + 2) * NS * ETERMS
+    perm = 7 * NS * ETERMS * wbits * d['ebit'] * d['rf_p']
+    obs_ops = (5 + 2 + 2 + 12) * NS * NOBS; obs_mem = 4 * NS * NOBS
+    dyn = ((mac_ops + obs_ops) * d['eop'] * opf['ASIC'] + np.minimum(rate_onfly, rate_table)
+           + (acc_term + obs_mem) * sram + perm)
+    T_asic = (ETERMS * 512 * 17 + NOBS * 512 * 16) / F_CLK
+    out = {'E_ASIC': dyn * (1 + d['frac']) + d['Pstat'] * T_asic}
+    out['E_CPU'] = (mac_ops + 16 * 4 * NS * ETERMS + obs_ops) * d['ecpu'] * opf['CPU']
+    T_fpga = (ETERMS * 2048 * 17 + NOBS * 2048 * 16) * opf['FPGA'] / d['fclk']
+    out['E_FPGA'] = d['Pfpga'] * T_fpga
+    return out, dict(T_asic_per_obs=T_asic / NOBS)
+
+
+def summ(x):
+    x = np.asarray(x); return dict(median=float(np.median(x)), p05=float(np.quantile(x, 0.05)), p95=float(np.quantile(x, 0.95)))
+
+
+if __name__ == '__main__':
+    if RSTAR is None:
+        sys.exit('H not eligible: no energy computed (plan section 10)')
+    d = draws(); c = agg_h('h')
+    EH, parts, tm = energy_H(d, c)
+    D = energy_D(d); Ee, te = energy_E(d)
+    cand = dict(Ee)
+    if D1_OK:
+        cand.update(D)
+    best = np.minimum.reduce(list(cand.values()))
+    RE = EH / best
+    res = dict(N=N, r_star=RSTAR, d1_rung=RUNG, d1_eligible=D1_OK, E_variant=EVAR, nobs_total=int(NOBS),
+               R_E_primary=summ(RE), E_H_total=summ(EH), E_best=summ(best),
+               best_share={k: float(np.mean(v == best)) for k, v in cand.items()},
+               comparators={k: summ(v) for k, v in {**D, **Ee}.items()},
+               H_parts_share_median={k: float(np.median(v / EH)) for k, v in parts.items()},
+               counts=dict(h=c, d1_attempts=float(ATT), E_terms=float(ETERMS), gap_sum=float(GAP_SUM)))
+    if not D1_OK:       # plan section 3: also with D1/D2 at the locked rung; the verdict uses the larger R_E
+        bestD = np.minimum.reduce(list({**Ee, **D}.values()))
+        res['R_E_with_D1_at_locked_rung'] = summ(EH / bestD)
+        res['R_E_verdict'] = res['R_E_with_D1_at_locked_rung'] if np.median(EH / bestD) > np.median(RE) else res['R_E_primary']
+    else:
+        res['R_E_verdict'] = res['R_E_primary']
+    # secondaries that can only lower the verdict
+    sec = {}
+    e, _, _ = energy_H(d, agg_h('h_asym')); sec['clock_asymmetry_1to2'] = summ(e / best)
+    e, _, _ = energy_H(d, c, I=d['Imeas']); sec['measured_bias_current_14_20uA'] = summ(e / best)
+    if N == 128:
+        e, _, _ = energy_H(d, agg_h('h_2N'), n=2 * N); sec['H_at_2N_vs_N_denominator'] = summ(e / best)
+    res['secondary_can_only_lower'] = sec
+    rep = {}
+    e, _, _ = energy_H(d, c, tau_c=np.full(ND, float(TH['attempt_time_2017_device']['low']))); rep['device_2017'] = summ(e / best)
+    e, _, _ = energy_H(d, c, tau_c=np.full(ND, 1e-9)); rep['tau_c_1ns_speculative'] = summ(e / best)
+    ch = dict(c); ch['written'] = c['hamming'] / 16.0
+    e, _, _ = energy_H(d, ch); rep['hamming_count_writes'] = summ(e / best)
+    rep['FPGA_pbit_test_bed'] = summ(c['clock'] * d['e_fpga_pbit'] / best)   # one update per clock event
+    # break-even P_on (all other H terms kept): R_E = 1
+    nonprop = EH - parts['propagation'] - parts['settle']
+    res['breakeven_P_on_W_per_cell'] = summ((best - nonprop) / (16 * N * (c['gap'] * (RSTAR + 1) * d['tau_c'] + 3 * d['tau_c'] * NOBS)))
+    res['P_on_W_per_cell'] = summ(tm['Pon'])
+    res['reported_only'] = rep
+    res['time'] = dict(T_halt_s=summ(tm['T_halt']), T_prop_mean_s=summ(tm['T_prop_mean']),
+                       T_halt_over_T_prop=summ(tm['T_halt'] / tm['T_prop_mean']), E_ASIC_wall_per_obs_s=float(te['T_asic_per_obs']))
+    json.dump(res, open(f'results/phys/p4b_energy_N{N}.json', 'w'), indent=1)
+    print(json.dumps({k: res[k] for k in ('R_E_primary', 'R_E_verdict', 'best_share', 'secondary_can_only_lower')}, indent=1))
