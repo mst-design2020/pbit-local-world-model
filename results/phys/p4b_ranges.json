@@ -1,5 +1,5 @@
 {
- "_note": "P4b numeric ranges, DRAFT v0.6 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
+ "_note": "P4b numeric ranges, DRAFT v0.7 for plan v4.6 (plans/phys/PLAN_P4b_v4.md, commit 67de65428 (design freeze commit 35ec5ee43)). Not reviewed, not frozen. Holds only the entries that plan section 5 needs and results/phys/p4a_ranges.json (frozen, plan_commit f9be5c8eb) does not already have; every P4a entry is used as frozen and is referred to here by its P4a name. Conventions follow P4a: each entry has low, high (log-uniform; low==high marks a point value, not sampled), unit, label (measured / projected / assumed), source with PDF page (PDF page index of the arXiv PDF). Entries marked 'derived' are not sampled on their own: they are computed in each draw from the named P4a draws, and their low/high are only the implied bounds. Entries tied to the P4a thermal_sMTJ group use that group's joint draw. No range was fitted to a desired result; where no source exists the entry is labelled assumed with the reasoning. Horowitz ISSCC 2014 is used only through the ratios quoted, with page, in Sze et al. 2017 (arXiv:1703.09039 PDF p.21); no page-verified copy of the original was available (as in P4a), and its absolute numbers are not used.",
  "plan": "plans/phys/PLAN_P4b_v4.md v4.6 (67de65428 (design freeze commit 35ec5ee43))",
  "p4a_ranges": "results/phys/p4a_ranges.json (frozen)",
  "mapping_tau": {
@@ -141,16 +141,17 @@
     "label": "assumed: current scale of the delay law relative to the bias current"
    },
    "joint": "tau_c (attempt_time), bias_current and V_supply come from the same P4a thermal_sMTJ joint draw. E_bias_write and settling_per_bias_write are top-level P4a entries with their own independent draws. s is drawn once per range draw, log-uniform over [1, 10]. So the pin part of the write time scales with that draw's tau_c, and the pin energy is at least I_pin x V_supply x ln(1000) x tau_c / g.",
-   "implied": "t_pin 3.07-30.7 ns (settling_per_bias_write 1-10 ns + 6.908e-3 x tau_c); E_cell_write about 22 fJ to 27 pJ (pin term 0.0477 x s x bias_current x V_supply x tau_c, 11.5 fJ to 25.8 pJ, plus E_bias_write 10 fJ to 1 pJ)."
+   "implied": "t_pin 3.07-30.7 ns (settling_per_bias_write 1-10 ns + 6.908e-3 x tau_c); E_cell_write about 22 fJ to 27 pJ (pin term 0.0477 x s x bias_current x V_supply x tau_c, 11.5 fJ to 25.8 pJ, plus E_bias_write 10 fJ to 1 pJ).",
+   "secondary_note": "Under the measured-current secondary, the same 14-20 uA bias_current is used in this rule (I_pin scales with it)."
   }
  },
  "routing_factor": {
   "gather": {
-   "low": 7,
-   "high": 128,
+   "low": 8,
+   "high": 30,
    "unit": "dimensionless multiplier on interconnect_E_per_bit per bit moved",
    "label": "assumed",
-   "source": "Gather with duplicate parents (multicast) on N = 128 slots. Architecture fixed: each destination slot has a 128-to-1 multiplexer tree; every source state is driven onto a broadcast bus that reaches all destination muxes. Low = 7: one bit passes log2(128) = 7 mux levels, each counted as one short-wire crossing. High = 128: each source bit is broadcast past all 128 destinations, each counted as one short-wire crossing (conservative for H). Scales with N (log2 N to N). No paper value for this layout."
+   "source": "Gather with duplicate parents (multicast). Architecture (plan section 5): every source state is broadcast to the destination multiplexer trees (one N-to-1 tree per destination). Length-based count in units of P4a interconnect_E_per_bit (one short on-chip wire, up to about a millimetre): low = log2 N + 1 = 8 at N = 128 (one array crossing for the broadcast plus log2 N mux levels); high = 2 sqrt(N) + log2 N, about 30 at N = 128 (a broadcast across a 2D layout of N networks, about sqrt(N) network pitches each way, each counted as a full short-wire crossing, which overstates the wire length of a sub-millimetre array; plus the mux levels). Scales with N. No paper value for this layout. The gather's share of H's energy is reported next to R_E."
   },
   "permutation": {
    "low": 1,

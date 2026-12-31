@@ -107,3 +107,4 @@ changes bookkeeping only). Design frozen at 67de65428. Next: ranges file review,
 - Gemini on v0.4, revise first: 1x/2x comparator (now 2x in plan and file); E_latch_drive scope stated (neighbour
   routing only); routing, uniform and scale-factor entries are present (Gemini saw a truncated copy); g = 1000 noted
   as an unmeasured design choice. Taken in v0.6.
+- Separate Claude on v0.6, revise (3): gather factor length-based 8-30 (log2 N + 1 to 2 sqrt(N) + log2 N), gather share reported; plan status line consistent; added secondary named as an addition. Taken in v0.7.
