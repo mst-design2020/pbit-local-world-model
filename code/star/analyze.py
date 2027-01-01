@@ -71,8 +71,11 @@ def kmean(tab, k):
     return float(np.mean([v for (kk, _), v in tab.items() if kk == k]))
 
 
+ELIGIBLE = ['B', 'Bp', 'C', 'C1', 'C4', 'D1', 'D2', 'D4']   # 形を選ぶ候補（A・A′ は比べるための全結合で、候補にしない：v0.4a）
+
+
 def select_form(T):
-    forms = [f for f in T if not f.startswith('MLP')]
+    forms = [f for f in T if f in ELIGIBLE]
     score = {f: float(np.mean([(kmean(tab, 0) + kmean(tab, 1)) / 2 for tab in T[f].values()])) for f in forms}
     return min(score, key=score.get), score
 
@@ -103,7 +106,8 @@ def pass02(T, sel):
         keys = sorted(set(T['A']) & set(T[sel]) & set(T['MLPchain']))
         def frac(idx):
             a = np.mean([T['A'][kk][(k, r)] for kk, r in idx]); s = np.mean([T[sel][kk][(k, r)] for kk, r in idx])
-            m = np.mean([T['MLPchain'][kk][(k, r)] for kk, r in idx]); return (a - s) / (a - m)
+            m = np.mean([T['MLPchain'][kk][(k, r)] for kk, r in idx])
+            return (a - s) / (a - m) if a - m > 0 else -np.inf   # 分母が 0 以下なら埋めたことにしない（不通過）
         maps = sorted({m for m, _ in keys}); pts = []
         def draw(boot):
             samp = []; ms = [maps[i] for i in BS.integers(len(maps), size=len(maps))] if boot else maps
@@ -120,7 +124,7 @@ def pass02(T, sel):
     d = hier_boot(T, sel, 'MLPchain', 2, lambda a, b, k: a - b)
     m = RANGES['pass_rule_stage0_2']['noninferiority_clamp2_m']
     out['clamp2_minus_mlp'] = dict(point=d[0], ci=[d[1], d[2]], ok=bool(d[2] < m))
-    out['pass'] = bool(sel != 'A' and out['gap_fraction_k0']['ok'] and out['gap_fraction_k1']['ok'] and out['clamp2_minus_mlp']['ok'])
+    out['pass'] = bool(sel in ELIGIBLE and out['gap_fraction_k0']['ok'] and out['gap_fraction_k1']['ok'] and out['clamp2_minus_mlp']['ok'])
     return out
 
 
