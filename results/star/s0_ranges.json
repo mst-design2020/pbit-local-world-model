@@ -1,0 +1,207 @@
+{
+ "version": "0.1-draft",
+ "status": "draft, not frozen; frozen by git commit after review",
+ "plan": "plans/star/PLAN_star_s0_detail_v0_1_ja.md",
+ "worlds": {
+  "maze_s4": {
+   "room": 8,
+   "obstacle_rate": 0.15,
+   "slip": [
+    0.0,
+    0.25
+   ],
+   "source": "code/big.py BigRoom(obstacle_rate=0.15); code/followup/anydir.py CFG slip; results/followup/step2 (commit e316a569)"
+  },
+  "tama_s5": {
+   "NB": 3,
+   "DAY": 0.3,
+   "SLICK": 0.8,
+   "CALM": 0.05,
+   "source": "code/followup/tama.py CFG; results/followup/tama_sweeps1000/seed*.json cfg (commit e316a569)"
+  }
+ },
+ "data": {
+  "n_rooms": 4,
+  "steps_per_room": 20000,
+  "L1c_single_map_variant": {
+   "n_data": 20000,
+   "source": "code/big_run.py CFG n_data"
+  },
+  "source": "code/fair_run.py, anydir.py, tama.py CFG"
+ },
+ "ladder": {
+  "L0": {
+   "form": "chain of 4 conditional RBMs",
+   "H_each": 64,
+   "K": 0,
+   "order_select_readout": "predict(60,10)",
+   "source": "code/fair_run.py CFG; code/chain.py"
+  },
+  "L1": {
+   "form": "single conditional RBM, 4 outputs jointly",
+   "H": [
+    128,
+    256
+   ],
+   "K": 0,
+   "outcomes": 81,
+   "source": "new; 256 matches L0 total 64x4"
+  },
+  "L1c": {
+   "form": "as L1",
+   "H": 128,
+   "learning": "CD time-average tavg=20, negative phase from data, Adam",
+   "source": "code/big_run.py CFG (tavg=20, H=128, epochs=20, lr=0.003)"
+  },
+  "L2": {
+   "form": "single BM over 7 groups (vx3,vy3,act5,dx3,dy3,nvx3,nvy3), lateral=1, 3x3 always clamped",
+   "H": 128,
+   "learning": "exact over free groups",
+   "max_configs": 3645,
+   "mean_configs_approx": 192,
+   "p_clamp": 0.5,
+   "source": "new; groups from code/followup/anydir.py"
+  },
+  "L3": {
+   "form": "as L2",
+   "H": 128,
+   "K": 20,
+   "init": "data",
+   "lateral": 1,
+   "start": "mf",
+   "source": "results/followup/step1/seed1.json cfg; plans/PLAN_S4.md"
+  },
+  "capacity_check": {
+   "H": 512,
+   "rungs": [
+    "L1",
+    "L2"
+   ],
+   "source": "new"
+  },
+  "factored_3way": {
+   "F": "equal to H",
+   "rungs": [
+    "L1",
+    "L2"
+   ],
+   "matched_param_control": "increase H only",
+   "status": "exploratory",
+   "source": "Taylor & Hinton 2009; new"
+  }
+ },
+ "training_common": {
+  "epochs": 20,
+  "lr": 0.003,
+  "optimizer": "Adam",
+  "batch": 100,
+  "source": "code/followup/anydir.py CFG"
+ },
+ "readout_s4": {
+  "mf_iters": 100,
+  "sweeps": 200,
+  "burn": 20,
+  "betas": "1,.8,.65,.5,.4,.3,.2",
+  "truth_rooms": 200,
+  "truth_steps": 20000,
+  "test_rooms": 4,
+  "test_steps": 2500,
+  "min_count": 20,
+  "source": "code/followup/anydir.py CFG; results/followup/step1, step2"
+ },
+ "stage0_2": {
+  "forms": [
+   "A",
+   "A_prime",
+   "B",
+   "C",
+   "D1",
+   "D2",
+   "D4"
+  ],
+  "H_dense": 256,
+  "H_b": {
+   "main": 128,
+   "alt": 512,
+   "rule": "512 only if clearly better in stage 0-1 capacity check"
+  },
+  "main_learning": {
+   "rule": "CD",
+   "K": 60,
+   "neg": "data",
+   "source": "results/followup/tama_sweeps1000 cfg"
+  },
+  "secondary_learning": "exact for B/C/D; PCD for A/A_prime if mains are swapped",
+  "readout": {
+   "B_C_D": "exact",
+   "A_Aprime": "PT, betas 1,.8,.65,.5,.4,.3,.2, fixed-width stopping half-width 0.005 (Flegal et al. 2008)"
+  },
+  "eval": {
+   "test_rooms": 4,
+   "test_steps": 1000,
+   "n_eval": 3000,
+   "action_nonzero_only": true,
+   "mf_iters": 100,
+   "sweeps_reference": 1000,
+   "source": "code/followup/tama.py CFG; tama_sweeps1000"
+  },
+  "comparators": {
+   "mlp_hidden": 256,
+   "mlp_lr": 0.001,
+   "mlp_epochs": 30,
+   "source": "code/followup/tama.py"
+  }
+ },
+ "maps": {
+  "dev": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "confirm": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "seeds_per_map": 1
+ },
+ "reproduction_check": {
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "tolerance_accuracy_points": 0.5,
+  "tolerance_tv": 0.005,
+  "targets": {
+   "first_maze": "code/fair_run.py saved results",
+   "s4": "results/followup/step1, step2",
+   "s5": "results/followup/tama_sweeps1000 (TV 0.33-0.37 / 0.25 / 0.13-0.14)"
+  }
+ },
+ "broken_rule": {
+  "drop_points_min": 2,
+  "sd_multiple": 2,
+  "tv_drop_min": 0.02,
+  "pairs": [
+   "L1-L0",
+   "L1c-L1",
+   "L2-L1",
+   "L3-L2"
+  ],
+  "frozen_after": "dev maps"
+ },
+ "pass_rule_stage0_2": {
+  "gap_fraction": 0.5,
+  "clamps_gap": [
+   0,
+   1
+  ],
+  "noninferiority_clamp2_m": 0.02,
+  "ci": "room-level"
+ }
+}
