@@ -14,3 +14,8 @@ cd code/star && python3 ladder.py 3 1 det L2_128 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 3 1 det L1_512 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 2 1 det L2_512 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 3 1 det L2_512 ../../results/star/dev1/ladder
+cd code/star && python3 tama_forms.py 0 1 Bp ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 0 1 B ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 0 1 Ap ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 0 1 C ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 0 1 C1 ../../results/star/dev2/tama hb=128
