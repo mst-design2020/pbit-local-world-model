@@ -1,4 +1,4 @@
-# ★段0-1：梯子（物1個の迷路）。計画 plans/star/PLAN_star_s0_detail_v0_3_ja.md §2。
+# ★段0-1：梯子（物1個の迷路）。計画 plans/star/PLAN_star_s0_detail_v0_4_ja.md §2。
 # 使い方：python3 ladder.py <マップの種> <学習のシード> <世界 det|slip> <段> <出力フォルダ> [repro=1]
 # 段：L0 L0s L1 L1_128 L1_512 L1c L1c1 L1a L2 L2_128 L2_512 L3 L1f L1fc L2f L2fc
 # データは anydir.py と同じ乱数の並びで作る（同じ種なら s4 と同じデータ・同じ正解・同じ試験用の部屋）。
@@ -59,13 +59,16 @@ def build_data(seed, cfg, cache_dir):
     for _ in range(cfg['n_rooms']):
         r = make_room(cfg, rng); w, v = make_xy(r, rng, cfg['steps_per_room']); W.append(w); V.append(v)
     W = np.concatenate(W); V = np.concatenate(V)
-    os.makedirs(cache_dir, exist_ok=True); cp = f"{cache_dir}/truth_seed{seed}_slip{cfg['slip']}.pkl"
+    os.makedirs(cache_dir, exist_ok=True)
+    cp = f"{cache_dir}/truth_seed{seed}_slip{cfg['slip']}_r{cfg['truth_rooms']}x{cfg['truth_steps']}.pkl"
     tr = np.random.default_rng(seed + 10 ** 6)
     if os.path.exists(cp):
         truth, st = pickle.load(open(cp, 'rb')); tr.bit_generator.state = st
     else:
-        truth = truth_counts(cfg, tr); pickle.dump((truth, tr.bit_generator.state), open(cp, 'wb'))
-    test = [make_xy(make_room(cfg, tr), tr, cfg['test_steps']) for _ in range(cfg['test_rooms'])]
+        truth = truth_counts(cfg, tr); tmp = f'{cp}.{os.getpid()}.tmp'
+        pickle.dump((truth, tr.bit_generator.state), open(tmp, 'wb')); os.replace(tmp, cp)
+    rooms = [make_room(cfg, tr) for _ in range(cfg['test_rooms'])]          # anydir.main と同じ順（部屋を全部作ってから）
+    test = [make_xy(r, tr, cfg['test_steps']) for r in rooms]
     return rng, W, V, truth, test
 
 

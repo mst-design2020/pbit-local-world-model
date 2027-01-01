@@ -48,3 +48,15 @@ for f in ['Ap', 'Bp', 'C1', 'C2', 'C4', 'D1', 'D2', 'D4']:
     n = make_net(f, rng); print(f, 'H', n.H, 'params', n.nparams() if hasattr(n, 'Mk') else dense_params(n.H))
 print('A params', dense_params(256))
 print('ALL OK' if ok else 'FAIL')
+# 追加：物3個を全部聞く問い（クランプ0個）と D4 で、exact_struct と exact_dense（上で全部数え上げと一致を確かめた）を比べる
+ok2 = True
+for form in ['C', 'D4']:
+    net = make_net(form, rng, Hb=4)
+    for k in net.P: net.P[k] = net.P[k] + rng.normal(0, .4, net.P[k].shape) * net.Mk[k]
+    net.P['L'] = (net.P['L'] + net.P['L'].T) / 2
+    for k, tgt, src in net.ties: net.P[k][tgt] = net.P[k][src]
+    w, v, _ = rand_q(rng, 3); tgt = [0, 1, 2]; targets = [g for b in tgt for g in TGT[b]]
+    cands = [tuple(rng.integers(3, size=12)) for _ in range(40)]
+    ps = exact_struct(net, w, v, tgt, cands); pd = exact_dense(net, w, v, targets, cands)
+    e = max(abs(ps[c] - pd[c]) for c in cands) / max(pd[c] for c in cands); print(f'{form} 3物 相対誤差 {e:.1e}'); ok2 &= e < 1e-8
+print('EXTRA OK' if ok2 else 'EXTRA FAIL')

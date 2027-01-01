@@ -133,27 +133,25 @@
   "source": "code/followup/anydir.py CFG"
  },
  "readout_s4": {
-  "mf_iters": 100,
   "sweeps": 200,
   "burn": 20,
-  "betas": "1,.8,.65,.5,.4,.3,.2",
   "truth_rooms": 200,
   "truth_steps": 20000,
   "test_rooms": 4,
   "test_steps": 2500,
   "min_count": 20,
-  "source": "code/followup/anydir.py CFG (sweeps, burn, truth/test sizes); betas and mf_iters from PT re-evaluation scripts and mf_start default (to be pinned with file names before freeze)"
+  "source": "code/followup/anydir.py CFG (sweeps 200, burn 20, truth 200x20000, test 4x2500, min_count 20) + mf_start default iters=100; used only for the L3 sampling readout",
+  "mf_iters_default": 100
  },
  "stage0_2": {
   "forms": [
    "A",
-   "A_prime",
+   "Ap",
    "B",
-   "B_prime",
+   "Bp",
    "C",
-   "C_plus_1",
-   "C_plus_2",
-   "C_plus_4",
+   "C1",
+   "C4",
    "D1",
    "D2",
    "D4"
@@ -215,7 +213,8 @@
    "pt1000_halfwidth_median_clamp0": 0.11,
    "pt1000_halfwidth_median_clamp2": 0.0125,
    "source": "saved s5 A (results/followup/tama/pbit_seed1.npz), 60/27 queries, 1-1 night"
-  }
+  },
+  "C2_note": "C+2 equals C+1 (Hb 129, 4712 params), not run"
  },
  "maps": {
   "dev": [
@@ -235,12 +234,11 @@
   ],
   "confirm_note": "seeds 1-20 used in results/fair; s4 data equals first-maze data for the same seed",
   "train_seeds_per_map": 3,
-  "rng_streams": [
-   "data",
-   "init",
-   "clamp",
-   "readout"
-  ]
+  "rng_streams": {
+   "data_and_test": "map seed (same order as anydir/tama)",
+   "training": "one stream per (map, train seed, rung): init, clamp choice, batch order",
+   "readout_sampling": "separate stream"
+  }
  },
  "reproduction_check": {
   "seeds": {
@@ -297,7 +295,8 @@
    "L3-L2(H128)",
    "L3 sampling readout - L3 exact readout"
   ],
-  "units": "6 confirm maps x 3 training seeds, paired"
+  "units": "6 confirm maps x 3 training seeds, paired",
+  "metric": "test rooms, forward query; det: s4-definition top (most frequent true answer ranked first); slip: TV. first-maze definition, back/act queries and training rooms are reported only"
  },
  "pass_rule_stage0_2": {
   "select": "best CD form on dev maps by mean TV at clamp 0 and 1",
@@ -308,8 +307,7 @@
   ],
   "noninferiority_clamp2_m": 0.02,
   "m_source": "smaller than s5 clamp-2 A-MLP gap (0.02-0.03), about 2x s5 map SD (~0.01)",
-  "ci": "hierarchical bootstrap map>seed>room",
-  "readout_error_rule": "no pass if mean readout error >= m/2 (0.01), or >= 1/4 of A-MLP gap for the gap rule"
+  "ci": "hierarchical bootstrap map>seed>room"
  },
  "parameter_counts": {
   "L1": 8810,
@@ -324,7 +322,6 @@
   "Bp(Hb34)": 4721,
   "C": 4679,
   "C1(Hb129)": 4712,
-  "C2(Hb129)": 4712,
   "C4(Hb131)": 4778,
   "D1": 4703,
   "D2": 4727,

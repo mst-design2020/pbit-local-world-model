@@ -143,6 +143,7 @@ def main(stage, outp):
         res['tama_means'] = {f: {str(k): float(np.mean([kmean(t, k) for t in tabs.values()])) for k in range(3)} for f, tabs in T2.items()}
         if stage == 'dev2':
             sel, score = select_form(T2); res['selected_form'] = sel; res['select_score'] = score
+            json.dump(dict(selected_form=sel, score=score), open(os.path.join(ROOT, 'results', 'star', 'dev_selection.json'), 'w'), ensure_ascii=False, indent=1)
         if stage == 'confirm':
             dev = json.load(open(os.path.join(ROOT, 'results', 'star', 'dev_selection.json')))
             res['selected_form'] = dev['selected_form']; res['stage0_2'] = pass02(T2, dev['selected_form'])
