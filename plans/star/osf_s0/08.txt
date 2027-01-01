@@ -1,0 +1,1 @@
+No stopping rule on data. Interrupted jobs are rerun with identical seeds. The pipeline stops before confirmation runs unless reproduction checks pass and this registration exists. If stage 0-2 fails, stage 1 is not started.

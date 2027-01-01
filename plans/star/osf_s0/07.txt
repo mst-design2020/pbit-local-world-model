@@ -1,0 +1,1 @@
+6 maps x 3 seeds follows the earlier s4/s5 studies' scale within the available compute (about 3 days on 4 CPU cores). No power analysis; decisions use the prespecified effect-size thresholds with bootstrap bounds.

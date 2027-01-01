@@ -1,0 +1,1 @@
+Confirmation: 6 maps (seeds 101-106) x 3 training seeds (1-3) for every rung and form. Development: maps 0-3 (stage 0-1 rule (i): training seed 1, deterministic maze; stage 0-2 rule (ii): all forms).

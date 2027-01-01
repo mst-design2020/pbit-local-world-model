@@ -1,0 +1,1 @@
+No randomization of units. Map seeds, training seeds and the bootstrap seed (20270101) are fixed in advance; data, training and readout use separate random streams (plan v0.4).

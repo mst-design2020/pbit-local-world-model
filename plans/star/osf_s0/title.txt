@@ -1,0 +1,1 @@
+Why a single Boltzmann machine with arbitrary clamping underperformed neural-network baselines in small grid worlds: a staged comparison of model structure and training method, with exact readout

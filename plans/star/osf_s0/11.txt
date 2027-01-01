@@ -1,0 +1,1 @@
+Stage 0-1: paired drop per pair, averaged over training seeds within map. Stage 0-2: closed fraction (TV_A - TV_S) / (TV_A - TV_MLPchain) at k = 0 and 1; TV difference S - MLPchain at k = 2.

@@ -1,0 +1,1 @@
+Stage 0-1: the rung (L0, L1, L1c, L1a, L2, L3) and readout (exact vs sampling for L3); maze type (deterministic, 25% slip). Stage 0-2: model form (A, A', B, B', C, C+1, C+4, D1, D2, D4, MaskMLP product, MaskMLP chain) and number of clamped objects k = 0, 1, 2.

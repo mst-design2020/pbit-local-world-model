@@ -1,0 +1,1 @@
+No statistical model. Map-level bootstrap (stage 0-1, 2,000 map resamples) and hierarchical bootstrap over map, training seed and test room (stage 0-2, 2,000 resamples, seed 20270101). All decisions follow the frozen code/star/analyze.py.

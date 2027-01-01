@@ -1,0 +1,1 @@
+Computer simulation on a CPU; no human or animal subjects. Plan, number table and all analysis code are frozen before any confirmation-map result; the analysis is run once.
