@@ -26,3 +26,7 @@ cd code/star && python3 tama_forms.py 0 1 D2 ../../results/star/dev2/tama hb=128
 cd code/star && python3 tama_forms.py 0 1 D4 ../../results/star/dev2/tama hb=128
 cd code/star && python3 tama_forms.py 1 1 Ap ../../results/star/dev2/tama hb=128
 cd code/star && python3 tama_forms.py 1 1 B ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 1 1 Bp ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 0 1 A ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 1 1 C ../../results/star/dev2/tama hb=128
+cd code/star && python3 tama_forms.py 1 1 C1 ../../results/star/dev2/tama hb=128
