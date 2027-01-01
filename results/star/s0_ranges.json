@@ -1,7 +1,7 @@
 {
  "version": "0.1-draft",
  "status": "draft, not frozen; frozen by git commit after review",
- "plan": "plans/star/PLAN_star_s0_detail_v0_1_ja.md",
+ "plan": "plans/star/PLAN_star_s0_detail_v0_2_ja.md",
  "worlds": {
   "maze_s4": {
    "room": 8,
@@ -39,23 +39,26 @@
   },
   "L1": {
    "form": "single conditional RBM, 4 outputs jointly",
-   "H": [
-    128,
-    256
-   ],
+   "H": {
+    "main": 256,
+    "sensitivity": 128
+   },
    "K": 0,
    "outcomes": 81,
    "source": "new; 256 matches L0 total 64x4"
   },
   "L1c": {
    "form": "as L1",
-   "H": 128,
+   "H": 256,
    "learning": "CD time-average tavg=20, negative phase from data, Adam",
    "source": "code/big_run.py CFG (tavg=20, H=128, epochs=20, lr=0.003)"
   },
   "L2": {
    "form": "single BM over 7 groups (vx3,vy3,act5,dx3,dy3,nvx3,nvy3), lateral=1, 3x3 always clamped",
-   "H": 128,
+   "H": {
+    "main": 128,
+    "sensitivity": 256
+   },
    "learning": "exact over free groups",
    "max_configs": 3645,
    "mean_configs_approx": 192,
@@ -85,9 +88,21 @@
     "L1",
     "L2"
    ],
-   "matched_param_control": "increase H only",
+   "matched_param_control": "plain RBM with H chosen to match parameter count (computed)",
    "status": "exploratory",
    "source": "Taylor & Hinton 2009; new"
+  },
+  "L1a": {
+   "form": "L1 + lateral couplings among output groups",
+   "H": 256,
+   "K": 0,
+   "source": "new (review: ChatGPT)"
+  },
+  "L1b": {
+   "form": "L1a without direct bias from speed/action to outputs",
+   "H": 256,
+   "K": 0,
+   "source": "new (review: Gemini)"
   }
  },
  "training_common": {
@@ -114,7 +129,11 @@
    "A",
    "A_prime",
    "B",
+   "B_prime",
    "C",
+   "C_plus_1",
+   "C_plus_2",
+   "C_plus_4",
    "D1",
    "D2",
    "D4"
@@ -123,18 +142,25 @@
   "H_b": {
    "main": 128,
    "alt": 512,
-   "rule": "512 only if clearly better in stage 0-1 capacity check"
+   "rule": "512 only if >=2 points better forward accuracy on dev maps in stage 0-1 capacity check"
   },
   "main_learning": {
    "rule": "CD",
    "K": 60,
    "neg": "data",
-   "source": "results/followup/tama_sweeps1000 cfg"
+   "source": "results/followup/tama_sweeps1000 cfg",
+   "fixed": "CD for all forms; not swapped after stage 0-1"
   },
   "secondary_learning": "exact for B/C/D; PCD for A/A_prime if mains are swapped",
   "readout": {
    "B_C_D": "exact",
-   "A_Aprime": "PT, betas 1,.8,.65,.5,.4,.3,.2, fixed-width stopping half-width 0.005 (Flegal et al. 2008)"
+   "A_Aprime_reproduction": "sweeps 1000, burn 20",
+   "A_Aprime_main": {
+    "method": "fixed-width stopping (Flegal et al. 2008), batch means",
+    "batches": 30,
+    "halfwidth_sum_over_2": 0.005,
+    "max_sweeps_per_query": 20000
+   }
   },
   "eval": {
    "test_rooms": 4,
@@ -149,7 +175,13 @@
    "mlp_hidden": 256,
    "mlp_lr": 0.001,
    "mlp_epochs": 30,
-   "source": "code/followup/tama.py"
+   "source": "code/followup/tama.py",
+   "models": [
+    "MaskMLP",
+    "mlp_product",
+    "mlp_chain"
+   ],
+   "per_query_mlp": "not included (absent in tama.py); s4 reference only"
   }
  },
  "maps": {
@@ -159,6 +191,7 @@
    2,
    3
   ],
+  "dev_note": "seen in s4/s5",
   "confirm": [
    4,
    5,
@@ -167,14 +200,34 @@
    8,
    9
   ],
-  "seeds_per_map": 1
+  "train_seeds_per_map": 3,
+  "rng_streams": [
+   "data",
+   "init",
+   "clamp",
+   "readout"
+  ]
  },
  "reproduction_check": {
-  "seeds": [
-   1,
-   2,
-   3
-  ],
+  "seeds": {
+   "first_maze": "as saved",
+   "s4_step1": [
+    1,
+    2,
+    3
+   ],
+   "s4_step2": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "s5": [
+    1,
+    2,
+    3
+   ]
+  },
   "tolerance_accuracy_points": 0.5,
   "tolerance_tv": 0.005,
   "targets": {
@@ -184,24 +237,28 @@
   }
  },
  "broken_rule": {
-  "drop_points_min": 2,
-  "sd_multiple": 2,
-  "tv_drop_min": 0.02,
+  "mean_paired_drop_points": 2,
+  "tv_increase": 0.02,
+  "ci": "map-level bootstrap 95% lower bound > 0",
   "pairs": [
    "L1-L0",
    "L1c-L1",
-   "L2-L1",
+   "L1a-L1",
+   "L1b-L1a",
+   "L2-L1b",
    "L3-L2"
-  ],
-  "frozen_after": "dev maps"
+  ]
  },
  "pass_rule_stage0_2": {
-  "gap_fraction": 0.5,
+  "select": "best CD form on dev maps by mean TV at clamp 0 and 1",
+  "gap_fraction_ci_lower": 0.5,
   "clamps_gap": [
    0,
    1
   ],
   "noninferiority_clamp2_m": 0.02,
-  "ci": "room-level"
+  "m_source": "s5 map SD ~0.01 + readout error 0.005",
+  "ci": "hierarchical bootstrap map>seed>room",
+  "readout_error_rule": "no pass if readout error >= half the margin"
  }
 }
