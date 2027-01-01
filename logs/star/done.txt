@@ -2,3 +2,5 @@ cd code/star && python3 ladder.py 0 1 det L1_128 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 1 1 det L1_128 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 0 1 det L2_128 ../../results/star/dev1/ladder
 cd code/star && python3 ladder.py 1 1 det L2_128 ../../results/star/dev1/ladder
+cd code/star && python3 ladder.py 0 1 det L1_512 ../../results/star/dev1/ladder
+cd code/star && python3 ladder.py 1 1 det L1_512 ../../results/star/dev1/ladder
