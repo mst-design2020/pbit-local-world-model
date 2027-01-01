@@ -1,0 +1,16 @@
+cd code && python3 fair_run.py 1 8 ../results/star/repro/fair
+cd code && python3 fair_run.py 2 8 ../results/star/repro/fair
+cd code && python3 fair_run.py 3 8 ../results/star/repro/fair
+cd code/followup && python3 tama.py 1 ../../results/star/repro/tama K=60
+cd code/followup && python3 tama.py 2 ../../results/star/repro/tama K=60
+cd code/followup && python3 tama.py 3 ../../results/star/repro/tama K=60
+cd code/followup && python3 anydir.py 1 ../../results/star/repro/step1 lateral=1 start=mf
+cd code/followup && python3 anydir.py 2 ../../results/star/repro/step1 lateral=1 start=mf
+cd code/followup && python3 anydir.py 3 ../../results/star/repro/step1 lateral=1 start=mf
+cd code/followup && python3 anydir.py 0 ../../results/star/repro/step2 lateral=1 start=mf slip=0.25
+cd code/followup && python3 anydir.py 1 ../../results/star/repro/step2 lateral=1 start=mf slip=0.25
+cd code/followup && python3 anydir.py 2 ../../results/star/repro/step2 lateral=1 start=mf slip=0.25
+cd code/followup && python3 anydir.py 3 ../../results/star/repro/step2 lateral=1 start=mf slip=0.25
+cd code/star && python3 tama_forms.py 1 0 A ../../results/star/repro/tama_forms repro=1
+cd code/star && python3 ladder.py 2 0 det L3 ../../results/star/repro/ladder repro=1
+cd code/followup && python3 tama.py 1 ../../results/star/repro/tama_sweeps1000 K=60 sweeps=1000 load=../../results/followup/tama

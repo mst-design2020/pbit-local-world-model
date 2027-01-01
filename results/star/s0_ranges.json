@@ -1,7 +1,7 @@
 {
- "version": "0.3-draft",
+ "version": "0.4-draft",
  "status": "draft, not frozen; frozen by git commit after review",
- "plan": "plans/star/PLAN_star_s0_detail_v0_3_ja.md",
+ "plan": "plans/star/PLAN_star_s0_detail_v0_4_ja.md",
  "worlds": {
   "maze_s4": {
    "room": 8,
@@ -88,17 +88,34 @@
     "L1",
     "L2"
    ],
-   "source": "new"
+   "source": "new",
+   "train_seeds": [
+    1
+   ]
   },
   "factored_3way": {
-   "F": "equal to H",
+   "F": 256,
    "rungs": [
     "L1",
     "L2"
    ],
    "matched_param_control": "plain RBM with H chosen to match parameter count (computed)",
    "status": "exploratory",
-   "source": "Taylor & Hinton 2009; new"
+   "source": "Taylor & Hinton 2009; new",
+   "worlds": [
+    "det"
+   ],
+   "train_seeds": [
+    1
+   ],
+   "H": 256,
+   "control_H": 2490,
+   "params": {
+    "L1f": 82538,
+    "L1fc": 82532,
+    "L2f": 82631,
+    "L2fc": 82625
+   }
   },
   "L1a": {
    "form": "L1 + lateral couplings among output groups",
@@ -145,7 +162,8 @@
   "H_b": {
    "main": 128,
    "alt": 512,
-   "rule": "512 only if >=2 points better forward accuracy on dev maps in stage 0-1 capacity check"
+   "rule_points": 2,
+   "rule": "512 only if both L1_512-L1_128 and L2_512-L2_128 forward accuracy (s4 def, det) >= 2 points on dev maps 0-3, train seed 1"
   },
   "main_learning": {
    "rule": "CD",
@@ -154,19 +172,19 @@
    "source": "results/followup/tama_sweeps1000 cfg",
    "fixed": "CD for all forms; not swapped after stage 0-1"
   },
-  "secondary_learning": "exact for B/B_prime/C/C_plus_k/D; not mixed in ranking; mains never swapped",
+  "secondary_learning": "none in stage 0 (v0.4 (2))",
   "readout": {
-   "B_C_D": "exact",
-   "A_Aprime_reproduction": "sweeps 1000, burn 20",
-   "A_Aprime_main": {
-    "method": "fixed-width stopping (Flegal et al. 2008), batch means",
-    "batches": 30,
-    "halfwidth_sum_over_2": 0.005,
-    "max_sweeps_per_query": 20000,
-    "values": "support of true distribution + one other bin",
-    "min_sweeps": 1000,
-    "check_every": 500,
-    "note": "sum of per-value half-widths, not a simultaneous interval"
+   "all_forms": "exact (dense enumeration up to 3^12 for A/Ap; factorized for B/C/D)",
+   "side_record_A_seed1": {
+    "pt_sweeps": 1000,
+    "fixed_width": {
+     "method": "batch means, 30 batches, t(29)",
+     "target_halfsum": 0.005,
+     "min_sweeps": 1000,
+     "check_every": 500,
+     "max_sweeps": 20000,
+     "beta1_chain_only": true
+    }
    }
   },
   "eval": {
@@ -192,7 +210,12 @@
   },
   "B_prime_H": "computed from parameter count (approx 33)",
   "A_prime_H": "approx 16, computed",
-  "D_global_weights": "shared across objects"
+  "D_global_weights": "shared across objects",
+  "measured": {
+   "pt1000_halfwidth_median_clamp0": 0.11,
+   "pt1000_halfwidth_median_clamp2": 0.0125,
+   "source": "saved s5 A (results/followup/tama/pbit_seed1.npz), 60/27 queries, 1-1 night"
+  }
  },
  "maps": {
   "dev": [
@@ -259,7 +282,8 @@
    ],
    "new_room": "BigRoom(8), seed*7919+8",
    "saved": "results/fair"
-  }
+  },
+  "new_code": "repro=1 mode: learned weights must equal saved weights exactly (L3 vs results/followup/step1/rbm_seed*.npz, A vs results/followup/tama/pbit_seed*.npz); L0s order must equal results/fair order"
  },
  "broken_rule": {
   "mean_paired_drop_points": 2,
@@ -287,5 +311,30 @@
   "ci": "hierarchical bootstrap map>seed>room",
   "readout_error_rule": "no pass if mean readout error >= m/2 (0.01), or >= 1/4 of A-MLP gap for the gap rule"
  },
- "parameter_counts": "to be computed by code for every rung and form before freeze"
+ "parameter_counts": {
+  "L1": 8810,
+  "L1_128": 4586,
+  "L1a": 8864,
+  "L2": 8903,
+  "L2_128": 4679,
+  "L3": 4679,
+  "A": 25571,
+  "Ap(H16)": 4691,
+  "B": 14027,
+  "Bp(Hb34)": 4721,
+  "C": 4679,
+  "C1(Hb129)": 4712,
+  "C2(Hb129)": 4712,
+  "C4(Hb131)": 4778,
+  "D1": 4703,
+  "D2": 4727,
+  "D4": 4775,
+  "source": "code/star (ExactBM.nparams, StructNet.nparams, dense_params)"
+ },
+ "commands": {
+  "list": "python3 code/star/run_plan.py dev1 | dev2 hb=<H_b> | confirm hb=<H_b>",
+  "analysis": "python3 code/star/analyze.py dev1|dev2|confirm",
+  "repro_compare": "python3 code/star/compare_repro.py",
+  "env": "OMP_NUM_THREADS=1, 4 jobs in parallel"
+ }
 }
