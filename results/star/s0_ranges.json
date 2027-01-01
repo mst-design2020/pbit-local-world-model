@@ -1,7 +1,7 @@
 {
- "version": "0.1-draft",
+ "version": "0.3-draft",
  "status": "draft, not frozen; frozen by git commit after review",
- "plan": "plans/star/PLAN_star_s0_detail_v0_2_ja.md",
+ "plan": "plans/star/PLAN_star_s0_detail_v0_3_ja.md",
  "worlds": {
   "maze_s4": {
    "room": 8,
@@ -34,7 +34,10 @@
    "form": "chain of 4 conditional RBMs",
    "H_each": 64,
    "K": 0,
-   "order_select_readout": "predict(60,10)",
+   "order_select_readout": {
+    "main": "exact",
+    "also": "predict(60,10) as original"
+   },
    "source": "code/fair_run.py CFG; code/chain.py"
   },
   "L1": {
@@ -51,13 +54,18 @@
    "form": "as L1",
    "H": 256,
    "learning": "CD time-average tavg=20, negative phase from data, Adam",
-   "source": "code/big_run.py CFG (tavg=20, H=128, epochs=20, lr=0.003)"
+   "source": "code/big_run.py CFG (tavg=20, epochs=20, lr=0.003); H=256 main here, original used H=128",
+   "single_map_variant": {
+    "n_data": 20000,
+    "H": 128,
+    "source": "code/big_run.py"
+   }
   },
   "L2": {
    "form": "single BM over 7 groups (vx3,vy3,act5,dx3,dy3,nvx3,nvy3), lateral=1, 3x3 always clamped",
    "H": {
-    "main": 128,
-    "sensitivity": 256
+    "vs_L1a": 256,
+    "vs_L3": 128
    },
    "learning": "exact over free groups",
    "max_configs": 3645,
@@ -96,13 +104,8 @@
    "form": "L1 + lateral couplings among output groups",
    "H": 256,
    "K": 0,
-   "source": "new (review: ChatGPT)"
-  },
-  "L1b": {
-   "form": "L1a without direct bias from speed/action to outputs",
-   "H": 256,
-   "K": 0,
-   "source": "new (review: Gemini)"
+   "source": "new (review: ChatGPT)",
+   "note": "forward connectivity identical to L2 (lateral speed/action-output couplings act as direct bias when clamped)"
   }
  },
  "training_common": {
@@ -122,7 +125,7 @@
   "test_rooms": 4,
   "test_steps": 2500,
   "min_count": 20,
-  "source": "code/followup/anydir.py CFG; results/followup/step1, step2"
+  "source": "code/followup/anydir.py CFG (sweeps, burn, truth/test sizes); betas and mf_iters from PT re-evaluation scripts and mf_start default (to be pinned with file names before freeze)"
  },
  "stage0_2": {
   "forms": [
@@ -151,7 +154,7 @@
    "source": "results/followup/tama_sweeps1000 cfg",
    "fixed": "CD for all forms; not swapped after stage 0-1"
   },
-  "secondary_learning": "exact for B/C/D; PCD for A/A_prime if mains are swapped",
+  "secondary_learning": "exact for B/B_prime/C/C_plus_k/D; not mixed in ranking; mains never swapped",
   "readout": {
    "B_C_D": "exact",
    "A_Aprime_reproduction": "sweeps 1000, burn 20",
@@ -159,7 +162,11 @@
     "method": "fixed-width stopping (Flegal et al. 2008), batch means",
     "batches": 30,
     "halfwidth_sum_over_2": 0.005,
-    "max_sweeps_per_query": 20000
+    "max_sweeps_per_query": 20000,
+    "values": "support of true distribution + one other bin",
+    "min_sweeps": 1000,
+    "check_every": 500,
+    "note": "sum of per-value half-widths, not a simultaneous interval"
    }
   },
   "eval": {
@@ -182,7 +189,10 @@
     "mlp_chain"
    ],
    "per_query_mlp": "not included (absent in tama.py); s4 reference only"
-  }
+  },
+  "B_prime_H": "computed from parameter count (approx 33)",
+  "A_prime_H": "approx 16, computed",
+  "D_global_weights": "shared across objects"
  },
  "maps": {
   "dev": [
@@ -191,15 +201,16 @@
    2,
    3
   ],
-  "dev_note": "seen in s4/s5",
+  "dev_note": "seen in s4/s5/first maze",
   "confirm": [
-   4,
-   5,
-   6,
-   7,
-   8,
-   9
+   101,
+   102,
+   103,
+   104,
+   105,
+   106
   ],
+  "confirm_note": "seeds 1-20 used in results/fair; s4 data equals first-maze data for the same seed",
   "train_seeds_per_map": 3,
   "rng_streams": [
    "data",
@@ -234,6 +245,20 @@
    "first_maze": "code/fair_run.py saved results",
    "s4": "results/followup/step1, step2",
    "s5": "results/followup/tama_sweeps1000 (TV 0.33-0.37 / 0.25 / 0.13-0.14)"
+  },
+  "s5": {
+   "step1": "retrain K=60 sweeps=200 vs results/followup/tama",
+   "step2": "load saved weights, sweeps=1000 vs results/followup/tama_sweeps1000"
+  },
+  "first_maze": {
+   "code": "code/fair_run.py",
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "new_room": "BigRoom(8), seed*7919+8",
+   "saved": "results/fair"
   }
  },
  "broken_rule": {
@@ -244,10 +269,11 @@
    "L1-L0",
    "L1c-L1",
    "L1a-L1",
-   "L1b-L1a",
-   "L2-L1b",
-   "L3-L2"
-  ]
+   "L2(H256)-L1a",
+   "L3-L2(H128)",
+   "L3 sampling readout - L3 exact readout"
+  ],
+  "units": "6 confirm maps x 3 training seeds, paired"
  },
  "pass_rule_stage0_2": {
   "select": "best CD form on dev maps by mean TV at clamp 0 and 1",
@@ -257,8 +283,9 @@
    1
   ],
   "noninferiority_clamp2_m": 0.02,
-  "m_source": "s5 map SD ~0.01 + readout error 0.005",
+  "m_source": "smaller than s5 clamp-2 A-MLP gap (0.02-0.03), about 2x s5 map SD (~0.01)",
   "ci": "hierarchical bootstrap map>seed>room",
-  "readout_error_rule": "no pass if readout error >= half the margin"
- }
+  "readout_error_rule": "no pass if mean readout error >= m/2 (0.01), or >= 1/4 of A-MLP gap for the gap rule"
+ },
+ "parameter_counts": "to be computed by code for every rung and form before freeze"
 }
