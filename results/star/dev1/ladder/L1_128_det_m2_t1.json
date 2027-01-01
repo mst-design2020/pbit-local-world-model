@@ -1,0 +1,71 @@
+{
+ "seed": 2,
+ "train_seed": 1,
+ "world": "det",
+ "rung": "L1_128",
+ "repro": false,
+ "cfg": {
+  "n_rooms": 4,
+  "steps_per_room": 20000,
+  "H": 128,
+  "K": 20,
+  "epochs": 20,
+  "lr": 0.003,
+  "sweeps": 200,
+  "burn": 20,
+  "mlp_hidden": 128,
+  "mlp_epochs": 30,
+  "truth_rooms": 200,
+  "truth_steps": 20000,
+  "test_rooms": 4,
+  "test_steps": 2500,
+  "min_count": 20,
+  "init": "data",
+  "lateral": 1,
+  "anneal": 0,
+  "b0": 1.0,
+  "start": "mf",
+  "slip": 0.0
+ },
+ "params": 4586,
+ "H": 128,
+ "F": 0,
+ "q": {
+  "fwd": {
+   "rooms": [
+    {
+     "tv": 4.310409466825918e-06,
+     "top": 1.0,
+     "n": 2500
+    },
+    {
+     "tv": 2.6480124821489487e-06,
+     "top": 1.0,
+     "n": 2500
+    },
+    {
+     "tv": 9.422610113578185e-06,
+     "top": 1.0,
+     "n": 2500
+    },
+    {
+     "tv": 1.8356502560206814e-05,
+     "top": 1.0,
+     "n": 2472
+    }
+   ],
+   "all": {
+    "tv": 8.657225680426582e-06,
+    "top": 1.0,
+    "n": 9972
+   },
+   "train": {
+    "tv": 2.43332981268084e-06,
+    "top": 1.0,
+    "n": 10000
+   }
+  }
+ },
+ "first_maze_acc": 1.0,
+ "sec": 447.83470916748047
+}
