@@ -56,5 +56,7 @@ if __name__ == '__main__':
     if 'ALL OK' not in r.stdout: sys.exit(2)
     run_all(plan('dev1')); hb = analyze('dev1')['hb_choice']; log('H_b', hb)
     run_all(plan('dev2', hb)); sel = analyze('dev2')['selected_form']; log('選んだ形', sel)
+    if not os.path.exists('logs/star/OSF_OK'):   # 確かめのマップは OSF の事前登録の後（本人が登録したら印を置く）
+        log('確かめのマップの前で止める：OSF 登録待ち（logs/star/OSF_OK）'); sys.exit(4)
     run_all(plan('confirm', hb)); res = analyze('confirm'); log('段0-2 通過', res.get('stage0_2', {}).get('pass'))
     open('logs/star/FINISHED', 'w').write(time.strftime('%Y-%m-%d %H:%M:%S'))
