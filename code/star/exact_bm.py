@@ -56,7 +56,7 @@ class ExactBM(AnyRBM):
     CD 型の学習（grad）とサンプリングの読み出し（run）は AnyRBM のまま使える。"""
     def __init__(s, H, rng, Lmask, F=0, init='data', start='mf', chunk=256):
         super().__init__(H, rng, init, True, start)
-        s.Lmask = Lmask.copy(); s.F = F; s.chunk = chunk
+        s.Lmask = Lmask.copy(); s.F = F; s.chunk = chunk; s.chunk0 = chunk
         if F:
             s.P['A'] = rng.normal(0, .01, (9, F)); s.P['Bv'] = rng.normal(0, .01, (NVIS, F)); s.P['C'] = rng.normal(0, .01, (s.H, F))
         s.M = {k: 0 * v for k, v in s.P.items()}; s.Vv = {k: 0 * v for k, v in s.P.items()}
@@ -84,6 +84,7 @@ class ExactBM(AnyRBM):
 
     def _scores(s, W, Vc, free, keep=False):
         P = s.P; Cf = configs(free); hc, vb, a = s._pre(W, Vc); L = P['L'] * s.Lmask
+        s.chunk = max(4, min(s.chunk0, int(2e6 // (len(W) * max(s.H, s.F or 1)))))   # メモリを抑える（結果は変わらない）
         base = vb @ Cf.T + Vc @ L @ Cf.T + 0.5 * np.einsum('ki,ij,kj->k', Cf, L, Cf)[None]
         out = np.empty((len(W), len(Cf))); s._kept = [] if (keep and len(W) * len(Cf) * s.H <= 2e7) else None
         for i in range(0, len(Cf), s.chunk):

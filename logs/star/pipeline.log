@@ -7,3 +7,10 @@
 01-01 13:19:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
 01-01 13:21:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
 01-01 13:23:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
+01-01 13:25:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
+01-01 13:27:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
+01-01 13:29:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
+01-01 13:31:08 再現の確かめがまだ終わっていない ['results/star/repro/tama_forms/A_params_seed1.npz']
+01-01 13:33:08 再現の確かめ ALL OK
+01-01 13:33:08 16 / 16 本を流す
+01-01 13:35:31 失敗 -9 cd code/star && python3 ladder.py 0 1 det L2_512 ../../results/star/dev1/ladder
