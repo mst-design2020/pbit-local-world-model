@@ -37,8 +37,9 @@ def beta_of(cfg):
     return h1.BETA_C if cfg['world']['beta'] == 'beta_c' else float(cfg['world']['beta'])
 
 
-def rates(c):
-    return 1.0 / np.sqrt(c), np.sqrt(c)                         # k_slow * k_fast = 1
+def rates(c, cfg=CFG):
+    pr = cfg['switching']['k_slow_times_k_fast']
+    return np.sqrt(pr / c), np.sqrt(pr * c)                     # k_slow * k_fast = pr, k_fast / k_slow = c
 
 
 # ---------------------------------------------------------------- world with a switching rate
@@ -155,16 +156,20 @@ def prior_losses(E, W):
 def rise_times(W, pfast):
     """For each switch: time from the switch to the first observation at which the bayes filter puts > 1/2 on the
     regime entered; censored if the next switch comes first."""
-    out, cens = [], 0
+    out, cens, pre = [], 0, 0
     for i, (ts, to) in enumerate(zip(W['sw_t'], W['sw_to'])):
         t_next = W['sw_t'][i + 1] if i + 1 < len(W['sw_t']) else np.inf
+        before = np.where(W['t'] < ts)[0]
+        if len(before) and (pfast[before[-1]] > 0.5) == (to == 1):
+            pre += 1                                            # already on the new side before the switch: not timed
+            continue
         idx = np.where((W['t'] > ts) & (W['t'] < t_next))[0]
         hit = [j for j in idx if (pfast[j] > 0.5) == (to == 1)]
         if hit:
             out.append(float(W['t'][hit[0]] - ts))
         else:
             cens += 1
-    return out, cens
+    return out, cens, pre
 
 
 # ---------------------------------------------------------------- PF at a fixed khat (bootstrap, as H1)
@@ -195,6 +200,12 @@ def khat_grid(c, cfg=CFG):
     return np.exp(np.linspace(np.log(klo), np.log(khi), cfg['stage0']['khat_grid_points']))
 
 
+def check_grid(c, cfg=CFG):
+    """Wider grid for the direction check, so that the true k is not at an end."""
+    klo, khi = rates(c); f = cfg['stage0']['check_grid_factor']
+    return np.exp(np.linspace(np.log(klo / f), np.log(khi * f), cfg['stage0']['check_grid_points']))
+
+
 def job_main(args):
     c, lam, seed = args
     T = CFG['world']['T_tau']; t0 = time.time()
@@ -205,7 +216,7 @@ def job_main(args):
     out['prior_s'], out['prior_h'] = [float(x.mean()) for x in prior_losses(E, W)]
     s, h = run_single_rate(E, W, W['keff']); out['knows_s'], out['knows_h'] = float(s.mean()), float(h.mean())
     s, h, pf = run_bayes(E, W, lam); out['bayes_s'], out['bayes_h'] = float(s.mean()), float(h.mean())
-    rt, cens = rise_times(W, pf); out['rise_times'] = rt; out['rise_censored'] = cens
+    rt, cens, pre = rise_times(W, pf); out['rise_times'] = rt; out['rise_censored'] = cens; out['rise_pre'] = pre
     out['fixed_s'], out['fixed_h'] = [], []
     for kh in khat_grid(c):
         s, h = run_single_rate(E, W, kh * gaps); out['fixed_s'].append(float(s.mean())); out['fixed_h'].append(float(h.mean()))
@@ -230,11 +241,11 @@ def job_fisher(args):
     for tag, kh in (('m', k * np.exp(-d)), ('0', k), ('p', k * np.exp(d))):
         s, _ = run_single_rate(E, W, kh * gaps); ll[tag] = -float(s.mean())
     grid = []
-    for kh in khat_grid(c):
+    for kh in check_grid(c):
         s, _ = run_single_rate(E, W, kh * gaps); grid.append(-float(s.mean()))
     I = -(ll['p'] + ll['m'] - 2 * ll['0']) / d ** 2
     return dict(c=c, regime=regime, seed=seed, n_obs=int(len(W['t'])), ll=ll, fisher=I, grid_ll=grid,
-                grid_argmax=int(np.argmax(grid)))
+                grid_argmax=int(np.argmax(grid)), k_true=float(k), k_argmax=float(check_grid(c)[int(np.argmax(grid))]))
 
 
 # ---------------------------------------------------------------- tests
@@ -290,7 +301,7 @@ def run_all():
     jobs_m.sort(key=lambda j: -j[0]); jobs_f.sort(key=lambda j: -j[0] * (j[1] + 0.01))
     def save():
         json.dump(res, open(RUNS + '.tmp', 'w')); os.replace(RUNS + '.tmp', RUNS)
-    with Pool(4) as pool:
+    with Pool(int(CFG['stage0']['workers'])) as pool:
         for r in pool.imap_unordered(job_main, jobs_m):
             res['main'].append(r); save(); print('main', r['c'], r['lam'], r['seed'], f"{r['sec']:.0f}s", flush=True)
         for r in pool.imap_unordered(job_fisher, jobs_f):
@@ -314,10 +325,12 @@ def summarize():
         for lam in CFG['switching']['lambda_sw']:
             rows = sorted([r for r in res['main'] if r['c'] == c and r['lam'] == lam], key=lambda r: r['seed'])
             j = int(np.argmin(np.mean([r['fixed_s'] for r in rows], axis=0))); kh = float(khat_grid(c)[j])
+            jh = int(np.argmin(np.mean([r['fixed_h'] for r in rows], axis=0)))   # hidden side: its own best fixed khat
+            jj = dict(s=j, h=jh)
             per = dict(s=[], h=[], s_nats=[], h_nats=[])
             for r in rows:
                 for o in ('s', 'h'):
-                    G = r[f'fixed_{o}'][j] - r[f'bayes_{o}']; D = r[f'prior_{o}'] - r[f'bayes_{o}']
+                    G = r[f'fixed_{o}'][jj[o]] - r[f'bayes_{o}']; D = r[f'prior_{o}'] - r[f'bayes_{o}']
                     per[o].append(G / D); per[f'{o}_nats'].append(G)
             pf = [r for r in res['pf'] if r['c'] == c and r['lam'] == lam]
             epf = {}
@@ -334,16 +347,18 @@ def summarize():
             dwell_obs = CFG['world']['r_obs'] / lam
             argmax_ok = {reg: [f['grid_argmax'] for f in fi if f['regime'] == reg] for reg in (0, 1)} if fi else {}
             rt = sum([r['rise_times'] for r in rows], []); cens = sum(r['rise_censored'] for r in rows)
+            pre = sum(r.get('rise_pre', 0) for r in rows)
             med = {o: float(np.median(per[o])) for o in ('s', 'h')}
             medn = {o: float(np.median(per[f'{o}_nats'])) for o in ('s', 'h')}
-            floor = {o: max(st['gate_fraction_floor'], st['gate_fraction_pf_multiple'] * (epf[o] or 0)) for o in ('s', 'h')}
-            c1 = all(med[o] >= floor[o] for o in ('s', 'h'))
+            floor = {o: (max(st['gate_fraction_floor'], st['gate_fraction_pf_multiple'] * epf[o]) if epf[o] is not None else None)
+                     for o in ('s', 'h')}
+            c1 = all(floor[o] is not None and med[o] >= floor[o] for o in ('s', 'h'))   # no PF result -> fails
             c2 = all(medn[o] >= st['gate_nats_floor'] for o in ('s', 'h'))
             c3 = bool(need) and all(need[reg] <= dwell_obs for reg in need)
             out['combos'][f'{c}|{lam}'] = dict(
-                khat_selected=kh, khat_index=j, G_frac=med, G_frac_per_seed=per['s'], G_frac_h_per_seed=per['h'],
+                khat_selected=kh, khat_index=j, khat_selected_hidden=float(khat_grid(c)[jh]), khat_index_hidden=jh, G_frac=med, G_frac_per_seed=per['s'], G_frac_h_per_seed=per['h'],
                 G_nats=medn, E_PF=epf, floor=floor, fisher=I, catchup_obs=need, dwell_obs=dwell_obs,
-                grid_argmax=argmax_ok, rise_time_median=float(np.median(rt)) if rt else None, rise_censored=cens,
+                grid_argmax=argmax_ok, k_argmax_vs_true={reg: [(f['k_argmax'], f['k_true']) for f in fi if f['regime'] == reg] for reg in (0, 1)}, rise_time_median=float(np.median(rt)) if rt else None, rise_censored=cens, rise_pre=pre,
                 rise_n=len(rt), knows_minus_bayes_s=float(np.median([r['knows_s'] - r['bayes_s'] for r in rows])),
                 order_ok_per_seed=[r['knows_s'] <= r['bayes_s'] <= min(r['fixed_s']) for r in rows],
                 cond1=c1, cond2=c2, cond3=c3, passes=c1 and c2 and c3)

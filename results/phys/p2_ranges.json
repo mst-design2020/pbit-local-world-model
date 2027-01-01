@@ -1,22 +1,41 @@
 {
-  "version": "0.1 (draft, not frozen)",
+  "version": "1.0 (frozen before the stage 0 run, 2027-01-01)",
   "plan": "plans/phys/p2/PLAN_P2_v1_1.md",
   "world": {
-    "L": 4, "beta": "beta_c", "m_obs": 4, "q": 0.05, "r_obs": 0.5, "T_tau": 2000,
+    "L": 4,
+    "beta": "beta_c",
+    "m_obs": 4,
+    "q": 0.05,
+    "r_obs": 0.5,
+    "T_tau": 2000,
     "source": "H1 v2.4 primary combination (results/phys/h1_eval_summary.json key 4|0.440687|4|0.05|0.5)"
   },
   "switching": {
-    "contrast_c": [4, 16, 64],
-    "lambda_sw": [0.02, 0.005],
+    "contrast_c": [
+      4,
+      16,
+      64
+    ],
+    "lambda_sw": [
+      0.02,
+      0.005
+    ],
     "k_slow_times_k_fast": 1.0,
     "initial_regime": "drawn from the symmetric stationary law (1/2, 1/2)",
     "reason": "c spans 'hard to tell' (4) to 'fast regime decorrelates between observations' (64, about 16 sweeps per observation gap at k_fast = 8); 1/lambda = 50 or 200 tau gives about 25 or 100 observations per dwell"
   },
   "stage0": {
-    "dev_world_seeds": [1, 2, 3, 4, 5, 6],
+    "dev_world_seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
     "khat_grid_points": 9,
     "khat_grid": "log-spaced on [k_slow, k_fast]",
-    "khat_selection": "the grid point with the lowest sensor loss pooled over dev seeds",
+    "khat_selection": "sensor side: the grid point with the lowest sensor loss pooled over dev seeds; hidden side: its own lowest hidden loss (both reported). PF-fixed runs at the sensor-selected khat.",
     "gate_fraction_floor": 0.15,
     "gate_fraction_pf_multiple": 3.0,
     "gate_nats_floor": 0.01,
@@ -25,12 +44,21 @@
     "pf_N": 128,
     "pf_replicates": 2,
     "fixed_world_T_tau": 2000,
-    "reason": "0.15 is about 3x / 2x the H1 N = 128 PF error (0.050 / 0.072); 3x measured PF error per plan v1.1 condition 1; 0.01 nats is the 'meaningful' floor; catch-up multiple 3 per plan v1.1 condition 3"
+    "reason": "0.15 is about 3x / 2x the H1 N = 128 PF error (0.050 / 0.072); 3x measured PF error per plan v1.1 condition 1; 0.01 nats is the 'meaningful' floor; catch-up multiple 3 per plan v1.1 condition 3",
+    "check_grid_factor": 4.0,
+    "check_grid_points": 13,
+    "workers": 4,
+    "direction_check_grid": "log-spaced on [k_slow / check_grid_factor, k_fast * check_grid_factor], check_grid_points points"
   },
   "stage1_draft": {
     "N": 128,
-    "noninferiority_eps_fraction_of_Gtake": 0.10,
-    "gamma_candidates": [0.0, 0.5, 0.9, 0.98],
+    "noninferiority_eps_fraction_of_Gtake": 0.1,
+    "gamma_candidates": [
+      0.0,
+      0.5,
+      0.9,
+      0.98
+    ],
     "khat_range": "[k_slow / 4, 4 k_fast]",
     "min_eval_seeds": 24,
     "eval_seeds_if_unstable": 48
