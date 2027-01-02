@@ -61,3 +61,6 @@ cd code/star && python3 tama_forms.py 3 1 A ../../results/star/dev2/tama hb=128
 cd code/star && python3 ladder.py 101 1 det L1f ../../results/star/confirm/ladder
 cd code/star && python3 tama_forms.py 101 3 A ../../results/star/confirm/tama hb=128
 cd code/star && python3 tama_forms.py 101 2 A ../../results/star/confirm/tama hb=128
+cd code/star && python3 ladder.py 101 1 det L1fc ../../results/star/confirm/ladder
+cd code/star && python3 tama_forms.py 101 1 A ../../results/star/confirm/tama pt=1 hb=128
+cd code/star && python3 ladder.py 101 1 det L2f ../../results/star/confirm/ladder
